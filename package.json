@@ -9,6 +9,7 @@
   },
   "files": [
     "src",
+    "test",
     "tiles",
     "prefabs",
     "site-pages.json",
