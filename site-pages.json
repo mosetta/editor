@@ -1,0 +1,142 @@
+{
+  "format": 1,
+  "palette": "@mosetta/editor",
+  "version": "0.0.140",
+  "entries": [
+    {
+      "kind": "pages",
+      "name": "workbench",
+      "document": {
+        "id": "workbench",
+        "reference": "@mosetta/editor@0.0.140/page",
+        "pattern": "/workbench/{...rest}",
+        "fallback": "@mosetta/editor@0.0.140/hostFallback",
+        "settings": {
+          "versions": {
+            "shared": {
+              "react": {
+                "singleton": true
+              },
+              "react-dom": {
+                "singleton": true
+              },
+              "scheduler": {
+                "singleton": true
+              },
+              "@mosetta/di": {
+                "singleton": true
+              },
+              "@mosetta/runtime": {
+                "singleton": true
+              }
+            }
+          }
+        },
+        "children": [
+          {
+            "id": "platform-workbench",
+            "reference": "@mosetta/editor@live/workbench/prefab",
+            "children": [
+              {
+                "id": "workbench-home",
+                "reference": "@mosetta/editor@0.0.140/workbenchHome",
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "pages",
+      "name": "workbenchEditor",
+      "document": {
+        "id": "workbenchEditor",
+        "reference": "@mosetta/editor@0.0.140/page",
+        "pattern": "/workbench/{kind}/{name}",
+        "fallback": "@mosetta/editor@0.0.140/hostFallback",
+        "settings": {
+          "versions": {
+            "shared": {
+              "react": {
+                "singleton": true
+              },
+              "react-dom": {
+                "singleton": true
+              },
+              "scheduler": {
+                "singleton": true
+              },
+              "@mosetta/di": {
+                "singleton": true
+              },
+              "@mosetta/runtime": {
+                "singleton": true
+              }
+            }
+          }
+        },
+        "children": [
+          {
+            "id": "platform-workbench",
+            "reference": "@mosetta/editor@live/workbench/prefab",
+            "children": [
+              {
+                "id": "workbench-editor",
+                "reference": "@mosetta/editor@0.0.140/workbenchEditor",
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "pages",
+      "name": "workbenchList",
+      "document": {
+        "id": "workbenchList",
+        "reference": "@mosetta/editor@0.0.140/page",
+        "pattern": "/workbench/{kind}",
+        "fallback": "@mosetta/editor@0.0.140/hostFallback",
+        "settings": {
+          "versions": {
+            "shared": {
+              "react": {
+                "singleton": true
+              },
+              "react-dom": {
+                "singleton": true
+              },
+              "scheduler": {
+                "singleton": true
+              },
+              "@mosetta/di": {
+                "singleton": true
+              },
+              "@mosetta/runtime": {
+                "singleton": true
+              }
+            }
+          }
+        },
+        "children": [
+          {
+            "id": "platform-workbench",
+            "reference": "@mosetta/editor@live/workbench/prefab",
+            "children": [
+              {
+                "id": "workbench-list",
+                "reference": "@mosetta/editor@0.0.140/pagesPanel",
+                "settings": {
+                  "kindParam": "kind"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

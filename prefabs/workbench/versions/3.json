@@ -1,0 +1,19 @@
+{
+  "root": {
+    "id": "workbench",
+    "reference": "@mosetta/editor@0.0.1/page",
+    "children": [
+      {
+        "id": "workbench-shell",
+        "reference": "@mosetta/editor@0.0.1/workbench",
+        "children": [
+          {
+            "id": "workbench-outlet",
+            "reference": "@mosetta/ui-kit-react@0.0.1/outlet",
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}
