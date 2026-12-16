@@ -7,6 +7,7 @@ import { useHostCapability } from '../workbench/projectInfo';
 import { paletteExtensionsPath, paletteRequest } from './paletteConsentClient';
 import type { IPaletteExtensionsSnapshot, TPaletteReply } from './paletteConsentClient';
 import './paletteConsent.css';
+import { HelpPoint } from './helpPoint';
 
 interface IGroupedExtension {
   readonly kind: TExtensionKind;
@@ -86,7 +87,10 @@ function EditPaletteExtensions({ path, initial }: { readonly path: string; reado
              data-test-id="palette-extension-settings"
              aria-busy={busy || undefined}
              data-frozen={busy || undefined}>
-      <h2 className="wb-panel__title">Extensions</h2>
+      <div className="wb-heading-row">
+        <h2 className="wb-panel__title">Extensions</h2>
+        <HelpPoint topic="extensions" />
+      </div>
       <p className="wb-panel__lead">
         {snapshot.owner
           ? 'Enabled by default when installed. Uncheck an extension to disable it on this site without removing the palette.'

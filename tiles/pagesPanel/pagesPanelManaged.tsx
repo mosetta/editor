@@ -11,6 +11,7 @@ import '@mosetta/ui/dialog.css';
 import type { IPageListEntry } from '../content/contentCommon';
 import type { IEntityWords, IPanelBusy } from './pagesPanelModel';
 import type { IDocOpener } from './pagesPanelOpener';
+import { HelpPoint } from '../content/helpPoint';
 
 interface IManagedResult {
   readonly ok?: boolean;
@@ -164,6 +165,7 @@ export function ManagedPageControls({ host, words, entity, busyPanel, opener }: 
     <div className="pages-panel__row pages-panel__managed-row"
          data-test-id="pages-managed-controls">
       <span className="pages-panel__row-note">{`Managed by ${entity.managed?.palette}`}</span>
+      <HelpPoint topic="managed-pages" />
       <div className="pages-panel__managed-actions">
         <button type="button"
                 className="pages-panel__route-button"

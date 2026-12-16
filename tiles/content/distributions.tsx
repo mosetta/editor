@@ -37,6 +37,7 @@ import type { IPaletteServers } from './paletteServer';
 import { usePalettesSwitch } from './palettesSwitch';
 import { TooltipHost } from './tooltips';
 import { WorkbenchSkeleton } from './workbenchSkeleton';
+import { HelpPoint } from './helpPoint';
 
 export { BLOCK_PARAM, DISTRIBUTION_PARAM, VERSION_PARAM };
 
@@ -144,7 +145,10 @@ function Distributions(): ReactElement {
          data-test-id="distributions">
       <div className="distributions__header distributions__header--list">
         <div>
-          <h1 className="distributions__heading">Tile palettes</h1>
+          <div className="wb-heading-row">
+            <h1 className="distributions__heading">Tile palettes</h1>
+            <HelpPoint topic="tile-palettes" />
+          </div>
           <p className="distributions__lead">Where this site's blocks come from — open one to see its blocks and where its server runs.</p>
         </div>
         <div className="distributions__header-actions">

@@ -15,6 +15,7 @@ import type { IDomainsSnapshot } from './domainsCommon';
 import '../content/workbenchPage.css';
 import '../workbenchHome/workbenchAccess.css';
 import './domainsView.css';
+import { HelpPoint } from '../content/helpPoint';
 
 function vercelRewrites(origin: string): string {
   return JSON.stringify({
@@ -156,7 +157,10 @@ export function DomainsView(): ReactElement {
     <section className="wb-page wb-page--narrow wb-access wb-domains"
              data-test-id="workbench-domains">
       <header className="wb-page__header">
-        <h1 className="wb-page__heading">Domains</h1>
+        <div className="wb-heading-row">
+          <h1 className="wb-page__heading">Domains</h1>
+          <HelpPoint topic="domains" />
+        </div>
       </header>
       <div className="wb-domains__body">
         <section className="wb-panel">

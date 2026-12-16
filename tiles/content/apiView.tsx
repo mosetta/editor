@@ -27,6 +27,7 @@ import {
 } from './apiClient';
 import type { IAddressListed, ICatalogCtx, IOffered } from './apiClient';
 import { loadPageToken } from './contentCommon';
+import { HelpPoint } from './helpPoint';
 
 function addressCardSummary(doc: IPageDoc | null, offers: readonly IOffered[], live: number | null): { readonly lead: string; readonly meta: string | null } {
   if (!doc) return { lead: live ? 'Reading what answers it…' : 'Nothing answers it until it is published.', meta: null };
@@ -86,7 +87,10 @@ export function ApiView(): ReactElement {
          data-test-id="api-view">
       <div className="wb-page__header">
         <div>
-          <h1 className="wb-page__heading">API</h1>
+          <div className="wb-heading-row">
+            <h1 className="wb-page__heading">API</h1>
+            <HelpPoint topic="mcp" />
+          </div>
           <p className="wb-page__intro">Addresses of the site that answer with its code instead of a page: a connector for assistants (MCP), a webhook, a feed. Each is published like a page and lives at its own route.</p>
         </div>
         <Link className="wb-button wb-button--main"

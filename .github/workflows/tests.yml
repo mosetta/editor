@@ -26,6 +26,10 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The help points of the Workbench are checked against the real guides of the documentation.
+      - run: git clone --depth 1 https://github.com/mosetta/docs.git "$RUNNER_TEMP/mosetta-docs"
       - run: pnpm check
+        env:
+          MOSETTA_DOCS_DIR: ${{ runner.temp }}/mosetta-docs
       - run: pnpm build --standalone --out "$RUNNER_TEMP/editor"
       - run: node test/verifyBuild.mjs "$RUNNER_TEMP/editor"

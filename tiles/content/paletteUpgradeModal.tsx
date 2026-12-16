@@ -9,6 +9,7 @@ import type { IPaletteUpgradeController } from './paletteUpgradeController';
 import { RollbackPreviewList, UpgradeBatchesList, UpgradePlanBody } from './paletteUpgradeSections';
 import { UpgradeCapabilityReview, useUpgradeCapabilityConsent } from './paletteUpgradeConsent';
 import './paletteUpgrade.css';
+import { HelpPoint } from './helpPoint';
 
 export interface IPaletteUpgradeModalProps {
   readonly open: boolean;
@@ -184,12 +185,15 @@ export function PaletteUpgradeTrigger(props: {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button"
-              className="distributions__upgrade-btn"
-              data-test-id="palette-upgrade-open-btn"
-              onClick={() => setOpen(true)}>
-        Upgrade in project
-      </button>
+      <div className="wb-heading-row">
+        <button type="button"
+                className="distributions__upgrade-btn"
+                data-test-id="palette-upgrade-open-btn"
+                onClick={() => setOpen(true)}>
+          Upgrade in project
+        </button>
+        <HelpPoint topic="upgrades" />
+      </div>
       <PaletteUpgradeModal open={open}
                            palette={props.palette}
                            initialVersion={props.version}

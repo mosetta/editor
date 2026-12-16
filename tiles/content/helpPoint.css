@@ -1,0 +1,6 @@
+/* A heading with its "?" help point on one line. The point itself is styled by @mosetta/ui. */
+.wb-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

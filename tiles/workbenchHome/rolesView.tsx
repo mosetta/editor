@@ -20,6 +20,7 @@ import { MemberChangeProblem, useMemberChange } from './memberChanges';
 import { RoleCapabilitiesPanel, RoleDetailsPanel, RoleEffectivePanel, RolesTable } from './roleEditorParts';
 import '../content/workbenchPage.css';
 import './workbenchAccess.css';
+import { HelpPoint } from '../content/helpPoint';
 
 export function RolesView(): ReactElement {
   const { data, problem, change, reload } = useMembers();
@@ -34,7 +35,7 @@ export function RolesView(): ReactElement {
   };
   return <section className="wb-page wb-access"
                   data-test-id="workbench-roles">
-    <header className="wb-page__header"><div><h1 className="wb-page__heading">Roles</h1>
+    <header className="wb-page__header"><div><div className="wb-heading-row"><h1 className="wb-page__heading">Roles</h1><HelpPoint topic="roles" /></div>
       <p className="wb-page__intro">Define which operations are allowed in each scope, then assign roles to people.</p></div>
     {data?.manage ? <Link className="wb-button wb-button--main"
                           href={href('roles', NEW_ITEM)}>Create role</Link> : null}</header>

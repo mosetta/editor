@@ -13,6 +13,7 @@ import { PaletteCapabilityFields } from './paletteCapabilitiesFields';
 import { consentSelection, paletteCapabilityPath, paletteRequest, savePaletteCapabilities } from './paletteConsentClient';
 import type { IExternalTileHostItem, IPaletteCapabilitySnapshot, TPaletteReply } from './paletteConsentClient';
 import './paletteConsent.css';
+import { HelpPoint } from './helpPoint';
 
 interface IPaletteSettingsProps {
   readonly palettes: string;
@@ -155,7 +156,10 @@ function EditPaletteCapabilitySettings(props: IPaletteSettingsProps): ReactEleme
              data-test-id="palette-capability-settings"
              aria-busy={busy || undefined}
              data-frozen={busy || undefined}>
-      <h2 className="wb-panel__title">Server capabilities</h2>
+      <div className="wb-heading-row">
+        <h2 className="wb-panel__title">Server capabilities</h2>
+        <HelpPoint topic="capabilities" />
+      </div>
       {server ? <p className="wb-panel__lead">{server.allowServerActions ? 'Server actions are enabled.' : 'This palette runs in client-only mode.'}</p> : null}
       {!snapshot.owner ? <p className="wb-panel__lead">A project owner manages these grants.</p> : null}
       <PaletteCapabilityFields offers={snapshot.capabilities}

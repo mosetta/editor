@@ -29,6 +29,14 @@ Use Node 24 and pnpm 9.15.9. Run `pnpm install --frozen-lockfile`, `pnpm check`,
 The build test checks the managed routes, registered actions, local delegation and telemetry
 on the compiled server module.
 
+The sections of the Workbench carry `?` help points. `tiles/content/helpManifest.ts` names each
+concept with two lines and the section of the documentation that explains it; a section reads its
+point from there (`<HelpPoint topic="pages" />`). `pnpm check` proves every target against the
+guides of [mosetta/docs](https://github.com/mosetta/docs), read from `MOSETTA_DOCS_DIR`, from the
+sibling checkout `../docs`, or from a shallow clone of that repository;
+`node scripts/checkHelpLinks.mjs [path]` runs the same check alone. The link follows the stage the
+Workbench is served from, and production reads the stage documentation until its own is published.
+
 To publish a reviewed release, run `node scripts/stage.mjs prepare stage-cf` and
 `node scripts/stage.mjs publish stage-cf`. Repeat both steps for `stage-vps`.
 The CLI needs an authenticated operator who can release code to the platform catalog.

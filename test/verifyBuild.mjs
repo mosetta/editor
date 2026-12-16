@@ -20,6 +20,9 @@ const routes = new Map([
   ['workbenchList', ['/workbench/{kind}', 'pagesPanel']],
 ]);
 assert.equal(pages.entries.length, routes.size);
+// The "?" help points open a panel of @mosetta/ui: its stylesheet travels with the palette, or the
+// panel arrives at the end of the document with no styles at all.
+assert(client.entities.some(({ id }) => /^deps\/(@mosetta\/ui@[^/]+\/css\/help-popover\.css)$/.test(id)), 'the help popover stylesheet of @mosetta/ui is missing from the client manifest');
 for (const { kind, name, document } of pages.entries) {
   const [pattern, tile] = routes.get(name);
   assert.equal(kind, 'pages');

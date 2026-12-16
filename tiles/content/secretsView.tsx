@@ -23,6 +23,7 @@ import '../workbenchHome/workbenchAccess.css';
 import { WorkbenchSkeleton } from './workbenchSkeleton';
 import './workbenchPage.css';
 import './secretsView.css';
+import { HelpPoint } from './helpPoint';
 
 interface ICatalogMeta {
   readonly namespaces: readonly string[];
@@ -117,7 +118,10 @@ function SecretsHeader({ count }: { readonly count: number | null }): ReactEleme
   return (
     <header className="wb-page__header">
       <div>
-        <h1 className="wb-page__heading">{count !== null ? `Secrets\u00A0· ${count}` : 'Secrets'}</h1>
+        <div className="wb-heading-row">
+          <h1 className="wb-page__heading">{count !== null ? `Secrets\u00A0· ${count}` : 'Secrets'}</h1>
+          <HelpPoint topic="secrets" />
+        </div>
         <p className="wb-page__intro">
           Values the site&apos;s server code asks for by name — a database token, an API key, or a plain setting.
           Sealed secrets are encrypted on the server and never shown again; rotate them by saving a new value under the same name.

@@ -24,6 +24,7 @@ import type { IScopeShown, IScopesShown } from './scopesRepository';
 import { SettingsGearIcon, TrashIcon } from './workbenchIcons';
 import { WorkbenchSkeleton } from './workbenchSkeleton';
 import './workbenchPage.css';
+import { HelpPoint } from './helpPoint';
 
 function deleteDisabledReason(scope: IScopeShown): string | null {
   if (scope.id === 'common') return 'The default Common scope cannot be deleted.';
@@ -208,7 +209,10 @@ export function ScopesView(): ReactElement {
              data-test-id="workbench-scopes">
       <header className="wb-page__header">
         <div>
-          <h1 className="wb-page__heading">Scopes</h1>
+          <div className="wb-heading-row">
+            <h1 className="wb-page__heading">Scopes</h1>
+            <HelpPoint topic="scopes" />
+          </div>
           <p className="wb-page__intro">Group resources and give roles access to each group.</p>
         </div>
         {data?.create ? (

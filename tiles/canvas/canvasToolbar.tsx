@@ -10,6 +10,7 @@ import { ToolbarEditAndShare, ToolbarStatusAndPublish } from './canvasToolbarSec
 import { ViewportSwitch } from './canvasViewportSwitch';
 import type { TCanvasViewport } from './useCanvasViewportPreset';
 import { ResponsiveSize } from './canvasScreenControls';
+import { HelpPoint } from '../content/helpPoint';
 
 const noSubscription = (): (() => void) => () => undefined;
 const noState = (): null => null;
@@ -184,6 +185,7 @@ export function ActionBar(props: IActionBarProps): ReactElement {
                              onTool={props.onTool}
                              pageSettingsOpen={props.pageSettingsOpen}
                              onPageSettings={props.onPageSettings} />
+      <HelpPoint topic="canvas" />
       <div className="canvas-view__group">
         <ToolbarStatusAndPublish version={props.version}
                                  newDraft={props.newDraft}

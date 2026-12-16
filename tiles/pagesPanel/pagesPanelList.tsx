@@ -7,6 +7,7 @@ import type { IEntityWords, IPanelBusy, IRouteVm } from './pagesPanelModel';
 import type { IDocOpener } from './pagesPanelOpener';
 import { FolderRow, RefreshSiteButton } from './pagesPanelPrimitives';
 import { RouteItem } from './pagesPanelRow';
+import { HelpPoint } from '../content/helpPoint';
 
 export function PanelToolbar({ words, term, frozen, onTermChange, onCreate }: {
   readonly words: IEntityWords;
@@ -31,6 +32,7 @@ export function PanelToolbar({ words, term, frozen, onTermChange, onCreate }: {
               data-test-id="pages-panel-working">Working…</span>
       ) : null}
       {words.kind === 'pages' ? <RefreshSiteButton /> : null}
+      <HelpPoint topic={words.kind} />
       <button type="button"
               className="pages-panel__create"
               data-test-id="pages-panel-create"

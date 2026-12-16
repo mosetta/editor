@@ -1,5 +1,11 @@
 # @mosetta/editor
 
+## 0.0.153
+
+- Put a `?` help point on the headings and key concepts of the Workbench: Pages, Prefabs, the Canvas, Tile palettes, managed pages, capabilities, extensions, upgrades, Secrets, Domains, Scopes, Roles, and API with the MCP connector. Two lines and a `Read guide →` link come from one help manifest (`tiles/content/helpManifest.ts`), and the link leads to the documentation of the stage the Workbench is served from.
+- `pnpm check` proves every target of the manifest against the guides of mosetta/docs; `node scripts/checkHelpLinks.mjs [path]` runs the check alone.
+- Take `HelpPopover` from `@mosetta/ui@0.0.61-stage.20261216194110`, and move the other Author SDK packages to the same snapshot.
+
 ## 0.0.150
 
 - Use space above device frames for selection labels and leave more space before the inspector actions.

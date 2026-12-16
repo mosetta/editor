@@ -5,6 +5,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PaletteExtensionSettings } from '../tiles/content/paletteExtensionSettings';
 import type { IPaletteExtensionsSnapshot } from '../tiles/content/paletteConsentClient';
 
+vi.mock('@mosetta/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@mosetta/react')>()),
+  // the "?" help point of the panel's heading reads the module it stands in
+  useComponent: () => ({ reference: { namespace: '@mosetta/editor', name: 'distributions', version: '1.0.0' } }),
+}));
+
 vi.mock('../tiles/workbench/projectInfo', () => ({ useHostCapability: () => '/__mosetta__/distributions' }));
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
