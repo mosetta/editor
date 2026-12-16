@@ -174,11 +174,12 @@ describe('PM-0010 WorkbenchAssetPrefetcher', () => {
     const fetched: Array<{ url: string; mode?: RequestMode; credentials?: RequestCredentials }> = [];
     let paused = false;
 
+    const loadedSet = new Set(['https://code.mosetta.dev/already.css']);
     const prefetcher = new WorkbenchAssetPrefetcher({
       maxConcurrent: 2,
       isPaused: () => paused,
       isDataSaver: () => false,
-      alreadyLoadedUrls: () => new Set(['https://code.mosetta.dev/already.css']),
+      alreadyLoadedUrls: () => loadedSet,
       scheduleIdle: (cb) => {
         idleCallbacks.push(cb);
         return () => {
@@ -198,6 +199,7 @@ describe('PM-0010 WorkbenchAssetPrefetcher', () => {
       { url: 'https://code.mosetta.dev/already.css', kind: 'style' },
       { url: 'https://code.mosetta.dev/a.css', kind: 'style' },
       { url: 'https://code.mosetta.dev/a.js', kind: 'script' },
+      { url: 'https://code.mosetta.dev/loaded-later.js', kind: 'script' },
       { url: 'https://code.mosetta.dev/b.js', kind: 'script' },
       { url: 'https://code.mosetta.dev/a.js', kind: 'script' },
     ]);
@@ -212,6 +214,9 @@ describe('PM-0010 WorkbenchAssetPrefetcher', () => {
       { url: 'https://code.mosetta.dev/a.css', mode: 'no-cors', credentials: 'include' },
       { url: 'https://code.mosetta.dev/a.js', mode: 'cors', credentials: 'same-origin' },
     ]);
+
+    // Simulate `loaded-later.js` getting loaded on demand before the next idle slice.
+    loadedSet.add('https://code.mosetta.dev/loaded-later.js');
 
     // Pause during active navigation: settling an in-flight request does not schedule the next one.
     paused = true;

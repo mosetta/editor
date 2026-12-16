@@ -179,11 +179,15 @@ export class WorkbenchAssetPrefetcher {
       this.scheduleNext();
       return;
     }
+    const loaded = this.alreadyLoadedUrls();
     while (this.canRun()) {
       const asset = this.queue.shift();
       if (!asset) break;
+      if (loaded.has(asset.url)) continue;
       this.warmOne(asset);
     }
+    if (this.queue.length === 0) return;
+    this.scheduleNext();
   }
 
   private warmOne(asset: IPrefetchAsset): void {

@@ -1,5 +1,9 @@
 # @mosetta/editor
 
+## 0.0.146
+
+- Re-check `alreadyLoadedUrls()` inside `WorkbenchAssetPrefetcher.pump()` so assets loaded on demand while waiting in the idle queue are skipped without duplicate fetches.
+
 ## 0.0.145
 
 - Keep selection controls visible below pinned headers, show tile versions and offer both insertion directions.
