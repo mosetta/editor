@@ -1,5 +1,9 @@
 # @mosetta/editor
 
+## 0.0.142
+
+- Surface tile script load failures (`ILoadedTile.error`) as a failed preview card with working Retry recovery instead of masking them as "No preview declared".
+
 ## 0.0.141
 
 - Replace CSS multi-column layout in the tile palette preview wall with a fixed-height CSS Grid (0 layout shifts), soft bottom fade for tall blocks, manifest-driven `previewSize` stage widths, and a full-width zoom modal.

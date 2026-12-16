@@ -28,7 +28,7 @@ import { PALETTE_PREVIEW, useComponent } from '@mosetta/react';
 import { useDi } from '@mosetta/react';
 import { tileScopeClass } from '@mosetta/react/internal';
 import type { IEditorSide, IPreviewTree, TPreviewSpec } from '@mosetta/react/editor';
-import { hostedPage, hostFallbackOf, loadModule } from './mountedTree';
+import { hostedPage, hostFallbackOf } from './mountedTree';
 import type { IMountSpec } from './mountedTree';
 import { useMountedTree } from './useMountedTree';
 import { atOwnVersion } from './blockVariants';
@@ -109,16 +109,27 @@ type TPlan
   | { readonly status: 'failed' }
   | { readonly status: 'ready'; readonly spec: IMountSpec };
 
+async function loadFacet(
+  holder: ITilesHolder,
+  reference: string,
+  base?: string,
+): Promise<{ readonly loaded?: ReturnType<ITilesHolder['getModule']>; readonly failed: boolean }> {
+  const result = holder.loadModule ? await holder.loadModule(reference, base) : holder.getModule(reference);
+  if (result?.error) return { failed: true };
+  return { loaded: result, failed: false };
+}
+
 async function loadDeclaredPreview(
   holder: ITilesHolder,
   target: IPreviewTarget,
   self: { namespace: string; version: string },
 ): Promise<TPlan> {
-  const [editor, component] = await Promise.all([
-    loadModule(holder, editorReferenceOf(target.reference), target.base),
-    loadModule(holder, target.reference, target.base),
+  const [editorRes, componentRes] = await Promise.all([
+    loadFacet(holder, editorReferenceOf(target.reference), target.base),
+    loadFacet(holder, target.reference, target.base),
   ]);
-  const loaded = editor?.module as IEditorFacet | undefined;
+  if (editorRes.failed || componentRes.failed) return { status: 'failed' };
+  const loaded = editorRes.loaded?.module as IEditorFacet | undefined;
   const facet = loaded ? atOwnVersion(loaded, target.reference, target.latest) : undefined;
   const spec = facet?.preview;
   if (!spec) return { status: 'none' };
@@ -127,7 +138,7 @@ async function loadDeclaredPreview(
       children: [{
         id: '__preview-node',
         reference: target.reference,
-        settings: (component?.module as IComponentFacet | undefined)?.defaultSettings?.() ?? {},
+        settings: (componentRes.loaded?.module as IComponentFacet | undefined)?.defaultSettings?.() ?? {},
         children: [],
       }],
     }

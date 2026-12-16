@@ -259,7 +259,7 @@ describe('PM-0010 SpecimenCard & PreviewZoomModal UI resilience', () => {
       prepare: async () => undefined,
       loadModule: async (ref) => {
         if (ref.includes('/broken/') && failBroken) {
-          throw new Error('simulated chunk failure');
+          return { reference: ref, module: undefined, error: new Error('simulated chunk failure') };
         }
         if (ref.endsWith('/editor')) {
           return { reference: ref, module: { preview: 'self' } };
