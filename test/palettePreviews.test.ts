@@ -2,7 +2,7 @@
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ICatalogEntry, IDistributionEntry } from '@mosetta/content';
+import type { IDistributionEntry } from '@mosetta/content';
 import { DI_CONTAINER_TOKEN, DiContainer, GlobalScope } from '@mosetta/di';
 import { nodeStatesOf, ProvideDi, ProvideDiScope, ProvideNode } from '@mosetta/react/internal';
 import { TILES_HOLDER_TOKEN } from '@mosetta/runtime/client';
@@ -372,4 +372,28 @@ describe('PM-0010 SpecimenCard & PreviewZoomModal UI resilience', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(mountCalls.length).toBeGreaterThanOrEqual(2);
   });
+});
+
+it('holds the mount slot while a card is loading and releases it on settlement', async () => {
+  const first = createDeferred<void>();
+  const requested: string[] = [];
+  const holder = {
+    getModule: () => undefined,
+    async loadModule(ref: string) {
+      requested.push(ref);
+      if (ref.includes('/slow/')) await first.promise;
+      return { module: {} };
+    },
+  };
+  const queue = new PreviewMountQueue(1);
+  const cards = ['slow', 'next'].map((name, order) => createElement(SpecimenCard, {
+    key: name, component: makeCatalogEntry(name), order, queue, libraryRoot: undefined,
+    latest: () => undefined, onOpen: vi.fn(), onZoom: vi.fn(),
+  }));
+  mountInEditorDi(holder, createElement('div', null, ...cards));
+  expect(queue.snapshot()).toMatchObject({ active: 1, queued: 1 });
+  expect(requested.some((ref) => ref.includes('/next/'))).toBe(false);
+  await act(async () => first.resolve());
+  expect(requested.some((ref) => ref.includes('/next/'))).toBe(true);
+  expect(queue.snapshot()).toMatchObject({ active: 0, queued: 0 });
 });

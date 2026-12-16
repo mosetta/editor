@@ -1,0 +1,205 @@
+.nc-dialog.tile-insert {
+  box-sizing: border-box;
+  width: min(84vw, 1120px);
+  height: 84dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding: clamp(16px, 2vw, 26px);
+  font-size: var(--mosetta-wb-font);
+  background: var(--nc-bg);
+}
+
+.tile-insert .nc-dialog__title {
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+
+.tile-insert .nc-dialog__body {
+  flex: 1;
+  min-height: 0;
+}
+
+.tile-insert .tile-insert__search {
+  flex: none;
+}
+
+.tile-insert__search input {
+  box-sizing: border-box;
+  height: 42px;
+  padding-right: 40px;
+  border: 1px solid var(--nc-border);
+  border-radius: 9px;
+  outline: none;
+  background: var(--nc-surface);
+  color: var(--nc-ink);
+  font: inherit;
+}
+
+.tile-insert__search input:focus {
+  border-color: var(--nc-accent-border);
+  background: var(--nc-surface-2);
+}
+
+.tile-insert__search input::placeholder {
+  color: var(--nc-muted);
+}
+
+.tile-insert__search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.tile-insert__search button {
+  position: absolute;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  font: inherit;
+  font-size: 18px;
+  background: transparent;
+  color: var(--nc-muted);
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tile-insert__search button:hover,
+.tile-insert button:focus-visible {
+  outline: none;
+  background: var(--nc-surface-hover);
+  color: var(--nc-ink);
+}
+
+.tile-insert__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  margin: 0 -4px -4px;
+}
+
+.tile-insert__body h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tile-insert__body section + section {
+  margin-top: 24px;
+}
+
+.tile-insert__body .distributions__cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 304px), 1fr));
+  gap: 14px;
+}
+
+.tile-insert__body .distributions__card-body {
+  box-sizing: border-box;
+  flex: 1;
+  width: 100%;
+  gap: 12px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+.tile-insert__body .distributions__icon {
+  color: var(--nc-accent);
+}
+
+.tile-insert__count,
+.tile-insert__badge {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mosetta-wb-font-2xs);
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--nc-accent-soft);
+  color: var(--nc-accent);
+}
+
+.tile-insert__count {
+  flex: none;
+  margin-left: auto;
+}
+
+.tile-insert__body .distributions__wall {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.tile-insert__body [data-test-id="tile-insert-recent"] .distributions__wall {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tile-insert__body .distributions__specimen-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5px;
+  min-height: 64px;
+}
+
+.tile-insert__body .distributions__block-name:first-child {
+  grid-column: 1 / -1;
+}
+
+.tile-insert__badge {
+  grid-column: 1 / -1;
+  justify-self: start;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.tile-insert__body .distributions__specimen:hover,
+.tile-insert__body [data-active] > .distributions__specimen,
+.tile-insert__body .distributions__card:hover {
+  border-color: var(--nc-accent);
+  box-shadow: var(--nc-focus-shadow);
+}
+
+.tile-insert__nav {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.tile-insert__nav .distributions__back {
+  margin: 0 8px 0 0;
+  color: var(--nc-accent);
+}
+
+.tile-insert [role="alert"] {
+  color: var(--nc-danger);
+}
+
+.tile-insert [role="status"],
+.tile-insert__nav > span {
+  color: var(--nc-muted);
+}
+
+@media (max-width: 1024px) {
+  .tile-insert__body [data-test-id="tile-insert-recent"] .distributions__specimen-head {
+    padding-inline: 7px;
+    font-size: var(--mosetta-wb-font-sm);
+  }
+
+  .tile-insert__body [data-test-id="tile-insert-recent"] .tile-insert__badge {
+    padding-inline: 4px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 840px) {
+  .nc-dialog.tile-insert {
+    width: calc(100vw - 40px);
+  }
+
+  .tile-insert__body [data-test-id="tile-insert-recent"] .distributions__wall {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr));
+  }
+}

@@ -1,10 +1,8 @@
-// The block HOVER PREVIEW: a bubble beside a block row (the palette, the canvas's insert
-// popover), showing what a block looks like.
+// Shared preview plan for hover bubbles, the palette wall and the Canvas insert grid.
 //
 // DECLARED AS DATA. A preview exists where the module's editor facet says so — `preview: 'self'`
 // for a block that stands on its own, or a tree for anything richer. Nothing to declare, nothing
-// shown: a block rendered alone out of any composition is a guess, and a guess presented as "this
-// is what you are about to place" is worse than no answer.
+// shown unless the picker explicitly requests a preview of the same defaults it inserts.
 //
 // MOUNTED, NOT RENDERED. The editor does not render the specimen with its own react —
 // the hosting itself is `useMountedTree`, the same one the settings panel's form goes through.
@@ -52,6 +50,8 @@ export interface IPreviewTarget {
   readonly reference: string;
   /** from the catalog: no editor facet, no declaration — nothing to load and nothing to ask */
   readonly hasEditor: boolean;
+  /** Insertion can show the exact defaults it will insert, even in an embedded catalog without editor facets. */
+  readonly previewSelf?: boolean;
   /** where the block's tile host keeps its tiles, when it is not the site's primary */
   readonly base?: string;
   /** a root module of the block's OWN library, when it ships one (catalog `isRoot`) */
@@ -125,13 +125,13 @@ async function loadDeclaredPreview(
   self: { namespace: string; version: string },
 ): Promise<TPlan> {
   const [editorRes, componentRes] = await Promise.all([
-    loadFacet(holder, editorReferenceOf(target.reference), target.base),
+    !target.hasEditor ? { failed: false, loaded: undefined } : loadFacet(holder, editorReferenceOf(target.reference), target.base),
     loadFacet(holder, target.reference, target.base),
   ]);
   if (editorRes.failed || componentRes.failed) return { status: 'failed' };
   const loaded = editorRes.loaded?.module as IEditorFacet | undefined;
   const facet = loaded ? atOwnVersion(loaded, target.reference, target.latest) : undefined;
-  const spec = facet?.preview;
+  const spec = facet?.preview ?? (target.previewSelf ? 'self' : undefined);
   if (!spec) return { status: 'none' };
   const declared: IPreviewTree = spec === 'self'
     ? {
@@ -165,12 +165,15 @@ export function usePreviewPlan(target: IPreviewTarget | null, self: { namespace:
 
   useEffect(() => {
     let alive = true;
-    if (!target) return undefined;
+    if (!target) {
+      setPlan({ status: 'looking' });
+      return undefined;
+    }
     if (target.tree) {
       setPlan({ status: 'ready', spec: { rootReference: target.tree.rootReference, tree: hostedPage(target.tree.rootReference, target.tree.children, hostFallbackOf(self)), preview: PALETTE_MOUNT } });
       return undefined;
     }
-    if (!target.hasEditor) {
+    if (!target.hasEditor && !target.previewSelf) {
       setPlan({ status: 'none' });
       return undefined;
     }

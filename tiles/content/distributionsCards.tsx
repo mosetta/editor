@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { PaletteUpgradeTrigger } from './paletteUpgradeModal';
 import type { ICatalogEntry, IDistributionEntry } from '@mosetta/content';
@@ -13,10 +13,9 @@ import { PaletteExtensionSettings } from './paletteExtensionSettings';
 import type { IPaletteServers } from './paletteServer';
 import { PaletteToggle } from './palettesSwitch';
 import type { IPalettesSwitch } from './palettesSwitch';
-import { DEFAULT_PREVIEW_MOUNT_CONCURRENCY, PreviewMountQueue } from './previewMountQueue';
 import { PreviewZoomModal } from './previewZoomModal';
 import type { IZoomedSpecimen } from './previewZoomModal';
-import { SpecimenCard } from './specimenCard';
+import { SpecimenCard, SpecimenGrid } from './specimenCard';
 import { EntityBadge } from '../workbench/entityBadge';
 
 export const DISTRIBUTION_PARAM = 'palette';
@@ -161,16 +160,11 @@ export function DistributionDetailView(props: IDistributionDetailProps): ReactEl
     shown, blocks, deployed, drafts, draft, off, switches,
     servers, libraryRoot, latest, onSetSwitch, onBack, onSelectVersion, onOpenBlock,
   } = props;
-  const mountQueue = useMemo(
-    () => new PreviewMountQueue(DEFAULT_PREVIEW_MOUNT_CONCURRENCY),
-    [shown.namespace, shown.version],
-  );
   const [zoomed, setZoomed] = useState<IZoomedSpecimen | null>(null);
 
   useEffect(() => {
     setZoomed(null);
-    return () => mountQueue.clear();
-  }, [mountQueue]);
+  }, [shown.namespace, shown.version]);
 
   return (
     <div className="distributions"
@@ -237,10 +231,8 @@ export function DistributionDetailView(props: IDistributionDetailProps): ReactEl
       ) : null}
       {draft ? null : <DistributionServer shown={shown}
                                           servers={servers} />}
-      <div className="distributions__wall"
-           data-test-id="distributions-wall"
-           hidden={draft !== null}>
-        {blocks.map((c, index) => (
+      <SpecimenGrid key={shown.id} hidden={draft !== null}>
+        {(mountQueue) => blocks.map((c, index) => (
           <SpecimenCard key={c.id}
                         component={c}
                         order={index}
@@ -250,7 +242,7 @@ export function DistributionDetailView(props: IDistributionDetailProps): ReactEl
                         onOpen={() => onOpenBlock(c.reference.name)}
                         onZoom={setZoomed} />
         ))}
-      </div>
+      </SpecimenGrid>
       {zoomed ? (
         <PreviewZoomModal item={zoomed}
                           onClose={() => setZoomed(null)}

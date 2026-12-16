@@ -2,30 +2,62 @@
 // manifest-driven `previewSize`, bounded viewport-first mount queue, smooth fade-in, soft bottom
 // gradient for tall blocks, per-card error recovery, and quick full-width zoom modal trigger.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { MouseEvent, ReactElement } from 'react';
+import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import type { ICatalogEntry } from '@mosetta/content';
 import { useComponent } from '@mosetta/react';
 import type { TLatestOf } from './blockVariants';
+import type { IPreviewTarget } from './componentPreview';
 import { usePreviewPlan } from './componentPreview';
 import type { IMountSpec } from './mountedTree';
-import type { PreviewMountQueue } from './previewMountQueue';
+import { PreviewMountQueue } from './previewMountQueue';
 import { PreviewSize, SPECIMEN_VIEWPORT_HEIGHT } from './previewSize';
 import type { IResolvedPreviewSize } from './previewSize';
 import { useScaledStage, useViewportVisibility } from './scaledStage';
 
-export interface ISpecimenCardProps {
-  readonly component: ICatalogEntry;
+interface IGridProps {
   readonly order: number;
   readonly queue: PreviewMountQueue;
   readonly libraryRoot: string | undefined;
   readonly latest: TLatestOf;
   readonly onOpen: () => void;
+}
+
+export interface ISpecimenCardProps extends IGridProps {
+  readonly component: ICatalogEntry;
   readonly onZoom: (payload: {
     readonly component: ICatalogEntry;
     readonly spec: IMountSpec;
     readonly previewSize: IResolvedPreviewSize;
     readonly trigger: HTMLElement | null;
   }) => void;
+}
+
+interface IInsertCardProps extends IGridProps {
+  readonly insert: {
+    readonly id: string;
+    readonly label: string;
+    readonly badge: string;
+    readonly tree?: IPreviewTarget['tree'];
+    readonly compact: boolean;
+  };
+  readonly component?: ICatalogEntry;
+}
+
+export function SpecimenGrid({ children, hidden, picker }: {
+  readonly children: (queue: PreviewMountQueue) => ReactNode;
+  readonly hidden?: boolean;
+  readonly picker?: boolean;
+}): ReactElement {
+  const [queue] = useState(() => new PreviewMountQueue());
+  useEffect(() => () => queue.clear(), [queue]);
+  const Wall = picker ? 'ul' : 'div';
+  return (
+    <Wall className="distributions__wall"
+          data-test-id={picker ? 'tile-insert-grid' : 'distributions-wall'}
+          hidden={hidden}>
+      {children(queue)}
+    </Wall>
+  );
 }
 
 function ZoomIcon(): ReactElement {
@@ -56,49 +88,53 @@ function SpecimenSkeleton(): ReactElement {
   );
 }
 
-export function SpecimenCard(props: ISpecimenCardProps): ReactElement {
-  const { component, order, queue, libraryRoot, latest, onOpen, onZoom } = props;
+type TCardProps = ISpecimenCardProps | IInsertCardProps;
+
+function useSpecimen(props: TCardProps) {
+  const { component, order, queue, libraryRoot, latest } = props;
+  const insert = 'insert' in props ? props.insert : undefined;
+  const id = 'insert' in props ? props.insert.id : props.component.id;
+  const viewportHeight = insert?.compact ? 112 : SPECIMEN_VIEWPORT_HEIGHT;
   const self = useComponent().reference;
   const cardRef = useRef<HTMLDivElement>(null);
   const { seen, visible } = useViewportVisibility(cardRef);
   const [granted, setGranted] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  const previewSize = useMemo(
-    () => PreviewSize.resolve(component.previewSize),
-    [component.previewSize],
-  );
+  const hint = component?.previewSize ?? (insert?.compact ? 'compact' : undefined);
+  const previewSize = useMemo(() => PreviewSize.resolve(hint), [hint]);
 
   // Request a bounded mount slot once the card enters the near-viewport margin.
   useEffect(() => {
-    if (!seen || granted) return undefined;
-    return queue.enqueue(component.id, {
+    if (!seen) return undefined;
+    return queue.enqueue(id, {
       order,
       visible,
       onGrant: () => setGranted(true),
     });
-  }, [seen, granted, queue, component.id, order]);
+  }, [seen, queue, id, attempt]);
 
   useEffect(() => {
-    if (seen && !granted) queue.updateVisibility(component.id, visible);
-  }, [seen, granted, queue, component.id, visible]);
+    if (seen && !granted) queue.updateVisibility(id, visible);
+  }, [seen, granted, queue, id, visible]);
 
-  useEffect(() => () => queue.release(component.id), [queue, component.id]);
-
+  const previewSelf = Boolean(insert && component);
   const target = useMemo(() => ({
-    reference: component.id,
-    hasEditor: component.hasEditor,
-    base: component.base,
+    reference: id,
+    hasEditor: component?.hasEditor ?? false,
+    base: component?.base,
+    tree: insert?.tree,
+    previewSelf,
     libraryRoot,
     latest,
     anchor: { top: 0, left: 0, right: 0 },
-  }), [component.id, component.hasEditor, component.base, libraryRoot, latest, attempt]);
+  }), [id, component?.hasEditor, component?.base, insert?.tree, previewSelf, libraryRoot, latest, attempt]);
 
   const plan = usePreviewPlan(granted ? target : null, self);
   const activeSpec = plan.status === 'ready' ? plan.spec : null;
   const { stage, failed, ready, scale, overflows } = useScaledStage(cardRef, activeSpec, {
     stageWidth: previewSize.width,
-    viewportHeight: SPECIMEN_VIEWPORT_HEIGHT,
+    viewportHeight,
   });
 
   const isFailed = plan.status === 'failed' || (plan.status === 'ready' && failed);
@@ -109,62 +145,73 @@ export function SpecimenCard(props: ISpecimenCardProps): ReactElement {
 
   // Release our bounded mount slot as soon as this card finishes mounting or settles on none/failed.
   useEffect(() => {
-    if (granted && settled) queue.release(component.id);
-  }, [granted, settled, queue, component.id]);
+    if (granted && settled) queue.release(id);
+  }, [granted, settled, queue, id]);
 
-  const handleRetry = (event: MouseEvent<HTMLButtonElement>): void => {
+  function handleRetry(event: MouseEvent<HTMLButtonElement>): void {
     event.stopPropagation();
-    queue.release(component.id);
+    queue.release(id);
     setGranted(false);
     setAttempt((n) => n + 1);
-  };
+  }
 
+  return { cardRef, id, previewSize, activeSpec, isReady, isNone, isFailed, settled, specimenState,
+    stage, scale, overflows, viewportHeight, handleRetry };
+}
+
+export function SpecimenCard(props: TCardProps): ReactElement {
+  const { component, onOpen } = props;
+  const insert = 'insert' in props ? props.insert : undefined;
+  const name = 'insert' in props ? props.insert.label : props.component.reference.name;
+  const { cardRef, id, previewSize, activeSpec, isReady, isNone, isFailed, settled, specimenState,
+    stage, scale, overflows, viewportHeight, handleRetry } = useSpecimen(props);
   const handleZoom = (event: MouseEvent<HTMLButtonElement>): void => {
     event.stopPropagation();
-    if (!activeSpec) return;
-    onZoom({ component, spec: activeSpec, previewSize, trigger: event.currentTarget });
+    if (!activeSpec || !('onZoom' in props)) return;
+    props.onZoom({ component: props.component, spec: activeSpec, previewSize, trigger: event.currentTarget });
   };
 
   return (
     <div ref={cardRef}
          className="distributions__specimen"
-         role="link"
+         role={insert ? 'button' : 'link'}
+         aria-label={insert ? `Insert ${name} · ${insert.badge}` : undefined}
          tabIndex={0}
          data-test-id="distribution-block"
-         data-component={component.id}
+         data-component={id}
          data-specimen={specimenState}
          data-preview-size={previewSize.preset}
          data-stage-width={previewSize.width}
          data-overflow={overflows ? 'true' : undefined}
          onClick={onOpen}
          onKeyDown={(e) => {
-           if (e.key === 'Enter' || e.key === ' ') {
+           if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
              e.preventDefault();
              onOpen();
            }
          }}>
       <div className="distributions__specimen-head">
-        {component.iconUrl ? (
+        {component?.iconUrl ? (
           <img className="distributions__block-icon"
                src={component.iconUrl}
                alt=""
                draggable={false} />
         ) : null}
-        <span className="distributions__block-name">{component.reference.name}</span>
-        {isReady && activeSpec ? (
+        <span className="distributions__block-name" title={name}>{name}</span>
+        {!insert && isReady && activeSpec ? (
           <button type="button"
                   className="distributions__specimen-zoom"
-                  aria-label={`Inspect ${component.reference.name} full-width preview`}
+                  aria-label={`Inspect ${name} full-width preview`}
                   data-tooltip="Inspect full-width preview"
                   data-test-id="specimen-zoom-button"
                   onClick={handleZoom}>
             <ZoomIcon />
           </button>
         ) : null}
-        <span className="distributions__specimen-open"
-              aria-hidden="true">Open ›</span>
+        {insert ? <span className="tile-insert__badge" title={insert.badge}>{insert.badge}</span>
+          : <span className="distributions__specimen-open" aria-hidden="true">Open ›</span>}
       </div>
-      <div className="distributions__specimen-view">
+      <div className="distributions__specimen-view" style={{ height: viewportHeight }}>
         {!settled ? <SpecimenSkeleton /> : null}
         {isNone ? <div className="distributions__no-preview">No preview declared</div> : null}
         {isFailed ? (
@@ -179,7 +226,7 @@ export function SpecimenCard(props: ISpecimenCardProps): ReactElement {
             </button>
           </div>
         ) : null}
-        <div ref={stage}
+        <div ref={stage} inert
              className={`distributions__stage${isReady ? ' distributions__stage--ready' : ''}`}
              style={{ width: `${previewSize.width}px`, transform: `scale(${scale})` }} />
         {overflows ? <div className="distributions__specimen-fade"

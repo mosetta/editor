@@ -80,15 +80,21 @@ export class BlockPickerModel {
     return groups;
   }
 
-  static async insertItem(holder: ITilesHolder, session: EditingSession, item: IPickItem): Promise<void> {
-    if (item.kind === 'prefab') {
-      session.insertNode(item.key, {});
-      return;
+  static async insertItem(holder: ITilesHolder, session: EditingSession, item: IPickItem): Promise<boolean> {
+    const { doc, insertionPoint } = session.snapshot();
+    if (!doc || !insertionPoint) return false;
+    let settings = {};
+    if (item.component) {
+      const loaded = holder.loadModule
+        ? await holder.loadModule(item.key, item.component.base)
+        : holder.getModule(item.key);
+      if (!loaded?.module || loaded.error) return false;
+      settings = (loaded.module as IComponentModuleShape).defaultSettings?.() ?? {};
     }
-    const loaded: { module?: unknown } | undefined = holder.loadModule
-      ? await holder.loadModule(item.key, item.component?.base)
-      : holder.getModule(item.key);
-    const mod = loaded?.module as IComponentModuleShape | undefined;
-    session.insertNode(item.key, mod?.defaultSettings ? mod.defaultSettings() : {});
+    // A close or a new selection while loading must never redirect an insertion.
+    const current = session.snapshot();
+    if (current.insertionPoint !== insertionPoint || current.doc !== doc) return false;
+    session.insertNode(item.key, settings);
+    return session.snapshot().doc !== doc && session.snapshot().insertionPoint === null;
   }
 }

@@ -1,5 +1,5 @@
 // Popovers, chrome cards, tool panels, and publish/upgrade modals mounted over the Canvas stage:
-// the settings and insert popovers from the frame's corner (inside the sheet), the rest over the stage.
+// settings inside the sheet, the insert dialog and other panels over the stage.
 import type { ReactElement, RefObject } from 'react';
 import type { EditingSession, IBlueprintNodeDoc, IEditingState, IInsertionPoint } from '@mosetta/content';
 import { parseBlueprintRef } from '@mosetta/runtime/naming';
@@ -12,7 +12,7 @@ import type { IChromeNode } from './chromeNodes';
 import { ChromeCard } from './providerChrome';
 import type { IToolNode } from './canvasTools';
 import { ToolPanel } from './toolPanel';
-import { InsertPopover } from './insertPopover';
+import { TileInsertModal } from './tileInsertModal';
 import { SettingsPopover } from './settingsPopover';
 import type { IPopoverContent } from './settingsPopover';
 import type { IPopoverPlacement, ISeam } from './popoverPlacement';
@@ -162,23 +162,15 @@ export function CanvasStagePanels(props: ICanvasStagePopoversProps): ReactElemen
                    state={toolStateAccess}
                    onClose={onCloseTool} />
       ) : null}
+      {props.state.insertionPoint && props.inspecting && !fullscreen ? (
+        <TileInsertModal session={session} point={props.state.insertionPoint} />
+      ) : null}
       <StageModals props={props} />
     </>
   );
 }
 
-/** The popovers placed from the frame's corner: where a block is, and where one may go. */
-export function CanvasSheetPopovers(props: ICanvasStagePopoversProps): ReactElement {
-  const { fullscreen, inspecting, session, state, insertPlacement } = props;
-  const point = state.insertionPoint;
-  return (
-    <>
-      {point && insertPlacement && inspecting && !fullscreen ? (
-        <InsertPopover session={session}
-                       point={point}
-                       placement={insertPlacement} />
-      ) : null}
-      {!fullscreen && <StageSettingsPopover props={props} />}
-    </>
-  );
+/** The settings popover stays anchored to the selected block. */
+export function CanvasSheetPopovers(props: ICanvasStagePopoversProps): ReactElement | null {
+  return props.fullscreen ? null : <StageSettingsPopover props={props} />;
 }

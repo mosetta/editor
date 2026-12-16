@@ -1,5 +1,10 @@
 # @mosetta/editor
 
+## 0.0.147
+
+- Choose tiles and prefabs in a centered Canvas dialog with live previews, five recent insertions and keyboard search across palettes.
+- Keep the preview queue bounded until each card finishes loading.
+
 ## 0.0.146
 
 - Re-check `alreadyLoadedUrls()` inside `WorkbenchAssetPrefetcher.pump()` so assets loaded on demand while waiting in the idle queue are skipped without duplicate fetches.
