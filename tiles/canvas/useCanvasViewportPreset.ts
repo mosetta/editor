@@ -3,9 +3,15 @@ import { useDi } from '@mosetta/react';
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { ensureViewportPreset, ViewportPresets } from './canvasViewportPresets';
 import type { IViewportSettings, TViewportPreset } from './canvasViewportPresets';
+import { TOP_TAB_HEIGHT } from './canvasSelectionLayout';
 import type { IFrameSize } from './canvasFrameWatch';
 
-// Reserve space for the device controls above, the bezel below and the action buttons on either side.
+// Leave six pixels on each side of the control row, plus the inspector tab.
+const CONTROL_ROW = 32;
+const GAP = 6;
+const TOP = GAP + CONTROL_ROW + GAP + TOP_TAB_HEIGHT;
+const BOTTOM = 32;
+
 export function screenLayout(mode: TViewportPreset, options: IViewportSettings, stage: IFrameSize, fullscreen: boolean) {
   const framed = mode !== 'responsive' && !fullscreen;
   const choices = framed ? ViewportPresets.choices(mode, options) : [];
@@ -13,7 +19,7 @@ export function screenLayout(mode: TViewportPreset, options: IViewportSettings, 
   const width = fullscreen ? stage.width : selected?.width ?? options.width ?? stage.width;
   const height = fullscreen ? stage.height : selected?.height ?? options.height ?? stage.height;
   const availableWidth = Math.max(1, stage.width - (framed ? 88 : 0));
-  const availableHeight = Math.max(1, stage.height - (framed ? 92 : 0));
+  const availableHeight = Math.max(1, stage.height - (framed ? TOP + BOTTOM : 0));
   const fit = (size: IFrameSize): number => Math.min(1, availableWidth / size.width, availableHeight / size.height);
   const own = fit({ width, height });
   const reference = Math.min(own, ...choices.map(fit));
@@ -24,8 +30,10 @@ export function screenLayout(mode: TViewportPreset, options: IViewportSettings, 
   const requested = framed ? options.zoom[zoomKey] : undefined;
   const scale = Math.min(own, Math.max(minScale, requested ?? automatic));
   const x = (stage.width - width * scale) / 2;
-  const y = (stage.height - height * scale) / 2 + (framed ? 16 : 0);
-  return { framed, choices, width, height, scale, x, y, stage, zoomKey, minScale, maxScale: own };
+  const y = (stage.height - height * scale + (framed ? TOP - BOTTOM : 0)) / 2;
+  const controlsTop = Math.max(0, y - TOP_TAB_HEIGHT - GAP - CONTROL_ROW);
+  const topRoom = Math.max(0, Math.min(TOP_TAB_HEIGHT, framed ? y - controlsTop - CONTROL_ROW - GAP : y));
+  return { framed, choices, width, height, scale, x, y, stage, controlsTop, topRoom, zoomKey, minScale, maxScale: own };
 }
 
 export function useCanvasViewportPreset(fullscreen = false) {

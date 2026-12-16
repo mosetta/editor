@@ -7,6 +7,7 @@ import type { INodeBox, ISlotBox } from '../previewBridge/previewBridgeCommon';
 import type { IRect } from './popoverPlacement';
 import type { IAddPoint, IGhost } from './canvasOverlayModel';
 import { CanvasOverlayModel } from './canvasOverlayModel';
+import { CanvasSelectionLayout } from './canvasSelectionLayout';
 
 const SETTINGS_ICON = (
   <svg viewBox="0 0 24 24"
@@ -179,7 +180,46 @@ export function SlotArea({ slot, area }: { readonly slot: ISlotBox; readonly are
   );
 }
 
-export function TargetFrame({ rect, label, area }: { readonly rect: IRect | null; readonly label: string; readonly area: string }): ReactElement {
+function useSlotCaption(view: IScreenViewport) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const caption = ref.current;
+    const area = caption?.parentElement;
+    const layer = area?.closest('.canvas-view__layer');
+    const screen = layer?.closest('.canvas-view__screen');
+    if (!caption || !area || !layer || !screen) return;
+    const controls = layer.querySelectorAll('.canvas-view__corner, .canvas-view__actions, .canvas-view__ghost');
+    const place = (): void => {
+      const bounds = screen.getBoundingClientRect();
+      const inset = view.stickyTopInset ?? 0;
+      const visible = { x: bounds.x, y: bounds.y + inset, width: bounds.width, height: bounds.height - inset };
+      const box = area.getBoundingClientRect();
+      const obstacles = Array.from(controls, (control) => control.getBoundingClientRect()).filter((r) => r.height);
+      const y = CanvasSelectionLayout.captionTop(box, visible, caption.offsetHeight, obstacles);
+      caption.style.visibility = y === null ? 'hidden' : '';
+      if (y !== null) caption.style.top = `${y - box.y}px`;
+    };
+    place();
+    const observer = new MutationObserver(place);
+    observer.observe(layer, { attributeFilter: ['style'] });
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    for (const control of controls) resize?.observe(control);
+    return () => {
+      observer.disconnect();
+      resize?.disconnect();
+    };
+  });
+  return ref;
+}
+
+export function TargetFrame({ rect, label, area, view }: {
+  readonly rect: IRect | null;
+  readonly label: string;
+  readonly area: string;
+  readonly view: IScreenViewport;
+}): ReactElement {
+  const caption = useSlotCaption(view);
+  const scale = view.scale ?? 1;
   const style = rect
     ? { transform: `translate(${rect.x}px, ${rect.y}px)`, width: `${rect.width}px`, height: `${rect.height}px` }
     : { inset: 0 };
@@ -189,11 +229,10 @@ export function TargetFrame({ rect, label, area }: { readonly rect: IRect | null
          data-slot-area={area}
          data-slot-target
          style={style}>
-      <span className="canvas-view__tag canvas-view__tag--slot">{label}</span>
-      {rect ? (
-        <span className="canvas-view__tag canvas-view__tag--slot canvas-view__tag--size"
-              data-slot-size>{Math.round(rect.width)}×{Math.round(rect.height)}</span>
-      ) : null}
+      <span ref={caption} className="canvas-view__slot-caption">
+        <span>{label}</span>
+        {rect && <span data-slot-size>{Math.round(rect.width / scale)}×{Math.round(rect.height / scale)}</span>}
+      </span>
     </div>
   );
 }

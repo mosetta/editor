@@ -7,7 +7,25 @@ export const CONTROL_HEIGHT = 20;
 const regular = { tabLength: 40, tabDepth: 26, tabTail: 8, actionLength: 40, actionDepth: 34, actionTail: 10 };
 const compact = { tabLength: 22, tabDepth: 20, tabTail: 4, actionLength: 26, actionDepth: 22, actionTail: 6 };
 
+export const TOP_TAB_HEIGHT = regular.tabDepth;
+
 export class CanvasSelectionLayout {
+  /** Keep a slot's caption on a free edge, preferring the outside of its frame. */
+  static captionTop(area: IRect, screen: IRect, height: number, controls: readonly IRect[]): number | null {
+    const top = Math.max(area.y, screen.y);
+    const bottom = Math.min(area.y + area.height, screen.y + screen.height);
+    if (bottom <= top) return null;
+    const gap = 4;
+    const rows = [top - height, bottom, bottom - height - gap, top + gap];
+    for (const control of controls) rows.push(control.y - height - gap, control.y + control.height + gap);
+    for (const y of rows) {
+      if (y < screen.y || y + height > screen.y + screen.height) continue;
+      if (y < top - height || y > bottom) continue;
+      if (controls.every((c) => y + height + gap <= c.y || y >= c.y + c.height + gap)) return y;
+    }
+    return null;
+  }
+
   static of(box: IRect, view: IScreenViewport, actions = 2, labelWidth = 176) {
     const inset = view.stickyTopInset ?? 0;
     // The header itself (and its children) can be selected.
@@ -22,7 +40,10 @@ export class CanvasSelectionLayout {
     const small = box.width < 120 || box.height < 100;
     const sizes = small ? compact : regular;
     const { tabLength, tabDepth, tabTail, actionLength, actionDepth, actionTail } = sizes;
-    const inside = y - top < CONTROL_HEIGHT;
+    // A real sticky header still bounds the selection. Otherwise the label and tab
+    // can hang above the screen in the gap below the device controls.
+    const headroom = y - top + (top === 0 ? view.topRoom ?? 0 : 0);
+    const inside = headroom < CONTROL_HEIGHT;
     const row = inside ? CONTROL_HEIGHT : 0;
     const roomRight = view.width + (view.rightRoom ?? 0) - x;
     const spaceBelow = view.height - y - height;
@@ -36,9 +57,12 @@ export class CanvasSelectionLayout {
     const bottomX = Math.min(roomRight - group, Math.max(width - group - actionTail, bottomStart));
     const actionX = actionsBelow ? Math.max(-x, bottomX)
       : actionsInside ? Math.max(-x, width - actionDepth) : width;
-    // Inside the screen the gear turns into the horizontal edge, directly under the label.
+    // Leave a straight section of outline between the label and the gear's upper
+    // wing. Short edges give up this space first. The inward elbow meets the label.
+    const straight = Math.min(24, Math.max(0, height - row - group - 2 * actionTail));
+    const start = actionsInside ? row : row + straight + actionTail;
     const actionY = actionsBelow ? height
-      : Math.max(top - y, Math.min(actionsInside ? row : actionTail, view.height - y - group));
+      : Math.max(top - y, Math.min(start, view.height - y - group));
     const reserve = actions && actionsInside && actionY < row ? actionDepth : 0;
     const stripWidth = Math.max(0, view.width - reserve);
     const label = Math.min(labelWidth, stripWidth);
@@ -50,7 +74,7 @@ export class CanvasSelectionLayout {
     const limit = width - stripRight - label - tabLength - tabTail - 10;
     const separate = limit < 0;
     const last = view.height - y - tabDepth;
-    const above = Math.min(last - tabDepth, separate ? row : inside || y - top < tabDepth ? 0 : -tabDepth);
+    const above = Math.min(last - tabDepth, separate ? row : headroom < tabDepth ? 0 : -tabDepth);
     const tabLimit = actions && actionsInside ? actionX : view.width - x;
     const aboveX = Math.max(-x, Math.min(center, separate ? tabLimit - tabLength - tabTail : limit));
     const belowLimit = actionsBelow ? actionX - actionTail : tabLimit;

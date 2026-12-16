@@ -38,7 +38,9 @@ describe('the viewport presets', () => {
         expect(layout.height).toBe(choice.height);
         expect(layout.scale).toBeLessThanOrEqual(1);
         expect(layout.x).toBeGreaterThanOrEqual(43);
-        expect(layout.y).toBeGreaterThan(48);
+        expect(layout.topRoom).toBe(26);
+        expect(layout.controlsTop).toBeGreaterThanOrEqual(6);
+        expect(layout.controlsTop + 32 + 6).toBeLessThanOrEqual(layout.y - layout.topRoom);
         expect(layout.y + layout.height * layout.scale).toBeLessThan(stage.height);
         return layout.width * layout.scale;
       });

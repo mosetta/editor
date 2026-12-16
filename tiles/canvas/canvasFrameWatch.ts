@@ -84,15 +84,16 @@ export function useStaleFailsafe(options: {
 export interface IScreenViewport extends IPreviewViewport {
   readonly scale?: number;
   readonly rightRoom?: number;
+  readonly topRoom?: number;
 }
 
 export function projectRect<T extends { x: number; y: number; width: number; height: number }>(box: T, scale: number): T {
   return { ...box, x: box.x * scale, y: box.y * scale, width: box.width * scale, height: box.height * scale };
 }
 
-export function projectViewport(view: IPreviewViewport, scale: number, rightRoom: number): IScreenViewport {
+export function projectViewport(view: IPreviewViewport, scale: number, rightRoom: number, topRoom = 0): IScreenViewport {
   return {
     width: view.width * scale, height: view.height * scale,
-    stickyTopInset: (view.stickyTopInset ?? 0) * scale, scale, rightRoom,
+    stickyTopInset: (view.stickyTopInset ?? 0) * scale, scale, rightRoom, topRoom,
   };
 }

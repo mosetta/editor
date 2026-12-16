@@ -63,7 +63,7 @@ export function ScreenControls({ viewport }: IControlsProps): ReactElement | nul
   const landscape = preset !== 'desktop' && options[`${preset}Landscape`];
   const rotate = landscape ? 'Rotate to portrait' : 'Rotate to landscape';
   return (
-    <div className="canvas-view__devices" style={{ top: layout.y - 48 }}>
+    <div className="canvas-view__devices" style={{ top: layout.controlsTop }}>
       <Select className="canvas-view__resolution"
               testId="canvas-resolution"
               ariaLabel="Device and resolution"

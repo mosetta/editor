@@ -49,6 +49,19 @@ it('offers both insertion points immediately and tracks the visible selection be
     expect(outline.style.transform).toBe('translate(0px, 260px)');
     expect(outline.style.height).toBe('540px');
     expect(outline.style.width).toBe('800px');
+
+    session.selectNode(doc.id);
+    const freeGhosts = CanvasOverlayModel.computeGhosts({ doc, selectedId: doc.id, revision: null, byId, liveSlots: [] });
+    const page = createElement(CanvasInspectorOverlay, {
+      ...view.props, state: session.snapshot(), selectedBox: undefined, selectedNode: null, gluedGhosts: [], freeGhosts,
+    });
+    act(() => root.render(createElement(ProvideDi, { di }, page)));
+    const edges = Array.from(host.querySelectorAll<HTMLButtonElement>('.canvas-view__page-add'));
+    expect(edges.map((button) => button.getAttribute('aria-label'))).toEqual(['Add at the beginning', 'Add at the end']);
+    expect(overlayRef.current!.querySelector('[data-add-place]')).toBeNull();
+    onPickPlace.mockClear();
+    for (const button of edges) button.click();
+    expect(onPickPlace.mock.calls.map(([at]) => [at.parentId, at.index])).toEqual([['page', 0], ['page', 1]]);
   } finally {
     act(() => root.unmount());
     di.dispose();

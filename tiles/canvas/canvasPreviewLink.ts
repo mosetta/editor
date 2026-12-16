@@ -252,7 +252,7 @@ export function usePreviewLink(options: IPreviewLinkOptions): IPreviewLink {
   }), [boxes, parts, slots, scale]);
   return {
     scrolling, ...geometry, units, layout, frameSize, stale,
-    viewport: viewport && projectViewport(viewport, scale, layout?.x ?? 0),
+    viewport: viewport && projectViewport(viewport, scale, layout?.x ?? 0, layout?.topRoom),
     hoveredId: hovered.id, hoveredPart: hovered.part, hoveredCtrl: hovered.ctrl,
     connected, command, sheetRef, overlayRef, frameRef,
   };

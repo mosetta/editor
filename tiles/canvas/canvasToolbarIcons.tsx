@@ -99,15 +99,12 @@ export const FullscreenIcon = (
 export const InspectIcon = (
   <svg viewBox="0 0 16 16"
        aria-hidden="true">
-    <rect x="1.6"
-          y="1.6"
-          width="8.6"
-          height="8.6"
-          rx="1.2"
+    <path d="M12.25 7.5V3.75a1.5 1.5 0 0 0-1.5-1.5h-7a1.5 1.5 0 0 0-1.5 1.5v7a1.5 1.5 0 0 0 1.5 1.5H7.5"
           fill="none"
           stroke="currentColor"
+          strokeLinecap="round"
           strokeWidth="1.5" />
-    <path d="M8.2 8.2l6.2 2.4-2.6.8-.8 2.6z"
+    <path d="M8.25 8.25l6.25 2.5-2.75 1-1 2.75z"
           fill="currentColor" />
   </svg>
 );

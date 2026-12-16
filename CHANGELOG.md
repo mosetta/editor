@@ -1,5 +1,10 @@
 # @mosetta/editor
 
+## 0.0.150
+
+- Use space above device frames for selection labels and leave more space before the inspector actions.
+- Keep page insertion buttons reachable at both viewport edges, move slot captions clear of the selection and center the inspector icon.
+
 ## 0.0.149
 
 - Join inspector controls to the selection, fit actions around small blocks and keep the insertion tab clear of long labels.

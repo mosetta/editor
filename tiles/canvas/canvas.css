@@ -483,6 +483,7 @@ a.canvas-view__action {
 
 .canvas-view--device .canvas-view__screen {
   --bezel: 8px;
+  --page-foot: 26px;
   --outer-radius: 20px;
 }
 
@@ -539,23 +540,86 @@ a.canvas-view__action {
   padding: 12px;
 }
 
-/* Keep the right gutter open for inspector actions. Clip page geometry vertically. */
+/* Only the controls reach outside the screen. Page actions stay fixed while
+   the measured content scrolls, including when the footer meets the edge. */
 .canvas-view__overlay {
   position: absolute;
-  inset: 0 calc(-1 * var(--canvas-room)) 0 0;
+  inset: calc(-1 * var(--canvas-top-room)) calc(-1 * var(--canvas-room)) calc(-1 * var(--page-foot, 0px)) 0;
   overflow: clip;
   pointer-events: none;
 }
 
 /* the author switched the viewport preset and the page has not been measured for the new frame
    yet: the boxes on hand name places in a frame that is gone — nothing is drawn until they do */
-.canvas-view__overlay[data-overlay-stale] .canvas-view__layer {
+.canvas-view__overlay[data-overlay-stale] {
   visibility: hidden;
 }
 
 .canvas-view__layer {
   position: absolute;
-  inset: 0 var(--canvas-room) 0 0;
+  inset: var(--canvas-top-room) var(--canvas-room) var(--page-foot, 0px) 0;
+}
+
+/* Cancel the layer's live scroll displacement for the clip, keeping the page
+   decorations inside the screen between measurements from the iframe. */
+.canvas-view__page-geometry {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(calc(0px - var(--canvas-scroll-dy, 0px)) var(--canvas-scroll-dx, 0px)
+                   var(--canvas-scroll-dy, 0px) calc(0px - var(--canvas-scroll-dx, 0px)));
+}
+
+.canvas-view__page-geometry--targets {
+  z-index: 2;
+}
+
+.canvas-view__page-add {
+  position: absolute;
+  left: calc((100% - var(--canvas-room)) / 2);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 7px;
+  background: var(--nc-surface);
+  color: var(--nc-muted);
+  font: var(--mosetta-wb-font-sm)/1 ui-sans-serif, system-ui, sans-serif;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.canvas-view__page-add span {
+  font-size: 18px;
+}
+
+.canvas-view__page-add[data-add-side="start"] {
+  top: 0;
+}
+
+.canvas-view__page-add[data-add-side="end"] {
+  bottom: 0;
+}
+
+.canvas-view__page-add[data-add-side="inside"] {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  height: 32px;
+}
+
+.canvas-view__page-add:is(:hover, :focus-visible, [data-add-side="inside"]) {
+  border-color: var(--nc-inspector-child);
+  background: var(--nc-inspector-child);
+  color: var(--nc-success-ink);
+}
+
+.canvas-view__page-add:focus-visible {
+  outline: none;
+  box-shadow: var(--nc-focus-shadow);
 }
 
 /* Layers, from the back: the map of resting places, then the block outlines (a selection has to
@@ -834,12 +898,6 @@ a.canvas-view__action {
   white-space: nowrap;
 }
 
-/* Size labels on the slot frames stay at the far corner. */
-.canvas-view__tag--size {
-  right: -2px;
-  left: auto;
-}
-
 /* Metadata follows the visible top edge independently of the action buttons. */
 .canvas-view__corner {
   position: absolute;
@@ -1087,10 +1145,27 @@ a.canvas-view__action {
   background: var(--nc-inspector-remove-hover);
 }
 
-/* a place wears the same two corners as a block, in the colour of the frame around it */
-.canvas-view__tag--slot {
+/* Keep the slot name and its CSS size together on the same unobstructed edge. */
+.canvas-view__slot-caption {
+  position: absolute;
+  left: 0;
+  display: flex;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  gap: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
   background: var(--nc-inspector-child);
   color: var(--nc-success-ink);
+  font: var(--mosetta-wb-font-xs)/16px ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.canvas-view__slot-caption > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .canvas-view__tag--landing {

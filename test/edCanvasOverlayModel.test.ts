@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { IPageDoc } from '@mosetta/content';
 import { EditorRequestError } from '../src/errors';
 import { CanvasOverlayModel } from '../tiles/canvas/canvasOverlayModel';
+import { CanvasSelectionLayout } from '../tiles/canvas/canvasSelectionLayout';
 import { projectRect, projectViewport } from '../tiles/canvas/canvasFrameWatch';
 import { CanvasClipboardController } from '../tiles/canvas/canvasClipboard';
 import type { INodeBox, ISlotBox } from '../tiles/previewBridge/previewBridgeCommon';
@@ -58,8 +59,11 @@ describe('CanvasOverlayModel', () => {
     ]);
     const ghosts = CanvasOverlayModel.computeGhosts({ doc, revision: null, selectedId: 'root', liveSlots: [], byId });
     expect(ghosts.map((g) => g.side)).toEqual(['start', 'end']);
-    expect(ghosts[0].at).toEqual({ x: 10, y: 22 });
-    expect(ghosts[1].at).toEqual({ x: 10, y: 190 });
+    expect(ghosts.map((g) => [g.at, g.point.at.index])).toEqual([[null, 0], [null, 2]]);
+    expect(ghosts.map((g) => g.words)).toEqual(['Add at the beginning', 'Add at the end']);
+    expect(CanvasOverlayModel.computeGhosts({
+      doc, revision: null, selectedId: null, liveSlots: [], byId: new Map(),
+    })).toEqual(ghosts);
   });
 
   it('offers glued sibling ghosts along sibling axis plus free ghosts for empty declared slots', () => {
@@ -118,15 +122,48 @@ describe('CanvasOverlayModel', () => {
     const view = projectViewport({ width: 1920, height: 1080, stickyTopInset: 74 }, 0.375, 120);
     const selected = projectRect(box('a', REF_CARD, 16, -400, 1800, 3600), 0.375);
     const visible = CanvasOverlayModel.selectionLayout(selected, view)!;
-    expect(visible).toMatchObject({ x: 6, y: 27.75, width: 675, height: 377.25, actionX: 675, actionY: 10, inside: true });
+    expect(visible).toMatchObject({ x: 6, y: 27.75, width: 675, height: 377.25, actionX: 675, actionY: 54, inside: true });
     expect(CanvasOverlayModel.stagePoint(selected, { x: 120, y: 90 })).toMatchObject({ x: 126, y: -60 });
+  });
+
+  it('uses the top gutter for the label and insertion tab without moving the clipped outline', () => {
+    const screen = projectViewport({ width: 412, height: 915 }, 0.75, 120, 26);
+    const opening = box('a', REF_HEAD, 0, -40, 309, 640);
+    const layout = CanvasOverlayModel.selectionLayout(opening, screen)!;
+    expect(layout).toMatchObject({ y: 0, height: 600, inside: false, above: -26, actionY: 34 });
+    expect(layout.actionY - layout.actionTail).toBe(24);
+    for (const topRoom of [0, 19, 20, 25, 26]) {
+      const shown = CanvasOverlayModel.selectionLayout(opening, { ...screen, topRoom })!;
+      expect(shown.inside).toBe(topRoom < 20);
+      expect(shown.aboveInside).toBe(topRoom < 26);
+    }
+    const pinned = CanvasOverlayModel.selectionLayout(opening, { ...screen, stickyTopInset: 52 })!;
+    expect(pinned).toMatchObject({ y: 52, inside: true, above: 0, actionY: 54 });
+    expect(pinned.actionY - pinned.actionTail - 20).toBe(24);
+  });
+
+  it('reduces the straight run on short edges before clamping the pair', () => {
+    const layout = CanvasOverlayModel.selectionLayout(box('a', REF_HEAD, 0, 90, 300, 112), { width: 600, height: 500 })!;
+    expect(layout.actionY).toBe(22);
+    expect(layout.actionY + 2 * layout.actionLength + layout.actionTail).toBe(layout.height);
+  });
+
+  it('moves the slot caption to an unobstructed edge and keeps it visible while scrolling', () => {
+    const area = { x: 24, y: 50, width: 263, height: 365 };
+    const screen = { x: 0, y: 0, width: 320, height: 640 };
+    const tab = { x: 94, y: 30, width: 22, height: 20 };
+    expect(CanvasSelectionLayout.captionTop(area, screen, 18, [])).toBe(32);
+    expect(CanvasSelectionLayout.captionTop(area, screen, 18, [tab])).toBe(415);
+    expect(CanvasSelectionLayout.captionTop(area, { ...screen, height: 310 }, 18, [tab])).toBe(288);
+    expect(CanvasSelectionLayout.captionTop({ ...area, y: -400 }, screen, 18, [])).toBeNull();
+    expect(CanvasSelectionLayout.captionTop(area, screen, 18, [screen])).toBeNull();
   });
 
   it('uses the canvas edge for actions and clamps the pair at the visible bottom', () => {
     const selected = box('a', REF_CARD, 0, -270, 350, 1200);
     const view = { width: 350, height: 500, stickyTopInset: 33 };
     expect(CanvasOverlayModel.selectionLayout(selected, { ...view, rightRoom: 34 }))
-      .toMatchObject({ x: 0, y: 33, height: 467, actionX: 350, actionY: 10, inside: true });
+      .toMatchObject({ x: 0, y: 33, height: 467, actionX: 350, actionY: 54, inside: true });
     expect(CanvasOverlayModel.selectionLayout(selected, { ...view, rightRoom: 33 })?.actionX).toBe(316);
     expect(CanvasOverlayModel.selectionLayout({ ...selected, y: 490 }, view)?.actionY).toBe(-70);
   });
@@ -137,7 +174,7 @@ describe('CanvasOverlayModel', () => {
     expect(short).toMatchObject({ small: true, actionsBelow: true, actionY: 29, right: 192, leftInside: false });
     expect(short.middle + short.tabLength).toBeLessThanOrEqual(short.actionY);
     const tall = CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 100, 100, 30, 190), view)!;
-    expect(tall).toMatchObject({ small: true, actionsBelow: false, actionX: 30, actionY: 6 });
+    expect(tall).toMatchObject({ small: true, actionsBelow: false, actionX: 30, actionY: 30 });
     expect(tall.aboveX).toBeGreaterThanOrEqual(0);
   });
 

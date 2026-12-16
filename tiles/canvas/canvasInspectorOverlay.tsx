@@ -43,8 +43,9 @@ export interface ICanvasInspectorOverlayProps {
   readonly onHoverAdd: (point: IAddPoint | null) => void;
 }
 
-function SelectedSlotFrame({ state, slots, byId }: {
+function SelectedSlotFrame({ state, slots, byId, stageSize }: {
   readonly state: IEditingState;
+  readonly stageSize: IPreviewViewport;
   readonly slots: readonly ISlotBox[];
   readonly byId: ReadonlyMap<string, INodeBox>;
 }): ReactElement | null {
@@ -53,6 +54,7 @@ function SelectedSlotFrame({ state, slots, byId }: {
   if (!sel || !declared) return null;
   return (
     <TargetFrame rect={CanvasOverlayModel.drawableArea(declared)}
+                 view={stageSize}
                  area={`${sel.parentId}:${sel.slot}`}
                  label={CanvasOverlayModel.slotLabel(CanvasOverlayModel.nameOf(sel.parentId, byId), sel.slot)} />
   );
@@ -86,7 +88,7 @@ function SelectedBoxOutline({ props }: { readonly props: ICanvasInspectorOverlay
 }
 
 function RestingOverlayLayer({ props }: { readonly props: ICanvasInspectorOverlayProps }): ReactElement {
-  const { doc, state, slots, byId, restingSlots, hoveredBox, hoverCtrl, pickedBoxes, freeGhosts, onPickPlace, onHoverAdd } = props;
+  const { doc, state, slots, byId, restingSlots, hoveredBox, hoverCtrl, pickedBoxes } = props;
   const startsRegion = (id: string): boolean => {
     const parent = CanvasOverlayModel.parentOfNode(doc, id);
     return !parent || !state.multiSelectedIds.includes(parent.id);
@@ -99,6 +101,7 @@ function RestingOverlayLayer({ props }: { readonly props: ICanvasInspectorOverla
                   area={area} />
       ))}
       <SelectedSlotFrame state={state}
+                         stageSize={props.stageSize}
                          slots={slots}
                          byId={byId} />
       {hoveredBox && (
@@ -110,13 +113,6 @@ function RestingOverlayLayer({ props }: { readonly props: ICanvasInspectorOverla
                  box={box}
                  kind={startsRegion(box.id) ? 'pick' : 'pick-covered'} />
       ))}
-      <SelectedBoxOutline props={props} />
-      {pickedBoxes.length === 0 && freeGhosts.map((ghost) => (
-        <GhostTab key={ghost.point.key}
-                  ghost={ghost}
-                  onPick={onPickPlace}
-                  onHover={onHoverAdd} />
-      ))}
     </>
   );
 }
@@ -124,6 +120,8 @@ function RestingOverlayLayer({ props }: { readonly props: ICanvasInspectorOverla
 export function CanvasInspectorOverlay(props: ICanvasInspectorOverlayProps): ReactElement {
   const { state, connected, stale, inspecting, boxes, slots, byId, overlayRef, marked, markedRect, landingBox } = props;
   const point = state.insertionPoint;
+  const resting = inspecting && !point;
+  const free = resting && props.pickedBoxes.length === 0 ? props.freeGhosts : [];
   const showContainerTarget = inspecting && marked && marked.target.of === 'container';
 
   return (
@@ -135,15 +133,42 @@ export function CanvasInspectorOverlay(props: ICanvasInspectorOverlayProps): Rea
          data-overlay-slots={slots.length}>
       <div className="canvas-view__layer"
            ref={overlayRef}>
-        {!inspecting && <RevealPing stamp={state.selectionStamp} box={props.selectedBox} />}
-        {showContainerTarget ? (
-          <TargetFrame rect={markedRect}
-                       area={`${marked.at.parentId}:${marked.at.slot}`}
-                       label={CanvasOverlayModel.slotLabel(CanvasOverlayModel.nameOf(marked.at.parentId, byId), marked.at.slot)} />
-        ) : null}
-        {inspecting && point && landingBox ? <LandingFrame box={landingBox} /> : null}
-        {inspecting && !point ? <RestingOverlayLayer props={props} /> : null}
+        <div className="canvas-view__page-geometry">
+          {!inspecting && <RevealPing stamp={state.selectionStamp} box={props.selectedBox} />}
+          {inspecting && point && landingBox ? <LandingFrame box={landingBox} /> : null}
+          {resting && <RestingOverlayLayer props={props} />}
+          {showContainerTarget ? (
+            <TargetFrame rect={markedRect}
+                         view={props.stageSize}
+                         area={`${marked.at.parentId}:${marked.at.slot}`}
+                         label={CanvasOverlayModel.slotLabel(CanvasOverlayModel.nameOf(marked.at.parentId, byId), marked.at.slot)} />
+          ) : null}
+        </div>
+        {resting && <SelectedBoxOutline props={props} />}
+        <div className="canvas-view__page-geometry canvas-view__page-geometry--targets">
+          {free.filter(({ point }) => point.target.of === 'container').map((ghost) => (
+            <GhostTab key={ghost.point.key}
+                      ghost={ghost}
+                      onPick={props.onPickPlace}
+                      onHover={props.onHoverAdd} />
+          ))}
+        </div>
       </div>
+      {free.filter(({ point }) => point.target.of === 'page').map(({ point, side, words }) => (
+        <button key={point.key}
+                type="button"
+                className="canvas-view__page-add"
+                data-test-id={point.testId}
+                data-add-point={point.key}
+                data-add-side={side}
+                data-add-place="free"
+                data-tooltip={words}
+                aria-label={words}
+                onClick={() => props.onPickPlace(point.at)}>
+          <span aria-hidden="true">+</span>
+          {side === 'inside' && words}
+        </button>
+      ))}
     </div>
   );
 }

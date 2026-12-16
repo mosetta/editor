@@ -153,7 +153,7 @@ export class CanvasOverlayModel {
     const { doc, revision, selectedId, liveSlots, byId } = options;
     if (!doc || revision != null) return [];
     if (!selectedId || selectedId === doc.id) {
-      return CanvasOverlayModel.rootGhosts(doc, byId);
+      return CanvasOverlayModel.rootGhosts(doc);
     }
     const found: IGhost[] = [];
     for (const slot of liveSlots.filter((s) => s.ownerId === selectedId && CanvasOverlayModel.hasRoom(s) && s.filled === 0)) {
@@ -227,27 +227,19 @@ export class CanvasOverlayModel {
     };
   }
 
-  private static rootGhosts(doc: IPageDoc, byId: ReadonlyMap<string, INodeBox>): IGhost[] {
-    const children = doc.children ?? [];
-    const drawn = children.map((child) => byId.get(child.id)).filter((box) => box !== undefined);
-    if (!drawn.length) {
-      const first = CanvasOverlayModel.pointAt({
-        parentId: doc.id, slotName: DEFAULT_SLOT, index: 0, title: 'add the first block', testId: 'inspector-add-child-after-button', target: { of: 'page' },
-      });
-      return [{ point: first, place: 'free', at: { x: 8, y: 8 }, words: CanvasOverlayModel.capitalized(first.title), side: 'inside' }];
-    }
-    const first = drawn[0];
-    const last = drawn[drawn.length - 1];
-    const start = CanvasOverlayModel.pointAt({
-      parentId: doc.id, slotName: DEFAULT_SLOT, index: 0, title: `add above ${CanvasOverlayModel.nameOf(children[0].id, byId)}`, testId: 'inspector-add-child-before-button', target: { of: 'page' },
+  // Page insertions are anchored to the viewport even before the first measurement.
+  private static rootGhosts(doc: IPageDoc): IGhost[] {
+    const count = doc.children?.length ?? 0;
+    const edge = (side: IGhost['side'], title: string): IGhost => ({
+      point: CanvasOverlayModel.pointAt({
+        parentId: doc.id, slotName: DEFAULT_SLOT, index: side === 'end' ? count : 0, title,
+        testId: side === 'start' ? 'inspector-add-child-before-button' : 'inspector-add-child-after-button',
+        target: { of: 'page' },
+      }),
+      place: 'free', at: null, words: CanvasOverlayModel.capitalized(title), side,
     });
-    const end = CanvasOverlayModel.pointAt({
-      parentId: doc.id, slotName: DEFAULT_SLOT, index: children.length, title: `add below ${CanvasOverlayModel.nameOf(children[children.length - 1].id, byId)}`, testId: 'inspector-add-child-after-button', target: { of: 'page' },
-    });
-    return [
-      { point: start, place: 'free', at: { x: first.x, y: Math.max(0, first.y - TAG_HEIGHT) }, words: CanvasOverlayModel.capitalized(start.title), side: 'start' },
-      { point: end, place: 'free', at: { x: last.x, y: last.y + last.height }, words: CanvasOverlayModel.capitalized(end.title), side: 'end' },
-    ];
+    if (!count) return [edge('inside', 'add the first block')];
+    return [edge('start', 'add at the beginning'), edge('end', 'add at the end')];
   }
 
   private static siblingGhosts(options: {
