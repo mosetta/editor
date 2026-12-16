@@ -8,6 +8,7 @@ const SLOW_NETWORK_TYPES = new Set(['slow-2g', '2g']);
 export interface IPrefetchAsset {
   readonly url: string;
   readonly kind: 'script' | 'style';
+  readonly cors?: boolean;
 }
 
 export interface IPrefetchCatalogEntry extends ICatalogEntry {
@@ -111,31 +112,31 @@ function addEntryAssets(
   out: IPrefetchAsset[],
 ): void {
   const base = withSlash(entry.base ?? primaryBase);
-  const push = (url: string | null, kind: 'script' | 'style'): void => {
+  const push = (url: string | null, kind: 'script' | 'style', cors = false): void => {
     if (!url || seen.has(url)) return;
     seen.add(url);
-    out.push({ url, kind });
+    out.push({ url, kind, cors });
   };
 
   for (const dep of entry.dependencies ?? []) {
-    if (dep.endsWith('.css')) push(resolveUrl(base, depCdnPath(dep)), 'style');
+    if (dep.endsWith('.css')) push(resolveUrl(base, depCdnPath(dep)), 'style', false);
   }
   for (const asset of entry.assets ?? []) {
-    if (asset.endsWith('.css')) push(assetUrlFor(base, entry.id, asset, entry.integrity), 'style');
+    if (asset.endsWith('.css')) push(assetUrlFor(base, entry.id, asset, entry.integrity), 'style', false);
   }
-  push(resolveUrl(base, tileArtifactPath(entry.id), entry.integrity), 'script');
+  push(resolveUrl(base, tileArtifactPath(entry.id), entry.integrity), 'script', Boolean(entry.integrity));
 
   if (!entry.hasEditor) return;
   const parsed = parseBlueprintRef(entry.id);
   if (!parsed) return;
   const editorId = formatTileId({ ...parsed, facet: 'editor' });
   for (const dep of entry.editorDependencies ?? []) {
-    if (dep.endsWith('.css')) push(resolveUrl(base, depCdnPath(dep)), 'style');
+    if (dep.endsWith('.css')) push(resolveUrl(base, depCdnPath(dep)), 'style', false);
   }
   for (const asset of entry.editorAssets ?? []) {
-    if (asset.endsWith('.css')) push(assetUrlFor(base, editorId, asset, entry.editorIntegrity), 'style');
+    if (asset.endsWith('.css')) push(assetUrlFor(base, editorId, asset, entry.editorIntegrity), 'style', false);
   }
-  push(resolveUrl(base, tileArtifactPath(editorId), entry.editorIntegrity), 'script');
+  push(resolveUrl(base, tileArtifactPath(editorId), entry.editorIntegrity), 'script', Boolean(entry.editorIntegrity));
 }
 
 /**

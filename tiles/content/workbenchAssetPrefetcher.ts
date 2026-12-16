@@ -15,6 +15,7 @@ export type { IPrefetchAsset, IPrefetchCatalogEntry } from './workbenchAssetTarg
 export const PREFETCH_MAX_CONCURRENT = 2;
 const IDLE_FALLBACK_MS = 280;
 const IDLE_TIMEOUT_MS = 2500;
+const BUSY_BACKOFF_MS = 450;
 
 export interface IPrefetcherSnapshot {
   readonly queued: number;
@@ -65,6 +66,8 @@ export class WorkbenchAssetPrefetcher {
   private readonly queue: IPrefetchAsset[] = [];
 
   private cancelIdle: (() => void) | null = null;
+
+  private busyTimer: ReturnType<typeof setTimeout> | null = null;
 
   private inflight = 0;
 
@@ -130,9 +133,14 @@ export class WorkbenchAssetPrefetcher {
   }
 
   private cancelScheduled(): void {
-    if (!this.cancelIdle) return;
-    this.cancelIdle();
-    this.cancelIdle = null;
+    if (this.cancelIdle) {
+      this.cancelIdle();
+      this.cancelIdle = null;
+    }
+    if (this.busyTimer !== null) {
+      clearTimeout(this.busyTimer);
+      this.busyTimer = null;
+    }
   }
 
   private canRun(): boolean {
@@ -146,7 +154,20 @@ export class WorkbenchAssetPrefetcher {
   }
 
   private scheduleNext(): void {
-    if (this.cancelIdle || !this.canRun()) return;
+    if (this.cancelIdle || this.busyTimer !== null || this.stopped || this.paused) return;
+    if (this.queue.length === 0 || this.inflight >= this.maxConcurrent) return;
+    if (this.isDataSaver()) {
+      this.skippedSaveData = true;
+      this.queue.length = 0;
+      return;
+    }
+    if (this.isPausedCheck()) {
+      this.busyTimer = setTimeout(() => {
+        this.busyTimer = null;
+        this.scheduleNext();
+      }, BUSY_BACKOFF_MS);
+      return;
+    }
     this.cancelIdle = this.scheduleIdle(() => {
       this.cancelIdle = null;
       this.pump();
@@ -154,6 +175,10 @@ export class WorkbenchAssetPrefetcher {
   }
 
   private pump(): void {
+    if (!this.canRun()) {
+      this.scheduleNext();
+      return;
+    }
     while (this.canRun()) {
       const asset = this.queue.shift();
       if (!asset) break;
@@ -163,9 +188,13 @@ export class WorkbenchAssetPrefetcher {
 
   private warmOne(asset: IPrefetchAsset): void {
     this.inflight += 1;
+    // Match the exact fetch mode and credentials used by `<script crossOrigin="anonymous">`
+    // (`cors` + `same-origin`) and `<link rel="stylesheet">` (`no-cors` + `include`) so
+    // warmed responses hit the browser HTTP cache without duplicate network transfers.
+    const useCors = asset.cors ?? asset.kind === 'script';
     const init: RequestInit & { priority?: 'low' } = {
-      mode: asset.kind === 'script' ? 'cors' : 'no-cors',
-      credentials: 'omit',
+      mode: useCors ? 'cors' : 'no-cors',
+      credentials: useCors ? 'same-origin' : 'include',
       cache: 'force-cache',
       priority: 'low',
     };

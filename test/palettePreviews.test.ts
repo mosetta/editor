@@ -171,7 +171,7 @@ describe('PM-0010 WorkbenchAssetPrefetcher', () => {
   it('warms at most 2 assets in idle, pauses during navigation, deduplicates loaded URLs, and honors saveData', async () => {
     const idleCallbacks: Array<() => void> = [];
     const inflight: Array<ReturnType<typeof createDeferred<Response>>> = [];
-    const fetched: Array<{ url: string; mode?: RequestMode }> = [];
+    const fetched: Array<{ url: string; mode?: RequestMode; credentials?: RequestCredentials }> = [];
     let paused = false;
 
     const prefetcher = new WorkbenchAssetPrefetcher({
@@ -189,7 +189,7 @@ describe('PM-0010 WorkbenchAssetPrefetcher', () => {
       fetchImpl: (input, init) => {
         const d = createDeferred<Response>();
         inflight.push(d);
-        fetched.push({ url: String(input), mode: init?.mode });
+        fetched.push({ url: String(input), mode: init?.mode, credentials: init?.credentials });
         return d.promise;
       },
     });
@@ -205,11 +205,12 @@ describe('PM-0010 WorkbenchAssetPrefetcher', () => {
     expect(fetched).toHaveLength(0);
     expect(idleCallbacks).toHaveLength(1);
 
-    // First idle slice starts strictly 2 fetches (skipping already.css and duplicate a.js).
+    // First idle slice starts strictly 2 fetches (skipping already.css and duplicate a.js)
+    // with exact browser cache-key mode/credentials matching `<link>` and `<script crossOrigin="anonymous">`.
     idleCallbacks.shift()!();
     expect(fetched).toEqual([
-      { url: 'https://code.mosetta.dev/a.css', mode: 'no-cors' },
-      { url: 'https://code.mosetta.dev/a.js', mode: 'cors' },
+      { url: 'https://code.mosetta.dev/a.css', mode: 'no-cors', credentials: 'include' },
+      { url: 'https://code.mosetta.dev/a.js', mode: 'cors', credentials: 'same-origin' },
     ]);
 
     // Pause during active navigation: settling an in-flight request does not schedule the next one.

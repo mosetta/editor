@@ -1,5 +1,9 @@
 # @mosetta/editor
 
+## 0.0.143
+
+- Fix `WorkbenchAssetPrefetch` catalog trigger to share the `listComponentsToken` client query cache once the shell settles and align fetch `mode`/`credentials` with `<script crossOrigin="anonymous">` and `<link rel="stylesheet">` for browser HTTP cache hits without duplicate network transfers.
+
 ## 0.0.142
 
 - Surface tile script load failures (`ILoadedTile.error`) as a failed preview card with working Retry recovery instead of masking them as "No preview declared".
