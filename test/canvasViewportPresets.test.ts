@@ -65,6 +65,30 @@ describe('the viewport presets', () => {
     }
   });
 
+  it('keeps manual zoom per resolution, bounded by the stage and independent of CSS dimensions', () => {
+    const storage = memoryStorage();
+    const store = new ViewportPresetStore(storage);
+    store.configure({ desktop: 'MacBook 13″' });
+    const automatic = screenLayout('desktop', store.settings(), stage, false);
+    store.configure({ zoom: { [automatic.zoomKey]: 1, unknown: -1 } });
+    const saved = new ViewportPresetStore(storage).settings();
+    const enlarged = screenLayout('desktop', saved, stage, false);
+    expect(enlarged).toMatchObject({ width: 1280, height: 800, scale: automatic.maxScale });
+    expect(enlarged.scale).toBeGreaterThan(automatic.scale);
+    expect(enlarged.x).toBeGreaterThanOrEqual(44);
+    expect(screenLayout('desktop', saved, stage, true)).toMatchObject({ ...stage, scale: 1 });
+    expect(screenLayout('mobile', saved, stage, false)).toEqual(screenLayout('mobile', options, stage, false));
+    expect(saved.zoom).toEqual({ '1280x800': 1 });
+  });
+
+  it('offers Android sizes and retains the former combined preset’s screen dimensions', () => {
+    const saved = ViewportPresets.normalize({ mobile: 'Pixel 9 / Galaxy S24' });
+    expect(screenLayout('mobile', saved, stage, false)).toMatchObject({ width: 412, height: 915 });
+    expect(screenLayout('mobile', { ...saved, mobile: 'Galaxy S24' }, stage, false)).toMatchObject({ width: 360, height: 780 });
+    const folded = { ...saved, tablet: 'Galaxy Z Fold 7 (open)', tabletLandscape: true };
+    expect(screenLayout('tablet', folded, stage, false)).toMatchObject({ width: 1016, height: 984 });
+  });
+
   it('ignores malformed dimensions and unknown devices even with blocked storage', () => {
     const store = new ViewportPresetStore({ getItem: blocked, setItem: blocked });
     store.configure({ width: -55, height: NaN, mobile: '???' });

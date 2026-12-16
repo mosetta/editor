@@ -57,7 +57,7 @@ export function CanvasStageBody({ props }: { readonly props: ICanvasViewportProp
       <div className="canvas-view__scroll">
         {framed && <ScreenControls viewport={props.viewport} />}
         <div className="canvas-view__screen"
-             style={{ left: x, top: y, width: width * scale, height: height * scale, '--canvas-room': `${x}px` } as CSSProperties}>
+             style={{ left: x, top: y, width: width * scale, height: height * scale, '--canvas-room': `${x}px`, '--screen-scale': scale } as CSSProperties}>
           <div className="canvas-view__sheet"
                ref={link.sheetRef}
                style={{ width, height, transform: `scale(${scale})` }}>

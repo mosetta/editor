@@ -72,7 +72,7 @@ function OutlineActions({ onSettings, settingsOpen, settingsLoading, onRemove }:
     <div className="canvas-view__actions">
       {onSettings ? (
         <button type="button"
-                className={`canvas-view__tag-action canvas-view__tag-action--settings${settingsOpen ? ' canvas-view__tag-action--on' : ''}${settingsLoading ? ' canvas-view__tag-action--loading' : ''}`}
+                className={`canvas-view__tag-action canvas-view__tag-action--settings${settingsOpen ? ' canvas-view__tag-action--on' : ''}`}
                 data-test-id="inspector-settings-button"
                 data-action="node-settings"
                 data-loading={settingsLoading || undefined}
@@ -80,7 +80,7 @@ function OutlineActions({ onSettings, settingsOpen, settingsLoading, onRemove }:
                 aria-label={settingsOpen ? 'Hide the block’s settings' : 'The block’s settings'}
                 aria-pressed={settingsOpen ?? false}
                 onClick={onSettings}>
-          {SETTINGS_ICON}
+          {settingsLoading ? <span className="canvas-view__settings-spinner" aria-hidden="true" /> : SETTINGS_ICON}
         </button>
       ) : null}
       {onRemove ? (
@@ -99,11 +99,11 @@ function OutlineActions({ onSettings, settingsOpen, settingsLoading, onRemove }:
 }
 
 /** The layer slides between measurements. Follow it without re-rendering the tree on each scroll. */
-function positionSelection(node: HTMLElement, box: INodeBox, within: IScreenViewport, actions: number): void {
+function positionSelection(node: HTMLElement, box: INodeBox, within: IScreenViewport, actions: number, labelWidth: number): void {
   const layer = node.parentElement?.style;
   const dx = Number.parseFloat(layer?.getPropertyValue('--canvas-scroll-dx') ?? '') || 0;
   const dy = Number.parseFloat(layer?.getPropertyValue('--canvas-scroll-dy') ?? '') || 0;
-  const layout = CanvasOverlayModel.selectionLayout({ ...box, x: box.x + dx, y: box.y + dy }, within, actions);
+  const layout = CanvasOverlayModel.selectionLayout({ ...box, x: box.x + dx, y: box.y + dy }, within, actions, labelWidth);
   node.hidden = !layout;
   if (!layout) return;
   const { x, y, width, height, inside, ...offsets } = layout;
@@ -116,7 +116,11 @@ function positionSelection(node: HTMLElement, box: INodeBox, within: IScreenView
   node.style.width = `${width / scale}px`;
   node.style.height = `${height / scale}px`;
   node.style.setProperty('--canvas-scale', String(scale));
-  for (const [key, value] of Object.entries(offsets)) node.style.setProperty(`--canvas-${key}`, `${value}px`);
+  for (const [key, value] of Object.entries(offsets)) {
+    if (typeof value === 'boolean') node.dataset[key] = String(value);
+    else node.style.setProperty(`--canvas-${key}`, `${value}px`);
+  }
+  node.style.setProperty('--canvas-left-space', `${x}px`);
   node.style.setProperty('--canvas-right-space', `${within.width - x}px`);
 }
 
@@ -127,11 +131,23 @@ export function Outline(props: IOutlineProps): ReactElement {
   useLayoutEffect(() => {
     const node = ref.current;
     if (!node?.parentElement || !within) return;
-    const sync = (): void => positionSelection(node, box, within, actions);
+    const label = node.querySelector<HTMLElement>('.canvas-view__corner');
+    let labelWidth = label?.offsetWidth ?? 0;
+    const sync = (): void => positionSelection(node, box, within, actions, labelWidth);
     sync();
     const observer = new MutationObserver(sync);
     observer.observe(node.parentElement, { attributeFilter: ['style'] });
-    return () => observer.disconnect();
+    // Font loading, a changed version or a late badge can widen the label without
+    // changing the selected element. Do not read layout on every scroll tick.
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(([entry]) => {
+      labelWidth = entry.borderBoxSize[0].inlineSize;
+      sync();
+    });
+    if (label) resize?.observe(label);
+    return () => {
+      observer.disconnect();
+      resize?.disconnect();
+    };
   }, [box, within, actions]);
   return (
     <div ref={ref}

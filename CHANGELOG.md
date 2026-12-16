@@ -1,5 +1,10 @@
 # @mosetta/editor
 
+## 0.0.149
+
+- Join inspector controls to the selection, fit actions around small blocks and keep the insertion tab clear of long labels.
+- Add manual preview zoom, more Android screens, concentric device corners and larger toolbar controls.
+
 ## 0.0.148
 
 - Preview real desktop, tablet and phone resolutions in scaled frames, rotate devices, or set a responsive size. Full screen always fills the window.

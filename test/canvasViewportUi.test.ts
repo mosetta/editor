@@ -97,7 +97,7 @@ describe('the viewport switch', () => {
     expect(group?.getAttribute('aria-label')).toBe('Width of the preview');
     expect(radios(host)).toEqual([
       { id: 'desktop', checked: 'false', tab: -1, name: 'Desktop', tip: 'Desktop — browser window' },
-      { id: 'tablet', checked: 'false', tab: -1, name: 'Tablet', tip: 'Tablet — iPad screen' },
+      { id: 'tablet', checked: 'false', tab: -1, name: 'Tablet', tip: 'Tablet — choose a tablet or unfolded phone' },
       { id: 'mobile', checked: 'true', tab: 0, name: 'Mobile', tip: 'Mobile — phone screen' },
       { id: 'responsive', checked: 'false', tab: -1, name: 'Responsive', tip: 'Responsive — fit the canvas or enter a size' },
     ]);
@@ -165,6 +165,14 @@ describe('the viewport choice across the canvases of a workbench', () => {
       createElement(ProvideDiScope, { scope: GlobalScope.singleton() }, createElement(Controls))), {});
     expect(host.querySelector('select')).toBeNull();
     expect(host.textContent).toContain('393×852');
+    const zoom = (id: string) => host.querySelector<HTMLButtonElement>(`[data-test-id="canvas-${id}"]`)!;
+    act(() => zoom('zoom-in').click());
+    expect(store.settings().zoom['393x852']).toBeGreaterThan(0);
+    expect(zoom('zoom-in').disabled).toBe(true);
+    act(() => zoom('zoom-out').click());
+    expect(zoom('zoom-out').disabled).toBe(true);
+    act(() => zoom('scale').click());
+    expect(store.settings().zoom).toEqual({});
     act(() => host.querySelector<HTMLButtonElement>('[data-test-id="canvas-rotate"]')!.click());
     expect(host.textContent).toContain('852×393');
     act(() => store.select('responsive'));

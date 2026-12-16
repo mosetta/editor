@@ -7,6 +7,33 @@ interface IControlsProps {
   readonly viewport: TCanvasViewport;
 }
 
+function Scale({ viewport }: IControlsProps): ReactElement {
+  const { scale, width, height, zoomKey, minScale, maxScale } = viewport.layout;
+  const percent = `${Math.round(scale * 100)}%`;
+  const hint = `Preview scale. The page still uses ${width}×${height} CSS pixels.`;
+  if (!viewport.layout.framed) return <span data-test-id="canvas-scale" data-tooltip={hint}>{percent}</span>;
+
+  function adjust(step: number): void {
+    const zoom = { ...viewport.options.zoom };
+    if (step === 0) delete zoom[zoomKey];
+    else zoom[zoomKey] = Math.max(minScale, Math.min(maxScale, scale + step));
+    viewport.configure({ zoom });
+  }
+
+  return (
+    <div className="canvas-view__zoom" role="group" aria-label="Preview scale">
+      <button type="button" disabled={scale <= minScale} data-test-id="canvas-zoom-out"
+              aria-label="Zoom out" data-tooltip="Zoom out" onClick={() => adjust(-0.1)}>−</button>
+      <button type="button" data-test-id="canvas-scale" aria-label={`Reset ${percent} to automatic scale`}
+              data-tooltip={`${hint} Click to restore automatic scale.`} onClick={() => adjust(0)}>
+        {percent}
+      </button>
+      <button type="button" disabled={scale >= maxScale} data-test-id="canvas-zoom-in"
+              aria-label="Zoom in" data-tooltip="Zoom in" onClick={() => adjust(0.1)}>+</button>
+    </div>
+  );
+}
+
 export function ResponsiveSize({ viewport }: IControlsProps): ReactElement {
   const { options, configure, layout } = viewport;
   return (
@@ -25,7 +52,7 @@ export function ResponsiveSize({ viewport }: IControlsProps): ReactElement {
                  }} />
         </label>
       ))}
-      {layout.scale < 1 && <span data-test-id="canvas-scale">{Math.round(layout.scale * 100)}%</span>}
+      {layout.scale < 1 && <Scale viewport={viewport} />}
     </div>
   );
 }
@@ -55,7 +82,7 @@ export function ScreenControls({ viewport }: IControlsProps): ReactElement | nul
           </svg>
         </button>
       )}
-      <span data-test-id="canvas-scale">{Math.round(layout.scale * 100)}%</span>
+      <Scale viewport={viewport} />
     </div>
   );
 }

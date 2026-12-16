@@ -17,6 +17,7 @@ export interface IResolution {
 }
 
 export interface IViewportSettings {
+  readonly zoom: Readonly<Record<string, number>>;
   readonly desktop: string;
   readonly tablet: string;
   readonly mobile: string;
@@ -39,12 +40,23 @@ const devices: Record<TDevice, readonly IResolution[]> = {
     { label: 'iPad Mini', width: 744, height: 1133 },
     { label: 'iPad Air / Pro 11″', width: 820, height: 1180 },
     { label: 'iPad Pro 13″', width: 1024, height: 1366 },
+    { label: 'Galaxy Tab S9', width: 640, height: 1024 },
+    { label: 'Nexus 7', width: 600, height: 960 },
+    { label: 'Kindle Fire HDX', width: 800, height: 1280 },
+    { label: 'Galaxy Z Fold 7 (open)', width: 984, height: 1016 },
   ],
   mobile: [
     { label: 'iPhone SE', width: 375, height: 667 },
     { label: 'iPhone 15 / 16', width: 393, height: 852 },
     { label: 'iPhone 16 Pro Max', width: 440, height: 956 },
-    { label: 'Pixel 9 / Galaxy S24', width: 412, height: 915 },
+    { label: 'Galaxy S24', width: 360, height: 780 },
+    { label: 'Galaxy Z Flip 6', width: 360, height: 880 },
+    { label: 'Galaxy Z Fold 7 (cover)', width: 360, height: 840 },
+    { label: 'Pixel 7 / 8', width: 412, height: 915 },
+    { label: 'Pixel 9', width: 360, height: 808 },
+    { label: 'Pixel 9 Pro', width: 427, height: 952 },
+    { label: 'Pixel 9 Pro XL', width: 448, height: 997 },
+    { label: 'Moto G4', width: 360, height: 640 },
   ],
 };
 
@@ -66,7 +78,7 @@ export const VIEWPORT_PRESET_TOKEN = new SingleDiToken<IViewportPresetStore>('@m
 export class ViewportPresets {
   static readonly ALL: readonly IViewportPreset[] = [
     { id: 'desktop', label: 'Desktop', hint: 'Desktop — browser window' },
-    { id: 'tablet', label: 'Tablet', hint: 'Tablet — iPad screen' },
+    { id: 'tablet', label: 'Tablet', hint: 'Tablet — choose a tablet or unfolded phone' },
     { id: 'mobile', label: 'Mobile', hint: 'Mobile — phone screen' },
     { id: 'responsive', label: 'Responsive', hint: 'Responsive — fit the canvas or enter a size' },
   ];
@@ -84,8 +96,18 @@ export class ViewportPresets {
       (devices[mode].find((item) => item.label === input?.[mode]) ?? devices[mode][1]).label;
     const dimension = (n: unknown): number | null =>
       typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 16384 ? n : null;
+    const zoom: Record<string, number> = {};
+    for (const { width, height } of Object.values(devices).flat()) {
+      for (const key of [`${width}x${height}`, `${height}x${width}`]) {
+        const scale = input?.zoom?.[key];
+        if (typeof scale === 'number' && scale > 0 && scale <= 1) zoom[key] = scale;
+      }
+    }
     return {
-      desktop: selected('desktop'), tablet: selected('tablet'), mobile: selected('mobile'),
+      zoom,
+      desktop: selected('desktop'), tablet: selected('tablet'),
+      // Preserve the saved 412 × 915 screen when splitting the former combined entry.
+      mobile: input?.mobile === 'Pixel 9 / Galaxy S24' ? 'Pixel 7 / 8' : selected('mobile'),
       tabletLandscape: input?.tabletLandscape === true, mobileLandscape: input?.mobileLandscape === true,
       width: dimension(input?.width), height: dimension(input?.height),
     };

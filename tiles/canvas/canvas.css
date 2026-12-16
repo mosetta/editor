@@ -12,11 +12,38 @@
   align-items: center;
   flex: none;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: 6px 10px;
   min-height: var(--mosetta-wb-header-height);
-  padding: 4px 6px;
+  padding: 6px 10px;
   border-bottom: 1px solid var(--nc-border);
   background: var(--nc-surface);
+}
+
+.canvas-view__group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.canvas-view__group:empty {
+  display: none;
+}
+
+.canvas-view__viewport-group {
+  gap: 6px 12px;
+}
+
+.canvas-view__toolbar .canvas-view__action {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+}
+
+.canvas-view__toolbar .canvas-view__action svg {
+  width: 19px;
+  height: 19px;
 }
 
 .canvas-view__action {
@@ -55,7 +82,7 @@ a.canvas-view__action {
   flex: none;
   width: 1px;
   height: calc(var(--mosetta-wb-icon-box) - 8px);
-  margin: 0 4px;
+  margin: 0;
   background: var(--nc-border-strong);
 }
 
@@ -99,8 +126,8 @@ a.canvas-view__action {
 .canvas-view__viewports {
   display: inline-flex;
   flex: none;
-  gap: 1px;
-  padding: 2px;
+  gap: 3px;
+  padding: 3px;
   border: 1px solid var(--nc-border);
   border-radius: 6px;
   background: var(--nc-surface-2);
@@ -108,8 +135,8 @@ a.canvas-view__action {
 
 .canvas-view__viewport {
   display: flex;
-  width: 18px;
-  height: 18px;
+  width: 26px;
+  height: 26px;
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -121,8 +148,8 @@ a.canvas-view__action {
 }
 
 .canvas-view__viewport svg {
-  width: 14px;
-  height: 14px;
+  width: 17px;
+  height: 17px;
 }
 
 .canvas-view__viewport:hover {
@@ -225,7 +252,7 @@ a.canvas-view__action {
   align-items: center;
   gap: 5px;
   margin-left: 6px;
-  padding: 2px 10px 2px 8px;
+  padding: 4px 12px 4px 10px;
   border: 1px solid var(--nc-accent);
   border-radius: 9px;
   font: inherit;
@@ -251,8 +278,8 @@ a.canvas-view__action {
 .canvas-view__new-draft svg,
 .canvas-view__publish svg {
   flex: none;
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
 }
 
 /* the draft's way to the site — the one worded button of the bar, beside the draft group */
@@ -261,7 +288,7 @@ a.canvas-view__action {
   align-items: center;
   gap: 5px;
   margin-left: 6px;
-  padding: 2px 10px 2px 8px;
+  padding: 4px 12px 4px 10px;
   border: 1px solid var(--nc-accent);
   border-radius: 9px;
   font: inherit;
@@ -288,7 +315,7 @@ a.canvas-view__action {
 
 /* the draft group (copy/paste/undo/redo) keeps to the right edge: blue while the action has
    something to act on, gray while it has not — the colour IS the whole status UI */
-.canvas-view__action--right {
+.canvas-view__group--right {
   margin-left: auto;
 }
 
@@ -363,17 +390,22 @@ a.canvas-view__action {
   font-variant-numeric: tabular-nums;
 }
 
+.canvas-view__dimensions {
+  gap: 12px;
+  font-size: var(--mosetta-wb-font);
+}
+
 .canvas-view__dimensions label {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 6px;
 }
 
 .canvas-view__dimensions input {
   box-sizing: border-box;
-  width: 5em;
-  height: var(--mosetta-wb-icon-box);
-  padding: 0 4px;
+  width: 5.25em;
+  height: 30px;
+  padding: 0 6px;
   border: 1px solid var(--nc-border-strong);
   border-radius: 4px;
   color: inherit;
@@ -396,8 +428,48 @@ a.canvas-view__action {
   height: 32px;
 }
 
+.canvas-view__zoom {
+  display: flex;
+  flex: none;
+  align-items: center;
+  background: var(--nc-surface);
+  border: 1px solid var(--nc-border);
+  border-radius: 7px;
+}
+
+.canvas-view__zoom button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.canvas-view__zoom button:nth-child(2) {
+  width: 46px;
+  font-size: var(--mosetta-wb-font-sm);
+}
+
+.canvas-view__zoom button:disabled {
+  color: var(--nc-subtle);
+  opacity: .55;
+  cursor: default;
+}
+
+.canvas-view__zoom button:hover:enabled,
+.canvas-view__zoom button:focus-visible {
+  outline: none;
+  background: var(--nc-surface-strong);
+  box-shadow: var(--nc-focus-shadow);
+}
+
 .canvas-view__resolution.nc-select {
-  width: 235px;
+  width: 252px;
   min-height: 28px;
   padding: 4px 8px;
 }
@@ -409,19 +481,24 @@ a.canvas-view__action {
   transform-origin: top left;
 }
 
+.canvas-view--device .canvas-view__screen {
+  --bezel: 8px;
+  --outer-radius: 20px;
+}
+
+.canvas-view--device[data-viewport="mobile"] .canvas-view__screen {
+  --outer-radius: 30px;
+}
+
 .canvas-view--device .canvas-view__screen::before {
   content: "";
   position: absolute;
-  inset: -8px;
+  inset: calc(-1 * var(--bezel));
   border: 1px solid var(--nc-border-strong);
-  border-radius: 20px;
+  border-radius: var(--outer-radius);
   background: color-mix(in srgb, var(--nc-ink) 24%, var(--nc-surface));
   box-shadow: var(--nc-shadow);
   pointer-events: none;
-}
-
-.canvas-view--device[data-viewport="mobile"] .canvas-view__screen::before {
-  border-radius: 30px;
 }
 
 .canvas-view--device[data-viewport="desktop"] .canvas-view__screen::before {
@@ -445,7 +522,8 @@ a.canvas-view__action {
 .canvas-view--device[data-viewport="mobile"] .canvas-view__sheet,
 .canvas-view--device[data-viewport="tablet"] .canvas-view__sheet {
   overflow: hidden;
-  border-radius: 4%;
+  /* Keep the same center for both arcs after the sheet is scaled. */
+  border-radius: calc((var(--outer-radius) - var(--bezel)) / var(--screen-scale));
 }
 
 .canvas-view__frame {
@@ -499,7 +577,6 @@ a.canvas-view__action {
 
 .canvas-view__outline--select {
   transform-origin: top left;
-  box-shadow: inset 0 0 0 calc(2px / var(--canvas-scale)) var(--nc-inspector-select);
 }
 
 .canvas-view__selection-tools {
@@ -507,6 +584,8 @@ a.canvas-view__action {
   top: 0;
   left: 0;
   width: calc(100% * var(--canvas-scale));
+  height: calc(100% * var(--canvas-scale));
+  box-shadow: inset 0 0 0 2px var(--nc-inspector-select);
   transform-origin: top left;
   transform: scale(calc(1 / var(--canvas-scale)));
 }
@@ -563,41 +642,90 @@ a.canvas-view__action {
   border-radius: 3px;
 }
 
-/* The plus keeps its hit area as the words unfold. Expand leftward at the right edge. */
+/* The tabs overlap the two-pixel stroke by one pixel to avoid hairlines at fractional scales. */
 .canvas-view__outline .canvas-view__ghost {
+  --wing: var(--canvas-tabTail);
   position: absolute;
   top: var(--canvas-middle);
-  left: var(--tab-x);
-  transform: translateX(min(0px, calc(var(--canvas-right-space) - var(--tab-x) - 100%)));
-  border-radius: 4px;
+  height: var(--canvas-tabLength);
+  border-radius: 6px 0 0 6px;
+}
+
+.canvas-view__outline .canvas-view__ghost:is(.canvas-view__ghost--top, .canvas-view__ghost--bottom) {
+  height: var(--canvas-tabDepth);
+  border-radius: 6px 6px 0 0;
+}
+
+.canvas-view__outline .canvas-view__ghost:is(.canvas-view__ghost--top, .canvas-view__ghost--bottom) .canvas-view__ghost-plus {
+  width: var(--canvas-tabLength);
+  flex-shrink: 0;
 }
 
 .canvas-view__outline .canvas-view__ghost--top {
-  --tab-x: var(--canvas-center);
-  top: var(--canvas-above);
+  left: var(--canvas-aboveX);
+  top: calc(var(--canvas-above) + 1px);
+  /* Expand away from the metadata, keeping the plus under the pointer. */
+  flex-direction: row-reverse;
+  max-width: calc(var(--canvas-left-space) + var(--canvas-aboveX) + var(--canvas-tabLength));
+  transform: translateX(calc(var(--canvas-tabLength) - 100%));
+}
+
+.canvas-view__outline .canvas-view__ghost--top:is(:hover, :focus) .canvas-view__ghost-words {
+  padding-left: 7px;
+  padding-right: 0;
 }
 
 .canvas-view__outline .canvas-view__ghost--bottom {
-  --tab-x: var(--canvas-center);
+  left: var(--canvas-belowX);
+  top: calc(var(--canvas-below) - 1px);
+  transform: translateX(min(0px, calc(var(--canvas-right-space) - var(--canvas-belowX) - 100%)));
+}
+
+.canvas-view__outline[data-above-inside="true"] .canvas-view__ghost--top {
+  top: var(--canvas-above);
+}
+
+.canvas-view__outline[data-below-inside="true"] .canvas-view__ghost--bottom {
   top: var(--canvas-below);
 }
 
-.canvas-view__ghost--left {
-  --tab-x: var(--canvas-left);
+.canvas-view__outline[data-above-inside="true"] .canvas-view__ghost--top,
+.canvas-view__outline[data-below-inside="false"] .canvas-view__ghost--bottom {
+  --join-y: 0%;
+  border-radius: 0 0 6px 6px;
 }
 
-.canvas-view__ghost--right {
-  --tab-x: var(--canvas-right);
+.canvas-view__outline .canvas-view__ghost--left {
+  right: calc(100% - 1px);
+}
+
+.canvas-view__outline .canvas-view__ghost--right {
+  left: calc(var(--canvas-right) - 1px);
+}
+
+.canvas-view__outline[data-left-inside="true"] .canvas-view__ghost--left {
+  right: auto;
+  left: 0;
+}
+
+.canvas-view__outline[data-right-inside="true"] .canvas-view__ghost--right {
+  left: auto;
+  right: calc(100% - var(--canvas-right) - var(--canvas-tabDepth));
+}
+
+.canvas-view__outline[data-left-inside="true"] .canvas-view__ghost--left,
+.canvas-view__outline[data-right-inside="false"] .canvas-view__ghost--right {
+  --join-x: 0%;
+  border-radius: 0 6px 6px 0;
 }
 
 .canvas-view__ghost:not(.canvas-view__ghost--free) {
   padding: 0;
   gap: 0;
-  height: 26px;
 }
 
 .canvas-view__ghost:not(.canvas-view__ghost--free) .canvas-view__ghost-plus {
-  width: 26px;
+  width: var(--canvas-tabDepth, 26px);
   font-size: var(--mosetta-wb-font-lg, 16px);
 }
 
@@ -715,19 +843,21 @@ a.canvas-view__action {
 /* Metadata follows the visible top edge independently of the action buttons. */
 .canvas-view__corner {
   position: absolute;
-  bottom: calc(100% + var(--canvas-stripLift));
+  bottom: calc(100% - 1px);
   right: var(--canvas-stripRight);
   max-width: var(--canvas-stripWidth);
   width: max-content;
   height: 20px;
   display: flex;
-  border-radius: 5px 5px 0 0;
+  border-radius: 6px 6px 0 0;
+  background: var(--nc-inspector-select);
 }
 
 .canvas-view__outline[data-inside="true"] .canvas-view__corner {
+  --join-y: 0%;
   top: 0;
   bottom: auto;
-  border-radius: 0 0 5px 0;
+  border-radius: 0 0 0 6px;
 }
 
 .canvas-view__corner > * {
@@ -759,11 +889,10 @@ a.canvas-view__action {
   border-bottom-right-radius: inherit;
 }
 
-/* The version wraps out of view as a unit before the name starts to truncate. */
+/* Keep the version visible even when the name needs an ellipsis. */
 .canvas-view__corner .canvas-view__tag--name {
   display: flex;
-  flex-wrap: wrap;
-  background: color-mix(in srgb, var(--nc-inspector-select) 88%, var(--nc-ink));
+  background: inherit;
 }
 
 .canvas-view__tag--name > :first-child {
@@ -771,7 +900,8 @@ a.canvas-view__action {
   text-overflow: ellipsis;
 }
 
-.canvas-view__tag--name > :last-child {
+.canvas-view__tag--name > :nth-child(2) {
+  flex: none;
   white-space: pre;
 }
 
@@ -780,21 +910,21 @@ a.canvas-view__action {
 }
 
 .canvas-view__actions {
+  --wing: var(--canvas-actionTail);
+  --join-x: 0%;
   position: absolute;
   top: var(--canvas-actionY);
-  left: var(--canvas-actionX);
+  left: calc(var(--canvas-actionX) - 1px);
   display: flex;
   flex-direction: column;
-  border-radius: 6px;
-  overflow: hidden;
 }
 
 .canvas-view__tag-action {
   position: relative;
   display: flex;
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: var(--canvas-actionDepth);
+  height: var(--canvas-actionLength);
   border-radius: 0;
   align-items: center;
   justify-content: center;
@@ -812,11 +942,144 @@ a.canvas-view__action {
   height: 22px;
 }
 
+/* Each wing is the area outside a quarter circle. The cut faces away from the join.
+   Inheriting the fill keeps the wing attached on hover, focus and press. */
+.canvas-view__corner::before,
+.canvas-view__outline .canvas-view__ghost::before,
+.canvas-view__outline .canvas-view__ghost::after,
+.canvas-view__tag-action:first-child::before,
+.canvas-view__tag-action:last-child::after {
+  content: "";
+  position: absolute;
+  width: var(--wing, 8px);
+  height: var(--wing, 8px);
+  background-color: inherit;
+  mask-image: radial-gradient(circle var(--wing, 8px) at var(--cut-x, 0%) var(--cut-y, 0%),
+    transparent calc(100% - .7px), currentColor 100%);
+  pointer-events: none;
+}
+
+.canvas-view__corner::before,
+.canvas-view__outline :is(.canvas-view__ghost--top, .canvas-view__ghost--bottom)::before,
+.canvas-view__outline :is(.canvas-view__ghost--top, .canvas-view__ghost--bottom)::after {
+  --cut-y: calc(100% - var(--join-y, 100%));
+  top: var(--join-y, 100%);
+  right: calc(100% - 1px);
+  transform: translateY(calc(-1 * var(--join-y, 100%)));
+}
+
+.canvas-view__outline :is(.canvas-view__ghost--top, .canvas-view__ghost--bottom)::after {
+  --cut-x: 100%;
+  right: auto;
+  left: calc(100% - 1px);
+}
+
+/* Let the second fill cover the shared seam even on fractional device pixels. */
+.canvas-view__tag-action + .canvas-view__tag-action {
+  margin-top: -1px;
+  height: calc(var(--canvas-actionLength) + 1px);
+}
+
+.canvas-view__tag-action:first-child {
+  border-top-right-radius: 7px;
+}
+
+.canvas-view__tag-action:last-child {
+  border-bottom-right-radius: 7px;
+}
+
+.canvas-view__tag-action:first-child::before,
+.canvas-view__tag-action:last-child::after,
+.canvas-view__outline :is(.canvas-view__ghost--left, .canvas-view__ghost--right)::before,
+.canvas-view__outline :is(.canvas-view__ghost--left, .canvas-view__ghost--right)::after {
+  --cut-x: calc(100% - var(--join-x, 100%));
+  left: var(--join-x, 100%);
+  bottom: calc(100% - 1px);
+  transform: translateX(calc(-1 * var(--join-x, 100%)));
+}
+
+.canvas-view__tag-action:last-child::after,
+.canvas-view__outline :is(.canvas-view__ghost--left, .canvas-view__ghost--right)::after {
+  --cut-y: 100%;
+  top: calc(100% - 1px);
+  bottom: auto;
+}
+
+/* At the canvas edge, turn left into the header and down into the right stroke. */
+.canvas-view__outline[data-actions-inside="true"] .canvas-view__actions {
+  --join-x: 100%;
+  left: var(--canvas-actionX);
+}
+
+.canvas-view__outline[data-actions-inside="true"] .canvas-view__tag-action:first-child {
+  border-top-right-radius: 0;
+}
+
+.canvas-view__outline[data-actions-inside="true"] .canvas-view__tag-action:first-child::before {
+  --cut-x: 0%;
+  --cut-y: 100%;
+  top: 0;
+  bottom: auto;
+  left: 0;
+}
+
+.canvas-view__outline[data-actions-inside="true"] .canvas-view__tag-action:last-child {
+  border-radius: 0 0 0 7px;
+}
+
+/* Short controls leave both sides available for insertion. */
+.canvas-view__outline[data-small="true"] .canvas-view__tag-action svg {
+  width: 16px;
+  height: 16px;
+}
+
+.canvas-view__outline[data-small="true"] .canvas-view__ghost .canvas-view__ghost-words {
+  display: none;
+}
+
+.canvas-view__outline[data-actions-below="true"] .canvas-view__actions {
+  top: calc(var(--canvas-actionY) - 1px);
+  left: var(--canvas-actionX);
+  flex-direction: row;
+}
+
+.canvas-view__outline[data-actions-below="true"] .canvas-view__tag-action {
+  width: var(--canvas-actionLength);
+  height: var(--canvas-actionDepth);
+}
+
+.canvas-view__outline[data-actions-below="true"] .canvas-view__tag-action + .canvas-view__tag-action {
+  margin: 0 0 0 -1px;
+  width: calc(var(--canvas-actionLength) + 1px);
+}
+
+.canvas-view__outline[data-actions-below="true"] .canvas-view__tag-action:first-child {
+  border-radius: 0 0 0 5px;
+}
+
+.canvas-view__outline[data-actions-below="true"] .canvas-view__tag-action:last-child {
+  border-radius: 0 0 5px 0;
+}
+
+.canvas-view__outline[data-actions-below="true"] .canvas-view__tag-action:first-child::before,
+.canvas-view__outline[data-actions-below="true"] .canvas-view__tag-action:last-child::after {
+  --cut-x: 0%;
+  --cut-y: 100%;
+  inset: 0 calc(100% - 1px) auto auto;
+  transform: none;
+}
+
+.canvas-view__outline[data-actions-below="true"] .canvas-view__tag-action:last-child::after {
+  --cut-x: 100%;
+  left: calc(100% - 1px);
+  right: auto;
+}
+
 /* A tooltip has to be readable, and this one hangs over the block, where the insertion control
    also lives — which sits ABOVE the outlines by design (a place under the pointer wins over the
    selection). The outline as a whole steps forward for as long as the button is pointed at, which
    is the only moment the tooltip exists. */
-.canvas-view__outline:has(.canvas-view__tag-action:hover) {
+.canvas-view__outline:has(.canvas-view__tag-action:is(:hover, :focus-visible)) {
   z-index: 4;
 }
 
@@ -851,12 +1114,7 @@ a.canvas-view__action {
 
 /* the settings asked for and their form still loading: the button turns while the card waits,
    unseen, to appear whole where it stays (settingsPopover.tsx) */
-.canvas-view__tag-action--loading svg {
-  visibility: hidden;
-}
-
-.canvas-view__tag-action--loading::after {
-  content: "";
+.canvas-view__settings-spinner {
   position: absolute;
   inset: 0;
   width: 8px;
@@ -963,6 +1221,7 @@ a.canvas-view__action {
 }
 
 .canvas-view__settings-seam-ghost .canvas-view__ghost {
+  height: 26px;
   border-radius: 3px;
 }
 

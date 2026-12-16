@@ -138,27 +138,31 @@ export function ActionBar(props: IActionBarProps): ReactElement {
                 aria-hidden="true" />
         </>
       ) : null}
-      <button type="button"
-              className="canvas-view__action"
-              data-test-id="canvas-restart-button"
-              data-action="restart"
-              data-tooltip="Restart the preview — a fresh page, nothing remembered"
-              aria-label="Restart the preview"
-              onClick={props.onRestart}>
-        {RestartIcon}
-      </button>
-      <button type="button"
-              className="canvas-view__action canvas-view__action--play"
-              data-test-id="canvas-fullscreen-button"
-              data-action="fullscreen"
-              data-tooltip="Full screen — the page over everything else"
-              aria-label="Full screen"
-              onClick={props.onFullscreen}>
-        {FullscreenIcon}
-      </button>
-      <ViewportSwitch preset={props.viewport.preset}
-                      onPreset={props.viewport.select} />
-      {props.viewport.preset === 'responsive' && <ResponsiveSize viewport={props.viewport} />}
+      <div className="canvas-view__group">
+        <button type="button"
+                className="canvas-view__action"
+                data-test-id="canvas-restart-button"
+                data-action="restart"
+                data-tooltip="Restart the preview — a fresh page, nothing remembered"
+                aria-label="Restart the preview"
+                onClick={props.onRestart}>
+          {RestartIcon}
+        </button>
+        <button type="button"
+                className="canvas-view__action canvas-view__action--play"
+                data-test-id="canvas-fullscreen-button"
+                data-action="fullscreen"
+                data-tooltip="Full screen — the page over everything else"
+                aria-label="Full screen"
+                onClick={props.onFullscreen}>
+          {FullscreenIcon}
+        </button>
+      </div>
+      <div className="canvas-view__group canvas-view__viewport-group">
+        <ViewportSwitch preset={props.viewport.preset}
+                        onPreset={props.viewport.select} />
+        {props.viewport.preset === 'responsive' && <ResponsiveSize viewport={props.viewport} />}
+      </div>
       <button type="button"
               className="canvas-view__action canvas-view__action--picker"
               data-test-id="canvas-inspect-toggle"
@@ -180,22 +184,26 @@ export function ActionBar(props: IActionBarProps): ReactElement {
                              onTool={props.onTool}
                              pageSettingsOpen={props.pageSettingsOpen}
                              onPageSettings={props.onPageSettings} />
-      <ToolbarStatusAndPublish version={props.version}
-                               newDraft={props.newDraft}
-                               updates={props.updates}
-                               publish={props.publish} />
-      <ToolbarEditAndShare canCut={props.canCut}
-                           canCopy={props.canCopy}
-                           canPaste={props.canPaste}
-                           canUndo={props.canUndo}
-                           canRedo={props.canRedo}
-                           previewHref={props.previewHref}
-                           onShare={props.onShare}
-                           onCut={props.onCut}
-                           onCopy={props.onCopy}
-                           onPaste={props.onPaste}
-                           onUndo={props.onUndo}
-                           onRedo={props.onRedo} />
+      <div className="canvas-view__group">
+        <ToolbarStatusAndPublish version={props.version}
+                                 newDraft={props.newDraft}
+                                 updates={props.updates}
+                                 publish={props.publish} />
+      </div>
+      <div className="canvas-view__group canvas-view__group--right">
+        <ToolbarEditAndShare canCut={props.canCut}
+                             canCopy={props.canCopy}
+                             canPaste={props.canPaste}
+                             canUndo={props.canUndo}
+                             canRedo={props.canRedo}
+                             previewHref={props.previewHref}
+                             onShare={props.onShare}
+                             onCut={props.onCut}
+                             onCopy={props.onCopy}
+                             onPaste={props.onPaste}
+                             onUndo={props.onUndo}
+                             onRedo={props.onRedo} />
+      </div>
     </div>
   );
 }

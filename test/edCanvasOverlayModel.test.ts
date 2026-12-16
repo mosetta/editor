@@ -95,7 +95,7 @@ describe('CanvasOverlayModel', () => {
     const view = { width: 900, height: 500, stickyTopInset: 62 };
     const layout = CanvasOverlayModel.selectionLayout(box('a', REF_HEAD, -70, -120, 1100, 900), view);
     expect(layout).toMatchObject({
-      x: 0, y: 62, width: 900, height: 438, inside: true, actionX: 866, actionY: 0, stripRight: 34, above: 0, below: 412, left: 0, right: 874, center: 437,
+      x: 0, y: 62, width: 900, height: 438, inside: true, actionX: 866, actionY: 20, stripRight: 0, above: 0, below: 412, leftInside: true, right: 874, aboveX: 430, belowX: 430,
     });
     expect(CanvasOverlayModel.selectionLayout(box('a', REF_HEAD, 0, -200), view)).toBeNull();
     expect(CanvasOverlayModel.selectionLayout(box('a', REF_HEAD, 0, 0, 900, 62), view)?.y).toBe(0);
@@ -104,21 +104,21 @@ describe('CanvasOverlayModel', () => {
   it('moves the strip inside only when there is too little space above and shifts it away from the right edge', () => {
     const view = { width: 800, height: 600, stickyTopInset: 50 };
     const layoutAt = (y: number) => CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 710, y, 120, 120), view);
-    expect(layoutAt(70)).toMatchObject({ inside: false, stripWidth: 176, stripRight: 0, width: 90 });
+    expect(layoutAt(70)).toMatchObject({ inside: false, stripWidth: 800, stripRight: 0, width: 90 });
     expect(layoutAt(69)).toMatchObject({ inside: true, above: 20 });
   });
 
   it('keeps both hit targets separate on a narrow selection clipped at the bottom', () => {
     const view = { width: 800, height: 600 };
     const layout = CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 710, 595, 120, 120), view);
-    expect(layout).toMatchObject({ height: 5, above: -47, below: -21, stripLift: 47 });
+    expect(layout).toMatchObject({ height: 5, above: -47, below: -21, aboveInside: false });
   });
 
   it('projects scroll and sticky geometry once, then offsets popover anchors into the canvas', () => {
     const view = projectViewport({ width: 1920, height: 1080, stickyTopInset: 74 }, 0.375, 120);
     const selected = projectRect(box('a', REF_CARD, 16, -400, 1800, 3600), 0.375);
     const visible = CanvasOverlayModel.selectionLayout(selected, view)!;
-    expect(visible).toMatchObject({ x: 6, y: 27.75, width: 675, height: 377.25, actionX: 675, inside: true });
+    expect(visible).toMatchObject({ x: 6, y: 27.75, width: 675, height: 377.25, actionX: 675, actionY: 10, inside: true });
     expect(CanvasOverlayModel.stagePoint(selected, { x: 120, y: 90 })).toMatchObject({ x: 126, y: -60 });
   });
 
@@ -126,15 +126,52 @@ describe('CanvasOverlayModel', () => {
     const selected = box('a', REF_CARD, 0, -270, 350, 1200);
     const view = { width: 350, height: 500, stickyTopInset: 33 };
     expect(CanvasOverlayModel.selectionLayout(selected, { ...view, rightRoom: 34 }))
-      .toMatchObject({ x: 0, y: 33, height: 467, actionX: 350, actionY: 0, inside: true });
+      .toMatchObject({ x: 0, y: 33, height: 467, actionX: 350, actionY: 10, inside: true });
     expect(CanvasOverlayModel.selectionLayout(selected, { ...view, rightRoom: 33 })?.actionX).toBe(316);
-    expect(CanvasOverlayModel.selectionLayout({ ...selected, y: 490 }, view)?.actionY).toBe(-58);
+    expect(CanvasOverlayModel.selectionLayout({ ...selected, y: 490 }, view)?.actionY).toBe(-70);
   });
 
-  it('keeps the right insertion button clear of the vertical pair on short blocks', () => {
+  it('places compact actions under short buttons and beside tall, narrow nodes', () => {
+    const view = { width: 500, height: 600 };
+    const short = CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 100, 100, 192, 29), view)!;
+    expect(short).toMatchObject({ small: true, actionsBelow: true, actionY: 29, right: 192, leftInside: false });
+    expect(short.middle + short.tabLength).toBeLessThanOrEqual(short.actionY);
+    const tall = CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 100, 100, 30, 190), view)!;
+    expect(tall).toMatchObject({ small: true, actionsBelow: false, actionX: 30, actionY: 6 });
+    expect(tall.aboveX).toBeGreaterThanOrEqual(0);
+  });
+
+  it('keeps the lower tab adjacent to the pair even on a thumbnail', () => {
+    const tiny = CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 135, 80, 46, 26), { width: 500, height: 600 })!;
+    expect(tiny.actionsBelow).toBe(true);
+    expect(tiny.belowX + tiny.tabLength + tiny.tabTail).toBeLessThanOrEqual(tiny.actionX - tiny.actionTail);
+    expect(tiny.belowX + tiny.tabLength).toBeGreaterThan(0);
+  });
+
+  it('slides only the upper tab to clear the actual label and both wings', () => {
+    const view = { width: 820, height: 620 };
+    const selected = box('a', REF_HEAD, 50, 70, 446, 480);
+    const regular = CanvasOverlayModel.selectionLayout(selected, view, 2, 140)!;
+    const wide = CanvasOverlayModel.selectionLayout(selected, view, 2, 218)!;
+    expect(regular.aboveX).toEqual(regular.belowX);
+    expect(wide.aboveX).toBeLessThan(regular.aboveX);
+    expect(wide.aboveX + wide.tabLength + wide.tabTail + 8).toBeLessThan(446 - 218);
+    expect(wide.belowX).toBe(regular.belowX);
+    expect(CanvasOverlayModel.selectionLayout(selected, view, 2, 430)?.aboveInside).toBe(true);
+  });
+
+  it('turns the pair inward under the label at the canvas edge', () => {
+    const view = { width: 600, height: 500 };
+    for (const y of [55, -68]) {
+      const layout = CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 0, y, 600, 800), view)!;
+      expect(layout).toMatchObject({ actionsInside: true, actionX: 566, actionY: y < 0 ? 20 : 0 });
+    }
+  });
+
+  it('keeps the right insertion button clear of vertical actions on short rows', () => {
     for (const width of [150, 500]) {
-      const layout = CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 0, 100, 150, 80), { width, height: 600 })!;
-      expect(layout.right + 26).toBeLessThanOrEqual(layout.actionX);
+      const layout = CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 0, 100, 150, 106), { width, height: 600 })!;
+      expect(layout.right + layout.tabDepth).toBeLessThanOrEqual(layout.actionX);
     }
   });
 

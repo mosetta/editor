@@ -18,10 +18,14 @@ export function screenLayout(mode: TViewportPreset, options: IViewportSettings, 
   const own = fit({ width, height });
   const reference = Math.min(own, ...choices.map(fit));
   // Blend the common scale with an individual fit to keep smaller screens legible.
-  const scale = reference + (own - reference) * (mode === 'desktop' ? 0.55 : 0.25);
+  const automatic = reference + (own - reference) * (mode === 'desktop' ? 0.55 : 0.25);
+  const zoomKey = `${width}x${height}`;
+  const minScale = Math.min(automatic, Math.max(0.1, own / 3));
+  const requested = framed ? options.zoom[zoomKey] : undefined;
+  const scale = Math.min(own, Math.max(minScale, requested ?? automatic));
   const x = (stage.width - width * scale) / 2;
   const y = (stage.height - height * scale) / 2 + (framed ? 16 : 0);
-  return { framed, choices, width, height, scale, x, y, stage };
+  return { framed, choices, width, height, scale, x, y, stage, zoomKey, minScale, maxScale: own };
 }
 
 export function useCanvasViewportPreset(fullscreen = false) {
