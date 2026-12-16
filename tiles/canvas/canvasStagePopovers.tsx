@@ -47,7 +47,7 @@ export interface ICanvasStagePopoversProps {
   readonly publishingBusy: boolean;
   readonly publishError: string | null;
   readonly onCancelPublish: () => void;
-  readonly onConfirmPublish: (title: string) => void;
+  readonly onConfirmPublish: (title: string, expectedDraftSeq?: number) => void;
   readonly showSettings: boolean;
   readonly selectedNode: IBlueprintNodeDoc | null;
   readonly settingsAway: boolean;
@@ -83,7 +83,9 @@ function StageModals({ props }: { readonly props: ICanvasStagePopoversProps }): 
                       onConfirm={onConfirmUpdates} />
       ) : null}
       {showPublish ? (
-        <PublishModal host={document}
+        <PublishModal key={draftId}
+                      host={document}
+                      draft={{ name: pageName, kind: state.kind, target, draftId }}
                       noun={state.kind === 'prefabs' ? 'prefab' : 'page'}
                       route={state.kind === 'prefabs' ? pageName : pattern}
                       suggested={(state.doc as { title?: string } | null)?.title ?? draftId.slice(0, 8)}

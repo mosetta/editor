@@ -58,6 +58,18 @@ export const HomeIcon = (
   </svg>
 );
 
+export const MediaIcon = (
+  <svg viewBox="0 0 16 16"
+       aria-hidden="true"
+       fill="none"
+       stroke="currentColor"
+       strokeWidth="1.3">
+    <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+    <circle cx="5" cy="6" r="1.1" />
+    <path d="M2 12l3.5-3 2 1.5L11 7l3.5 3.5" strokeLinejoin="round" />
+  </svg>
+);
+
 export const PagesIcon = (
   <svg viewBox="0 0 16 16"
        aria-hidden="true">

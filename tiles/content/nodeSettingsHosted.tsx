@@ -9,6 +9,7 @@ import { useDi } from '@mosetta/react';
 import type { IRefTreeNode } from '@mosetta/runtime/client';
 import type { INodeSettingsIssue } from '@mosetta/settings/check';
 import { FORM_HOST_CLASS } from '../canvas/settingsTabs';
+import { HostedMediaFields } from '../media/mediaPicker';
 import { SettingsSection } from './nodeSettingsMeta';
 import { FieldRefs } from './nodeSettingsRefs';
 import { SchemaSettingsForm } from './nodeSettingsSchemaForm';
@@ -78,6 +79,7 @@ export function HostedForm({ session, state, node, spec, header, readOnly = fals
   return (
     <>
       {header}
+      {!readOnly && state.revision === null && arrived && <HostedMediaFields form={ref} />}
       {/* on every tab: an issue of the styles is as much in the way as one of the words */}
       <SettingsIssues issues={issues}
                       container={area}

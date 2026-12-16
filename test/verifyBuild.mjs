@@ -16,6 +16,7 @@ assert.equal(pages.version, pkg.version);
 const routes = new Map([
   ['workbench', ['/workbench/{...rest}', 'workbenchHome']],
   ['workbenchEditor', ['/workbench/{kind}/{name}', 'workbenchEditor']],
+  ['workbenchMedia', ['/workbench/media', 'media']],
   ['workbenchList', ['/workbench/{kind}', 'pagesPanel']],
 ]);
 assert.equal(pages.entries.length, routes.size);

@@ -8,9 +8,17 @@ import { createPortal } from 'react-dom';
 import { useComponent } from '@mosetta/react';
 import { tileScopeClass } from '@mosetta/react/internal';
 import { MAX_REVISION_TITLE } from '@mosetta/content';
+import { useMediaApproval } from './mediaApproval';
+import type { IPublicationDraft } from './mediaApproval';
+import { PublishFiles } from './publishFiles';
 import './publishModal.css';
 
-export function PublishModal({ host, noun, route, suggested, live, publishing, error, onCancel, onConfirm }: {
+/**
+ * @ui-surface workbench.publish — Publish a saved page or prefab draft from the canvas or page list
+ * @ui-case workbench.publish.media-approval — Review only private files, recheck changes and retry partial publication
+ */
+export function PublishModal({ host, draft, noun, route, suggested, live, publishing: saving, error: refusal, onCancel, onConfirm }: {
+  draft: IPublicationDraft;
   /** the document the dialog goes into — the host module's own */
   host: Document;
   noun: string;
@@ -23,10 +31,17 @@ export function PublishModal({ host, noun, route, suggested, live, publishing, e
   publishing: boolean;
   error: string | null;
   onCancel: () => void;
-  onConfirm: (title: string) => void;
+  onConfirm: (title: string, expectedDraftSeq?: number) => void;
 }): ReactPortal {
   const self = useComponent().reference;
   const [title, setTitle] = useState(suggested);
+  const media = useMediaApproval(draft, refusal);
+  const publishing = saving || media.publishing;
+  const error = media.error ?? refusal;
+  const withFiles = media.files.length > 0;
+  const confirm = (): void => {
+    if (!publishing) media.confirm(seq => onConfirm(title, seq));
+  };
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     inputRef.current?.focus();
@@ -47,12 +62,16 @@ export function PublishModal({ host, noun, route, suggested, live, publishing, e
              role="dialog"
              aria-label={`Publish this ${noun}`}
              onClick={(e) => e.stopPropagation()}>
-          <div className="publish-modal__title">Publish {route}</div>
+          <div className="publish-modal__title" aria-live="polite">
+            {withFiles ? `Publish ${noun} and files?` : `Publish ${route}`}
+          </div>
           <div className="publish-modal__text">
+            {withFiles && <strong>{route} </strong>}
             {live !== null
               ? `This draft becomes the live revision, in place of r${live}.`
               : 'This draft becomes the live revision — the first one readers get.'}
           </div>
+          <PublishFiles media={media} />
           <label className="publish-modal__label"
                  htmlFor="publish-modal-title">Name this publication</label>
           <input ref={inputRef}
@@ -65,7 +84,7 @@ export function PublishModal({ host, noun, route, suggested, live, publishing, e
                  disabled={publishing}
                  onChange={(e) => setTitle(e.target.value)}
                  onKeyDown={(e) => {
-                   if (e.key === 'Enter' && !publishing) onConfirm(title);
+                   if (e.key === 'Enter' && !e.nativeEvent.isComposing && !withFiles) confirm();
                  }} />
           <div className="publish-modal__hint">The name stays with the revision in the versions list — what this publication was about.</div>
           {error ? <div className="publish-modal__error"
@@ -81,9 +100,9 @@ export function PublishModal({ host, noun, route, suggested, live, publishing, e
             <button type="button"
                     className="publish-modal__button publish-modal__button--primary"
                     data-test-id="publish-modal-confirm"
-                    disabled={publishing}
-                    onClick={() => onConfirm(title)}>
-              {publishing ? 'Publishing…' : 'Publish'}
+                    disabled={publishing || media.checking}
+                    onClick={confirm}>
+              {publishing ? 'Publishing…' : media.retry ? 'Check again' : withFiles ? 'Publish with files' : 'Publish'}
             </button>
           </div>
         </div>

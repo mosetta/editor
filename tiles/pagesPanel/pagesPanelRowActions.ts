@@ -40,7 +40,7 @@ export interface IRouteRowController {
   cloneDraft(draftId: string): void;
   handleDiscardClick(draftId: string): void;
   confirmMove(scopeId: string, newName: string): void;
-  confirmPublish(title: string): void;
+  confirmPublish(title: string, expectedDraftSeq?: number): void;
   confirmDelete(): void;
 }
 
@@ -86,12 +86,11 @@ interface IPublishActionLike extends IActionStateLike {
 
 function publishErrorsOf(
   publish: IPublishActionLike,
-  retiringId: string | null,
 ): { publishError: string | null; publishDataError: string | null; publishModalError: string | null } {
   const publishError = publish.isError() ? (publish.serverError?.code ?? null) : null;
   const data = publish.isSuccess() ? publish.serverData : undefined;
   const publishDataError = data && !data.ok ? (data.code ?? null) : null;
-  const publishModalError = publishError ?? (data && !data.ok && retiringId === null
+  const publishModalError = publishError ?? (data && !data.ok
     ? [data.code ?? '', ...(data.issues ?? [])].join('\n')
     : null);
   return { publishError, publishDataError, publishModalError };
@@ -161,7 +160,7 @@ export function useRouteRowActions(options: {
     setPublishingDraft(null);
   }, [publish]);
 
-  const { publishError, publishDataError, publishModalError } = publishErrorsOf(publish, retiringRef.current);
+  const { publishError, publishDataError, publishModalError } = publishErrorsOf(publish);
   const target = { name: entity.name, target: entity.target, kind };
   return {
     busy, deleteArmed, confirmingDelete, moving, publishingDraft,
@@ -180,10 +179,10 @@ export function useRouteRowActions(options: {
       discard.start!({ ...target, draftId });
     },
     confirmMove: (scopeId, newName) => move.start!({ ...target, scopeId, newName }),
-    confirmPublish: (title) => {
+    confirmPublish: (title, expectedDraftSeq) => {
       if (!publishingDraft) return;
       retiringRef.current = publishingDraft.id;
-      publish.start!({ ...target, draftId: publishingDraft.id, title });
+      publish.start!({ ...target, draftId: publishingDraft.id, title, expectedDraftSeq });
     },
     confirmDelete: () => remove.start!(target),
   };

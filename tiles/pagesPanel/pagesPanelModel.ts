@@ -6,6 +6,7 @@ import {
   API_SEGMENT,
   DISTRIBUTIONS_SEGMENT,
   DOMAINS_SEGMENT,
+  MEDIA_SEGMENT,
   PEOPLE_SEGMENT,
   ROLES_SEGMENT,
   SCOPES_SEGMENT,
@@ -134,6 +135,8 @@ export class PagesPanelModel {
         return ROLES_SEGMENT;
       case 'secrets':
         return SECRETS_SEGMENT;
+      case 'media':
+        return MEDIA_SEGMENT;
       case 'domains':
         return DOMAINS_SEGMENT;
       case 'home':

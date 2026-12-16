@@ -29,6 +29,7 @@ import {
   DomainsIcon,
   FoldIcon,
   HomeIcon,
+  MediaIcon,
   PagesIcon,
   PeopleIcon,
   PinIcon,
@@ -54,7 +55,7 @@ export interface ISidebarProps {
   readonly onCompact: (compact: boolean) => void;
   readonly onPinned: (pinned: boolean) => void;
 }
-type TNavTarget = 'home' | 'distributions' | 'studio' | 'api' | 'scopes' | 'people' | 'roles' | 'secrets' | 'domains' | TContentKind;
+type TNavTarget = 'home' | 'distributions' | 'studio' | 'api' | 'scopes' | 'people' | 'roles' | 'secrets' | 'domains' | 'media' | TContentKind;
 
 function viewOfNavTarget(target: TNavTarget): TWorkbenchView {
   return target === 'pages' || target === 'prefabs' ? { view: 'list', kind: target } : { view: target };
@@ -184,6 +185,15 @@ function SidebarNavLinks(props: TNavProps): ReactElement {
                icon={PrefabsIcon}
                nav={nav}
                tooltip={compact ? 'Prefabs' : undefined}>Prefabs</NavItem>
+      {project.capabilities.media ? (
+        <NavItem active={view.view === 'media'}
+                 target="media"
+                 href={pathTo('media')}
+                 testId="workbench-nav-media"
+                 icon={MediaIcon}
+                 nav={nav}
+                 tooltip={compact ? 'Media' : undefined}>Media</NavItem>
+      ) : null}
       <NavItem active={view.view === 'api'}
                target="api"
                href={pathTo('api')}

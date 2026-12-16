@@ -37,7 +37,7 @@ type TPageInput = { name: string; page: IPageDoc; preset?: boolean } & IKindInpu
 type TSaveInput = { target: IContentMutationTarget; name: string; draftId: string; page: IPageDoc } & IKindInput;
 type TCreateDraftInput = { target: IContentMutationTarget; name: string; fromRev?: number } & IKindInput;
 type TDraftInput = { name: string; draftId: string } & IKindInput;
-type TPublishInput = TDraftInput & { target: IContentMutationTarget; title?: string };
+type TPublishInput = TDraftInput & { target: IContentMutationTarget; title?: string; expectedDraftSeq?: number };
 type TNameInput = { name: string } & IKindInput;
 
 /** Creates a new page or prefab along with its initial working draft. */
@@ -163,12 +163,14 @@ export class PublishPageAction extends ContentMutationAction<TPublishInput, { li
       name: schemas.entityName,
       draftId: schemas.draftId,
       title: builder.string().max(80).optional(),
+      expectedDraftSeq: builder.number().int().positive().safe().optional(),
       kind: schemas.contentKind.optional(),
     });
   }
 
-  protected async run({ target, draftId, title }: TPublishInput): Promise<{ live: number }> {
-    return mutationValue(await this.mutations.publish({ target, draftId, title }));
+  protected async run({ target, draftId, title, expectedDraftSeq }: TPublishInput): Promise<{ live: number }> {
+    const command = { target, draftId, title, expectedDraftSeq };
+    return mutationValue(await this.mutations.publish(command));
   }
 }
 

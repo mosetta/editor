@@ -161,7 +161,9 @@ export function RouteRowModals({ host, words, route, live, ctrl }: {
                            onConfirm={ctrl.confirmMove} />
       ) : null}
       {ctrl.publishingDraft ? (
-        <PublishModal host={host}
+        <PublishModal key={ctrl.publishingDraft.id}
+                      host={host}
+                      draft={{ name: route.entity.name, kind: words.kind, target: route.entity.target, draftId: ctrl.publishingDraft.id }}
                       noun={words.noun}
                       route={route.pattern}
                       suggested={PagesPanelModel.draftLabel(ctrl.publishingDraft)}

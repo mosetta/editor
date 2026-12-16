@@ -22,6 +22,7 @@ export const SCOPES_SEGMENT = 'scopes';
 export const PEOPLE_SEGMENT = 'people';
 export const ROLES_SEGMENT = 'roles';
 export const SECRETS_SEGMENT = 'secrets';
+export const MEDIA_SEGMENT = 'media';
 export const DOMAINS_SEGMENT = 'domains';
 /** the address segment of the assistant's room: `/workbench/assistant` */
 export const STUDIO_SEGMENT = 'assistant';
@@ -54,6 +55,7 @@ export type TWorkbenchView
   | { readonly view: 'people'; readonly personId?: string }
   | { readonly view: 'roles'; readonly roleId?: string }
   | { readonly view: 'secrets' }
+  | { readonly view: 'media'; readonly resourceId?: string }
   | { readonly view: 'domains' }
   | { readonly view: 'api'; readonly address?: string };
 
@@ -74,7 +76,7 @@ const REVISION_RE = /^r\.([1-9]\d{0,8})$/;
 const REST_TAIL_RE = /\/\{\.\.\.[^}]*\}$/;
 const KNOWN_WORKBENCH_SECTIONS = new Set<string>([
   'pages', 'prefabs', DISTRIBUTIONS_SEGMENT, API_SEGMENT, SCOPES_SEGMENT,
-  PEOPLE_SEGMENT, ROLES_SEGMENT, SECRETS_SEGMENT, DOMAINS_SEGMENT, STUDIO_SEGMENT,
+  PEOPLE_SEGMENT, ROLES_SEGMENT, SECRETS_SEGMENT, DOMAINS_SEGMENT, MEDIA_SEGMENT, STUDIO_SEGMENT,
 ]);
 
 function segmentsOf(pathname: string): string[] {
@@ -100,6 +102,7 @@ const SIMPLE_SECTION_PARSERS: Readonly<Record<string, (page: string | undefined)
   [PEOPLE_SEGMENT]: (page) => (page ? { view: 'people', personId: page } : { view: 'people' }),
   [ROLES_SEGMENT]: (page) => (page ? { view: 'roles', roleId: page } : { view: 'roles' }),
   [SECRETS_SEGMENT]: (page) => (!page ? { view: 'secrets' } : null),
+  [MEDIA_SEGMENT]: (page) => (page ? { view: 'media', resourceId: page } : { view: 'media' }),
   [DOMAINS_SEGMENT]: (page) => (!page ? { view: 'domains' } : null),
 };
 
@@ -123,6 +126,7 @@ function sectionPathOf(root: string, view: Exclude<TWorkbenchView, { view: 'home
     case 'people': return `${root}/${PEOPLE_SEGMENT}${encodedSuffix(view.personId)}`;
     case 'roles': return `${root}/${ROLES_SEGMENT}${encodedSuffix(view.roleId)}`;
     case 'secrets': return `${root}/${SECRETS_SEGMENT}`;
+    case 'media': return `${root}/${MEDIA_SEGMENT}${encodedSuffix(view.resourceId)}`;
     case 'domains': return `${root}/${DOMAINS_SEGMENT}`;
     default: return Errors.assertNever(view);
   }

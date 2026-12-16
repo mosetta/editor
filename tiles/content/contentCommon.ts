@@ -92,7 +92,7 @@ export const forkPageDraftToken = new ServerActionToken<
 >({ actionName: 'forkPageDraft', serverModuleName: 'content', invalidates: ['pages'] });
 
 export const publishPageToken = new ServerActionToken<
-  { name: string; target: IContentMutationTarget; draftId: string; title?: string } & IKindInput,
+  { name: string; target: IContentMutationTarget; draftId: string; title?: string; expectedDraftSeq?: number } & IKindInput,
   TContentActionResult<{ live: number }>
 >({ actionName: 'publishPage', serverModuleName: 'content', invalidates: ['pages'] });
 

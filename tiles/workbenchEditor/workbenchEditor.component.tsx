@@ -20,6 +20,7 @@ import { AddressWorkspace, WORKSPACE_TOKEN } from '../workbench/workspace';
 import type { IWorkspaceState } from '../workbench/workspace';
 import { WorkbenchAddress } from '../workbench/workbenchAddress';
 import type { TWorkbenchView } from '../workbench/workbenchAddress';
+import { MediaDetails } from '../media/mediaDetails';
 import { ApiAddressPage } from '../content/apiView';
 import { AddPalettePage } from '../content/paletteServer';
 import { ScopePage } from '../content/scopesView';
@@ -69,6 +70,8 @@ function Editor(): ReactElement {
 }
 
 function itemPageFor(view: TWorkbenchView): ReactElement | null {
+  if (view.view === 'media' && view.resourceId) return <MediaDetails key={view.resourceId}
+                                                                    resourceId={view.resourceId} />;
   if (view.view === 'api' && view.address) return <ApiAddressPage key={view.address}
                                                                   name={view.address} />;
   if (view.view === 'distributions' && view.adding) return <AddPalettePage />;

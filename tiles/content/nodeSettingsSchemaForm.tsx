@@ -4,6 +4,7 @@ import { EditingSession } from '@mosetta/content';
 import { Errors } from '@mosetta/core';
 import { Select } from '@mosetta/ui';
 import '@mosetta/ui/select.css';
+import { SchemaMediaField } from '../media/mediaPicker';
 import { COLOR_SWATCHES, SchemaFieldsModel } from './nodeSettingsSchemaModel';
 import type { ISchemaField } from './nodeSettingsSchemaModel';
 
@@ -177,7 +178,12 @@ function SchemaFieldControl(props: IFieldEditorProps): ReactElement {
     case 'color': return <ColorSchemaField {...props} />;
     case 'number': return <NumberSchemaField {...props} />;
     case 'boolean': return <BooleanSchemaField {...props} />;
-    case 'string': return <StringSchemaField {...props} />;
+    case 'string': return (
+      <>
+        <StringSchemaField {...props} />
+        {!props.readOnly && <SchemaMediaField field={props.field.key} onPick={props.onChange} />}
+      </>
+    );
     default: return Errors.assertNever(props.field.kind);
   }
 }

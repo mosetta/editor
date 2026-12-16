@@ -42,6 +42,20 @@ describe('content Root transport through actual editor action and private callba
     expect(outbound.fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('forwards the sequence reviewed in the publish dialog to the host CAS', async () => {
+    const caller: ICaller = { id: 'editor', may: [{ projectId, permission: 'content.publish', scopeId: 'blog' }] };
+    const command = { target, draftId: 'draft-1', title: 'Updated', expectedDraftSeq: 4 };
+    const outbound = { fetch: vi.fn(async (given: Request) => {
+      expect(await given.json()).toEqual({ action: 'publish', input: command });
+      return Response.json({ ok: true, live: 3 });
+    }) };
+    const reply = await content.fetch(request(caller, 'publishPage', { ...command, name: 'probe' }), {
+      PROVIDER_ORIGIN: 'https://provider.test', CALLER_OUTBOUND: outbound,
+    });
+    expect(await reply.json()).toEqual({ ok: true, live: 3 });
+    expect(outbound.fetch).toHaveBeenCalledTimes(1);
+  });
+
   it.each([401, 403, 503])('preserves HTTP %i instead of reporting a successful action envelope', async (status) => {
     const outbound = { fetch: vi.fn(() => Promise.resolve(Response.json({ error: { code: 'PRIVATE_ROOT_DIAGNOSTIC', message: 'private details' } }, { status }))) };
     const reply = await content.fetch(request(), { PROVIDER_ORIGIN: 'https://provider.test', CALLER_OUTBOUND: outbound });

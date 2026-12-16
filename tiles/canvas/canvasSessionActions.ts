@@ -29,7 +29,7 @@ export interface ICanvasPublishControls {
   readonly publishingBusy: boolean;
   readonly creatingDraftBusy: boolean;
   readonly startNewDraft: () => void;
-  readonly confirmPublish: (title: string) => void;
+  readonly confirmPublish: (title: string, expectedDraftSeq?: number) => void;
 }
 
 export interface ICanvasUpgradesControls {
@@ -149,11 +149,11 @@ export function useCanvasPublishAndDrafts(session: EditingSession, state: IEditi
       creatingRef.current = { name: state.pageName, kind: state.kind, openPage: session.openPage.bind(session) };
       createDraft.start!({ name: state.pageName, target: state.target, fromRev: state.revision, kind: state.kind });
     },
-    confirmPublish: (title) => {
+    confirmPublish: (title, expectedDraftSeq) => {
       if (state.draftId === null || state.pageName === null || state.target === null) return;
       setPublishError(null);
       publishingRef.current = { name: state.pageName, draftId: state.draftId, kind: state.kind };
-      publish.start!({ name: state.pageName, target: state.target, draftId: state.draftId, kind: state.kind, title });
+      publish.start!({ name: state.pageName, target: state.target, draftId: state.draftId, kind: state.kind, title, expectedDraftSeq });
     },
   };
 }

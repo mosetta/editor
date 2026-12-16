@@ -1,0 +1,143 @@
+.wb-media {
+  min-width: 0;
+  color: var(--nc-ink);
+  font-size: var(--mosetta-wb-font);
+}
+
+.wb-media__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.wb-media__toolbar .wb-input {
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: none;
+}
+
+.wb-media__toolbar .nc-select {
+  width: auto;
+  min-width: 120px;
+}
+
+.wb-media__unused {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-end: 8px;
+  cursor: pointer;
+}
+
+.wb-media__unused input {
+  accent-color: var(--nc-accent);
+}
+
+.wb-media__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(204px, 100%), 1fr));
+  gap: 14px;
+}
+
+.wb-media__tile {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--nc-border);
+  background: var(--nc-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.wb-media__tile:hover,
+.wb-media__tile:focus-visible {
+  outline: none;
+  border-color: var(--nc-accent);
+  background: var(--nc-surface-hover);
+}
+
+.wb-media__preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: var(--nc-surface-2);
+}
+
+.wb-media__preview--large {
+  object-fit: contain;
+  width: 100%;
+  max-height: min(30vh, 300px);
+  border-radius: 8px;
+}
+
+.wb-media__caption {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+}
+
+.wb-media__title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-media__badges,
+.wb-media__usage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.wb-media__usage,
+.wb-media__filename {
+  overflow-wrap: anywhere;
+}
+
+.wb-media__usage {
+  color: var(--nc-ink);
+  text-decoration: none;
+  border-top: 1px solid var(--nc-border);
+  padding-block: 10px 0;
+}
+
+.wb-media__usage:hover,
+.wb-media__usage:focus-visible {
+  color: var(--nc-accent);
+  outline: none;
+}
+
+.wb-media__field {
+  display: grid;
+  gap: 6px;
+}
+
+.wb-media__field .wb-input {
+  max-width: none;
+}
+
+.nc-dialog.wb-media-picker {
+  box-sizing: border-box;
+  width: min(960px, 90vw);
+  background: var(--nc-bg);
+}
+
+.wb-media-picker .nc-dialog__body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.wb-media__fields {
+  padding-bottom: 10px;
+}
