@@ -1,5 +1,11 @@
 # @mosetta/editor
 
+## 0.0.145
+
+- Keep selection controls visible below pinned headers, show tile versions and offer both insertion directions.
+- Highlight tree selections briefly in visitor mode and keep page settings available. Embedded hosts can describe their Publish action.
+- Preview copied or cut blocks and their slots in the Canvas toolbar and clear the clipboard.
+
 ## 0.0.144
 
 - Show tile and palette icons, nesting guides and a height-aware outline that follows canvas selections while preserving manual expansion.

@@ -2,13 +2,14 @@
 import { DEFAULT_SLOT, PageTreeOps, unitOf } from '@mosetta/content';
 import type { IBlueprintNodeDoc, IInsertionPoint, IPageDoc } from '@mosetta/content';
 import { parseBlueprintRef } from '@mosetta/runtime/naming';
-import type { INodeBox, ISlotBox } from '../previewBridge/previewBridgeCommon';
+import type { INodeBox, IPreviewViewport, ISlotBox } from '../previewBridge/previewBridgeCommon';
 import { GhostGeometry, TAG_HEIGHT } from './ghosts';
-import type { TAxis } from './ghosts';
 import { PopoverPlacer } from './popoverPlacement';
 import type { IPopoverPlacement, IRect } from './popoverPlacement';
 
-export const SIDE_TAB_MAX_HEIGHT = 48;
+export const CONTROL_HEIGHT = 36;
+const TAB_SIZE = 26;
+const STRIP_MIN_WIDTH = 240;
 export const INSERT_POPOVER_WIDTH = 320;
 export const RESIZE_MEASURE_MS = 120;
 export const SCROLL_LULL_MS = 600;
@@ -71,10 +72,61 @@ export interface IToolFace {
   readonly iconUrl?: string;
 }
 
+export interface ISelectionLayout extends IRect {
+  readonly inside: boolean;
+  readonly stripX: number;
+  readonly stripLift: number;
+  readonly stripWidth: number;
+  readonly above: number;
+  readonly below: number;
+  readonly left: number;
+  readonly right: number;
+  readonly middle: number;
+  readonly center: number;
+}
+
 /** Pure domain model for Canvas overlay geometry, ghost placement, and tree lookups. */
 export class CanvasOverlayModel {
   static shortName(reference: string): string {
     return parseBlueprintRef(reference)?.tile ?? reference;
+  }
+
+  static tileLabel(reference: string): { name: string; version: string; full: string } {
+    const parsed = parseBlueprintRef(reference);
+    if (!parsed) return { name: reference, version: '', full: reference };
+    const version = parsed.version.replaceAll('_', '.');
+    return { name: parsed.tile, version, full: `${parsed.pkg}/${parsed.tile}@${version}` };
+  }
+
+  /** Only the visible intersection is outlined. Size and popover placement still use the real box. */
+  static selectionLayout(box: IRect, view: IPreviewViewport): ISelectionLayout | null {
+    const inset = view.stickyTopInset ?? 0;
+    // The header itself (and its children) can be selected.
+    const top = box.y >= 0 && box.y + box.height <= inset ? 0 : inset;
+    const x = Math.max(0, box.x);
+    const y = Math.max(top, box.y);
+    const width = Math.min(view.width, box.x + box.width) - x;
+    const height = Math.min(view.height, box.y + box.height) - y;
+    if (width <= 0 || height <= 0) return null;
+
+    // Reserve the middle of the edge for the tab. On narrow blocks give it a separate row.
+    const inside = y - top < CONTROL_HEIGHT;
+    const room = (width - TAB_SIZE) / 2;
+    const narrow = room < STRIP_MIN_WIDTH;
+    const stripWidth = Math.min(view.width, narrow ? Math.max(width, STRIP_MIN_WIDTH) : room);
+    const stripX = Math.min(0, view.width - stripWidth - x);
+    const row = inside ? CONTROL_HEIGHT : 0;
+    // When just a sliver is visible at the bottom, keep two distinct hit targets.
+    // On a narrow block the strip occupies the same column, so lift it with the tabs.
+    const last = view.height - y - TAB_SIZE;
+    const above = Math.min(last - TAB_SIZE, narrow ? row : inside ? 0 : -TAB_SIZE);
+    const below = Math.min(last, Math.max(height, above + TAB_SIZE));
+    const stripLift = narrow && !inside ? Math.max(0, -above) : 0;
+    const middle = Math.min(view.height - y - TAB_SIZE, Math.max(row, (height - TAB_SIZE) / 2));
+    const left = Math.max(0, x - TAB_SIZE) - x;
+    const right = Math.min(view.width - x - TAB_SIZE, Math.max(width, left + TAB_SIZE));
+    const center = Math.min(view.width - x - TAB_SIZE, Math.max(-x, (width - TAB_SIZE) / 2));
+    return { x, y, width, height, inside, stripX, stripLift, stripWidth, above, below, left, right, center, middle };
   }
 
   static slotLabel(owner: string, slot: string): string {
@@ -165,29 +217,6 @@ export class CanvasOverlayModel {
     return found;
   }
 
-  static computeSideTarget(options: {
-    readonly doc: IPageDoc | null;
-    readonly selectedId: string | null;
-    readonly selectedBox: INodeBox | undefined;
-    readonly byId: ReadonlyMap<string, INodeBox>;
-    readonly viewport: { readonly width: number; readonly height: number } | null;
-    readonly ghosts: readonly IGhost[];
-  }): { rect: IRect | null; axis: TAxis } {
-    const { doc, selectedId, selectedBox, byId, viewport, ghosts } = options;
-    const sideGhost = ghosts.find((ghost) => ghost.side !== 'inside');
-    const axis: TAxis = sideGhost?.place === 'left' || sideGhost?.place === 'right' ? 'row' : 'column';
-    if (selectedId && selectedId !== doc?.id) {
-      return { rect: selectedBox ?? null, axis };
-    }
-    const pageBlocks = (doc?.children ?? []).map((child) => byId.get(child.id)).filter((box) => box !== undefined);
-    if (!pageBlocks.length) return { rect: null, axis };
-    const last = pageBlocks[pageBlocks.length - 1];
-    return {
-      rect: { x: 0, y: pageBlocks[0].y, width: viewport?.width ?? 0, height: last.y + last.height - pageBlocks[0].y },
-      axis,
-    };
-  }
-
   static computeInsertPlacement(options: {
     readonly point: IInsertionPoint | null;
     readonly landingBox: INodeBox | undefined;
@@ -275,14 +304,14 @@ export class CanvasOverlayModel {
     const index = siblings.findIndex((child) => child.id === selectedId);
     const declared = liveSlots.find((s) => s.ownerId === parent.id && s.slot === slotName);
     if (index < 0 || (declared && !CanvasOverlayModel.hasRoom(declared))) return [];
-    const row = GhostGeometry.axisAmong(siblings.map((child) => byId.get(child.id)), index) === 'row';
+    const row = (declared?.axis ?? GhostGeometry.axisAmong(siblings.map((child) => byId.get(child.id)), index)) === 'row';
     const target: TAddTarget = parent.id === doc.id ? { of: 'page' } : { of: 'container' };
     const name = CanvasOverlayModel.nameOf(selectedId, byId);
     const before = CanvasOverlayModel.pointAt({ parentId: parent.id, slotName, index, title: `add before ${name}`, testId: 'inspector-add-before-button', target });
     const after = CanvasOverlayModel.pointAt({ parentId: parent.id, slotName, index: index + 1, title: `add after ${name}`, testId: 'inspector-add-after-button', target });
     return [
-      { point: before, place: row ? 'left' : 'top', at: null, words: row ? CanvasOverlayModel.capitalized(before.title) : 'Add above', side: 'start' },
-      { point: after, place: row ? 'right' : 'bottom', at: null, words: row ? CanvasOverlayModel.capitalized(after.title) : 'Add below', side: 'end' },
+      { point: before, place: row ? 'left' : 'top', at: null, words: row ? 'Add left' : 'Add above', side: 'start' },
+      { point: after, place: row ? 'right' : 'bottom', at: null, words: row ? 'Add right' : 'Add below', side: 'end' },
     ];
   }
 }

@@ -1,6 +1,7 @@
 // Handles Canvas clipboard operations (cut/copy/paste) and shareable preview link creation.
 import type { EditingSession } from '@mosetta/content';
 import { EditorRequestError } from '../../src/errors';
+import type { EditingClipboard } from '../content/editingClipboard';
 import { parseBlocks, serializeBlocks } from '../content/editingClipboard';
 import { blocksLabel } from '../content/editingNotices';
 import type { EditingNotices } from '../content/editingNotices';
@@ -50,24 +51,46 @@ export class CanvasClipboardController {
       .catch(() => notices?.show('link', 'Could not copy the link'));
   }
 
-  static cutSelection(session: EditingSession, notices: EditingNotices | null): void {
+  // The keyboard follows the active session facade. Each toolbar has its own dock session.
+  private static readonly clipboards = new WeakMap<EditingSession, EditingClipboard>();
+
+  static bind(session: EditingSession, clipboard: EditingClipboard): () => void {
+    this.clipboards.set(session, clipboard);
+    return () => this.clipboards.delete(session);
+  }
+
+  private static async writeSelection(session: EditingSession, notices: EditingNotices | null, cut: boolean): Promise<void> {
     const blocks = session.copySelection();
     if (!blocks.length) return;
-    void navigator.clipboard?.writeText(serializeBlocks(blocks));
-    session.removeSelection();
-    notices?.show('cut', blocksLabel('Cut', blocks.length));
+    const start = session.snapshot();
+    const record = this.clipboards.get(session)?.pendingWrite();
+    try {
+      await navigator.clipboard.writeText(serializeBlocks(blocks));
+    } catch {
+      notices?.show('refuse', 'The browser did not let the page write the clipboard');
+      return;
+    }
+    // Never delete a newer selection while the browser is asking for permission.
+    const now = session.snapshot();
+    const remove = cut && start.doc === now.doc && start.selectionStamp === now.selectionStamp;
+    const mode = remove ? 'Cut' : 'Copied';
+    if (record && !record(mode, blocks)) return;
+    if (remove) session.removeSelection();
+    notices?.show(remove ? 'cut' : 'copy', blocksLabel(mode, blocks.length));
+  }
+
+  static cutSelection(session: EditingSession, notices: EditingNotices | null): void {
+    void this.writeSelection(session, notices, true);
   }
 
   static copySelection(session: EditingSession, notices: EditingNotices | null): void {
-    const blocks = session.copySelection();
-    if (!blocks.length) return;
-    void navigator.clipboard?.writeText(serializeBlocks(blocks));
-    notices?.show('copy', blocksLabel('Copied', blocks.length));
+    void this.writeSelection(session, notices, false);
   }
 
   static pasteSelection(session: EditingSession, notices: EditingNotices | null): void {
     void navigator.clipboard?.readText().then((text) => {
       const blocks = parseBlocks(text);
+      this.clipboards.get(session)?.observePaste(text, blocks);
       if (!blocks) return;
       session.pasteNodes(blocks);
       notices?.show('paste', blocksLabel('Pasted', blocks.length));

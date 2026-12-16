@@ -60,10 +60,6 @@ export class PreviewAgent {
 
   private hoveredCtrl = false;
 
-  private pointer: { x: number; y: number } | null = null;
-
-  private pointerFrame: number | null = null;
-
   private resizeObserver: ResizeObserver | null = null;
 
   private readonly watched = new Set<Element>();
@@ -105,7 +101,6 @@ export class PreviewAgent {
     this.unwatchSlots = null;
     this.detachDocument();
     if (this.frame !== null) this.win.cancelAnimationFrame(this.frame);
-    if (this.pointerFrame !== null) this.win.cancelAnimationFrame(this.pointerFrame);
     this.port?.close();
     this.port = null;
   }
@@ -155,6 +150,7 @@ export class PreviewAgent {
         return;
       case 'reveal':
         this.inspector.revealNode(command.nodeId);
+        this.schedule();
         return;
     }
   }
@@ -213,12 +209,7 @@ export class PreviewAgent {
 
   private readonly onPointerMove = (event: Event): void => {
     if (!this.armed) return;
-    const { clientX, clientY, ctrlKey, metaKey } = event as PointerEvent;
-    this.pointer = { x: clientX, y: clientY };
-    this.pointerFrame ??= this.win.requestAnimationFrame(() => {
-      this.pointerFrame = null;
-      if (this.pointer) this.send({ t: 'pointer', ...this.pointer, scroll: { x: this.win.scrollX, y: this.win.scrollY } });
-    });
+    const { ctrlKey, metaKey } = event as PointerEvent;
     const nodeId = this.inspector.nodeIdOf(event.target);
     const part = this.inspector.partOf(event.target);
     const ctrl = ctrlKey || metaKey;
@@ -267,7 +258,7 @@ export class PreviewAgent {
       units,
       parts,
       slots,
-      viewport: { width: this.win.innerWidth, height: this.win.innerHeight },
+      viewport: { width: this.win.innerWidth, height: this.win.innerHeight, stickyTopInset: this.inspector.stickyTopInset() },
       scroll: { x: this.win.scrollX, y: this.win.scrollY },
     });
   }

@@ -37,8 +37,7 @@ import { watchArrivals } from '../content/autoBind';
 import { useFeedPrefabTrees, useProjectPrefabs } from '../content/projectPrefabs';
 import { PreviewBridgeProtocol } from '../previewBridge/previewBridgeCommon';
 import { useChromeNodes } from './providerChrome';
-import type { IRect } from './popoverPlacement';
-import type { TAxis } from './ghosts';
+import { useCanvasClipboard } from './canvasClipboardIndicator';
 import { PREVIEW_FRAME_HOST_TOKEN } from './previewFrameHost';
 import type { ICanvasSettings } from './canvasOverlayModel';
 import { usePreviewLink } from './canvasPreviewLink';
@@ -68,9 +67,6 @@ function useCanvasPickHandlers(options: {
 }) {
   const { session, markInteractive, markHovered } = options;
   const pickedRef = useRef<string | null>(null);
-  const sideRef = useRef<{ rect: IRect | null; axis: TAxis }>({ rect: null, axis: 'column' });
-  const [pointerAtEnd, setPointerAtEnd] = useState(true);
-
   const onPick = useCallback((nodeId: string | null, ctrl: boolean, part: string | null) => {
     markInteractive();
     const doc = session.snapshot().doc;
@@ -95,13 +91,7 @@ function useCanvasPickHandlers(options: {
     session.hoverNode(part ?? nodeId);
   }, [session, markHovered]);
 
-  const onPointer = useCallback((x: number, y: number) => {
-    const { rect, axis } = sideRef.current;
-    if (!rect) return;
-    setPointerAtEnd(axis === 'row' ? x >= rect.x + rect.width / 2 : y >= rect.y + rect.height / 2);
-  }, []);
-
-  return { pickedRef, sideRef, pointerAtEnd, onPick, onHover, onPointer };
+  return { pickedRef, onPick, onHover };
 }
 
 function resolvePreviewUrls(options: {
@@ -134,7 +124,8 @@ function useCanvasLinkEffects(options: {
     if (link.connected && state.selectedNodeId && pickedRef.current !== state.selectedNodeId) {
       link.command({ t: 'reveal', nodeId: state.selectedNodeId });
     }
-  }, [link.connected, state.selectedNodeId, link.command]);
+    pickedRef.current = null;
+  }, [link.connected, state.selectedNodeId, state.selectionStamp, link.command]);
   useEffect(() => {
     // Keep the capacity with the declaration so tree moves respect the same limit as insertions.
     session.setDeclaredSlots(link.slots.map(({ ownerId, slot, max }) => ({ parentId: ownerId, slot, max })));
@@ -165,7 +156,7 @@ function CanvasLive(): ReactElement {
   const [rebuilds, setRebuilds] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const [openChrome, setOpenChrome] = useState<string | null>(null);
-  const { pickedRef, sideRef, pointerAtEnd, onPick, onHover, onPointer } = useCanvasPickHandlers({ session, markInteractive, markHovered });
+  const { pickedRef, onPick, onHover } = useCanvasPickHandlers({ session, markInteractive, markHovered });
 
   const previewHost = useDiOptional(PREVIEW_FRAME_HOST_TOKEN);
   const initialDocRef = useRef<IPageDoc | null>(state.doc);
@@ -174,9 +165,10 @@ function CanvasLive(): ReactElement {
   const urls = resolvePreviewUrls({ state, bridgeId, previewHost, rebuilds, restarts });
   const viewport = useCanvasViewportPreset();
 
-  const link = usePreviewLink({ frameKey: urls.frameKey, preset: viewport.preset, onPick, onHover, onPointer, previewHost, initialDocRef });
+  const link = usePreviewLink({ frameKey: urls.frameKey, preset: viewport.preset, onPick, onHover, previewHost, initialDocRef });
   const ctrlHeld = useCtrlHeld();
   const up = useCanvasUpgrades(session, state.doc, preview);
+  useCanvasClipboard(session, up.upgrades.components);
   const pub = useCanvasPublishAndDrafts(session, state);
   const pageOverrides = state.kind === 'pages' ? state.doc?.previewOverride : undefined;
   const takesDrafts = state.kind === 'pages' && state.draftId !== null;
@@ -196,7 +188,7 @@ function CanvasLive(): ReactElement {
   const openChromeNode = chromes.find((node) => node.id === openChrome) ?? null;
   const toolCtrl = useCanvasToolSelection(preview, dockTabId);
   const overlay = useCanvasOverlayState({
-    session, state, link, preview, inspecting, ctrlHeld, pointerAtEnd, sideRef, pop, prefabTreeOf: project.treeOf,
+    session, state, link, preview, inspecting, ctrlHeld, pop, prefabTreeOf: project.treeOf,
   });
 
   if (!state.doc) {

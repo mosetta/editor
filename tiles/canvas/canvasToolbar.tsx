@@ -159,13 +159,13 @@ export function ActionBar(props: IActionBarProps): ReactElement {
       <ViewportSwitch preset={props.viewport}
                       onPreset={props.onViewport} />
       <button type="button"
-              className={`canvas-view__action canvas-view__action--picker${props.inspecting ? '' : ' canvas-view__action--off'}`}
+              className="canvas-view__action canvas-view__action--picker"
               data-test-id="canvas-inspect-toggle"
               data-action="inspect"
               data-inspecting={props.inspecting || undefined}
               data-tooltip={props.inspecting
-                ? 'Inspector on — clicks select blocks. Turn it off to use the page itself'
-                : 'Inspector off — the page behaves as it will for a visitor'}
+                ? 'Inspector is currently on (hover and click blocks to inspect or edit them). Click to turn it off.'
+                : 'Inspector is currently off (the page behaves as it does for a visitor). Click to turn it back on.'}
               aria-label={props.inspecting ? 'Turn the inspector off' : 'Turn the inspector on'}
               aria-pressed={props.inspecting}
               onClick={() => props.onInspecting(!props.inspecting)}>

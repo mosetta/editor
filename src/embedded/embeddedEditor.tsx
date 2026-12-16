@@ -36,6 +36,8 @@ export interface IEmbeddedEditorProps {
   readonly initialDoc: IPageDoc;
   readonly editorVersion?: string;
   readonly editorModules?: IEmbeddedEditorModules;
+  /** Describe what Publish does in this host. */
+  readonly publishTooltip?: string;
   readonly onPublish?: (doc: IPageDoc, rev: number) => void;
   readonly onReset?: () => void;
   readonly height?: number | string;
@@ -156,6 +158,7 @@ export function EmbeddedEditor({
   initialDoc,
   editorVersion,
   editorModules,
+  publishTooltip,
   onPublish,
   onReset,
   height = 760,
@@ -184,6 +187,7 @@ export function EmbeddedEditor({
     editorRefs,
     editorModules,
     outerHolder,
+    publishTooltip,
     onPublish: (doc, rev) => {
       setLiveRev(rev);
       onPublish?.(doc, rev);

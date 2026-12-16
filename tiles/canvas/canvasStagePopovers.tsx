@@ -178,7 +178,7 @@ export function CanvasSheetPopovers(props: ICanvasStagePopoversProps): ReactElem
                        point={point}
                        placement={insertPlacement} />
       ) : null}
-      <StageSettingsPopover props={props} />
+      {!fullscreen && <StageSettingsPopover props={props} />}
     </>
   );
 }

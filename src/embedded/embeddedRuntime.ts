@@ -34,12 +34,13 @@ import { ServerDataManager } from '@mosetta/server-action/client';
 import { EXECUTION_ENV_TOKEN, SSR_ACTION_RECORDER_TOKEN } from '@mosetta/server-action/internal';
 import { settingsJsonSchema, type z } from '@mosetta/settings';
 import { PREVIEW_FRAME_HOST_TOKEN } from '../../tiles/canvas/previewFrameHost';
+import { EDITING_CLIPBOARD_TOKEN } from '../../tiles/content/editingClipboard';
 import { ProjectInfoStore } from '../../tiles/workbench/projectInfo';
 import { ClientPreviewFrameHost } from './clientPreviewHost';
 import { EmbeddedDocuments, InMemoryEditorBackend } from './inMemoryBackend';
 import { LocalTilesHolder } from './localTilesHolder';
 
-const DEFAULT_EDITOR_VERSION = '0.0.144';
+const DEFAULT_EDITOR_VERSION = '0.0.145';
 const EDITOR_VERSION_RE = /@mosetta\/editor@([0-9]+(?:\.[0-9]+)*(?:-[0-9A-Za-z.-]+)?)(?:\/([A-Za-z0-9_.-]+))?/g;
 
 export interface IEmbeddedPaletteInfo {
@@ -88,6 +89,7 @@ export interface IEmbeddedEditorRuntimeOptions {
   readonly editorRefs: IEmbeddedEditorRefs;
   readonly editorModules?: IEmbeddedEditorModules;
   readonly outerHolder: ITilesHolder | null;
+  readonly publishTooltip?: string;
   readonly onPublish?: (doc: IPageDoc, rev: number) => void;
 }
 
@@ -137,7 +139,7 @@ export class EmbeddedEditorRuntime {
       distributions,
       onPublish: options.onPublish,
     });
-    const previewHost = new ClientPreviewFrameHost(this.holder, options.editorRefs.bridge);
+    const previewHost = new ClientPreviewFrameHost(this.holder, options.editorRefs.bridge, options.publishTooltip);
     this.di = EmbeddedEditorRuntime.createContainer({
       holder: this.holder,
       backend: this.backend,
@@ -265,6 +267,7 @@ export class EmbeddedEditorRuntime {
 
   /** Reset backend state and re-open the initial document in the editing session. */
   reset(doc: IPageDoc): void {
+    if (this.di.hasByToken(EDITING_CLIPBOARD_TOKEN)) this.di.getByToken(EDITING_CLIPBOARD_TOKEN).reset();
     this.backend.reset(doc);
     this.openDocument(doc);
   }

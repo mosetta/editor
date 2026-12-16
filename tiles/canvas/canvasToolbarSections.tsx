@@ -1,5 +1,8 @@
 // Version/publish status controls and clipboard/history/share buttons for the Canvas ActionBar.
 import type { ReactElement } from 'react';
+import { useDiOptional } from '@mosetta/react';
+import { PREVIEW_FRAME_HOST_TOKEN } from './previewFrameHost';
+import { CanvasClipboardIndicator } from './canvasClipboardIndicator';
 import type { INewDraftControl, IPublishControl, IUpdatesControl, TVersionBadge } from './canvasOverlayModel';
 import {
   CopyIcon,
@@ -44,6 +47,7 @@ export function ToolbarStatusAndPublish({ version, newDraft, updates, publish }:
   readonly updates: IUpdatesControl | null;
   readonly publish: IPublishControl | null;
 }): ReactElement {
+  const host = useDiOptional(PREVIEW_FRAME_HOST_TOKEN);
   return (
     <>
       <VersionBadge version={version} />
@@ -78,7 +82,7 @@ export function ToolbarStatusAndPublish({ version, newDraft, updates, publish }:
                 disabled={publish.busy || publish.dirty}
                 data-tooltip={publish.dirty
                   ? 'Wait a moment — the draft is being saved'
-                  : 'Publish this draft — it becomes the live revision readers get'}
+                  : host?.publishTooltip ?? 'Publish this draft — it becomes the live revision readers get'}
                 onClick={publish.onPublish}>
           {PublishIcon}
           {publish.busy ? 'Publishing…' : 'Publish'}
@@ -124,6 +128,7 @@ export function ToolbarEditAndShare({ canCut, canCopy, canPaste, canUndo, canRed
               onClick={onCopy}>
         {CopyIcon}
       </button>
+      <CanvasClipboardIndicator />
       <button type="button"
               className="canvas-view__action canvas-view__action--history"
               data-test-id="canvas-paste-button"

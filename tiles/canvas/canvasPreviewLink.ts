@@ -45,7 +45,6 @@ export interface IPreviewLinkOptions {
   readonly preset: TViewportPreset;
   readonly onPick: (nodeId: string | null, ctrl: boolean, part: string | null) => void;
   readonly onHover: (nodeId: string | null, part: string | null) => void;
-  readonly onPointer: (x: number, y: number) => void;
   readonly previewHost?: IPreviewFrameHost | null;
   readonly initialDocRef?: RefObject<IPageDoc | null>;
 }
@@ -64,6 +63,8 @@ function createOverlaySlider(
       if (!layer || (slid.x === x && slid.y === y)) return false;
       slid = { x, y };
       const { x: baseX, y: baseY } = scrollBase.current;
+      layer.style.setProperty('--canvas-scroll-dx', (baseX - x) + 'px');
+      layer.style.setProperty('--canvas-scroll-dy', (baseY - y) + 'px');
       layer.style.transform = x === baseX && y === baseY ? '' : `translate(${baseX - x}px, ${baseY - y}px)`;
       return true;
     },
@@ -109,7 +110,6 @@ interface IGeometryHandlers {
   readonly setHovered: (hovered: { id: string | null; part: string | null; ctrl: boolean }) => void;
   readonly pickRef: RefObject<IPreviewLinkOptions['onPick']>;
   readonly hoverRef: RefObject<IPreviewLinkOptions['onHover']>;
-  readonly pointerRef: RefObject<IPreviewLinkOptions['onPointer']>;
 }
 
 function dispatchPreviewEvent(event: TPreviewEvent, handlers: IGeometryHandlers): void {
@@ -135,12 +135,6 @@ function dispatchPreviewEvent(event: TPreviewEvent, handlers: IGeometryHandlers)
       handlers.setHovered({ id: event.nodeId, part: event.part ?? null, ctrl: event.ctrl ?? false });
       handlers.hoverRef.current(event.nodeId, event.part ?? null);
       return;
-    case 'pointer':
-      handlers.pointerRef.current(
-        event.x + event.scroll.x - handlers.scrollBase.current.x,
-        event.y + event.scroll.y - handlers.scrollBase.current.y,
-      );
-      return;
     case 'pick':
       handlers.pickRef.current(event.nodeId, event.ctrl ?? false, event.part ?? null);
       return;
@@ -148,7 +142,7 @@ function dispatchPreviewEvent(event: TPreviewEvent, handlers: IGeometryHandlers)
 }
 
 export function usePreviewLink(options: IPreviewLinkOptions): IPreviewLink {
-  const { frameKey, preset, onPick, onHover, onPointer, previewHost = null, initialDocRef } = options;
+  const { frameKey, preset, onPick, onHover, previewHost = null, initialDocRef } = options;
   const [boxes, setBoxes] = useState<readonly INodeBox[]>([]);
   const [parts, setParts] = useState<readonly INodeBox[]>([]);
   const [slots, setSlots] = useState<readonly ISlotBox[]>([]);
@@ -172,9 +166,6 @@ export function usePreviewLink(options: IPreviewLinkOptions): IPreviewLink {
   pickRef.current = onPick;
   const hoverRef = useRef(onHover);
   hoverRef.current = onHover;
-  const pointerRef = useRef(onPointer);
-  pointerRef.current = onPointer;
-
   useEffect(() => {
     setBoxes([]);
     setParts([]);
@@ -190,7 +181,7 @@ export function usePreviewLink(options: IPreviewLinkOptions): IPreviewLink {
     const stopFollow = startSameOriginScrollFollow(frameRef, slider.slide, scroll);
     const handlers: IGeometryHandlers = {
       scrollBase, slider, scroll, frameSize: frameSizeRef, preset: presetRef, setMeasured,
-      setBoxes, setParts, setSlots, setUnits, setViewport, setHovered, pickRef, hoverRef, pointerRef,
+      setBoxes, setParts, setSlots, setUnits, setViewport, setHovered, pickRef, hoverRef,
     };
 
     const attachPort = (port: MessagePort): void => {

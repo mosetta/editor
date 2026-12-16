@@ -5,6 +5,7 @@ import { SingleDiToken } from '@mosetta/di';
 import type { IPageDoc } from '@mosetta/content';
 
 export interface IPreviewFrameHost {
+  readonly publishTooltip?: string;
   mount(
     iframe: HTMLIFrameElement,
     initialDoc: IPageDoc,

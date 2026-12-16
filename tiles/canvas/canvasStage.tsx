@@ -87,7 +87,7 @@ export function CanvasStageBody({ props }: { readonly props: ICanvasViewportProp
                                   settingsShown={pop.settingsShown}
                                   showSettings={overlay.showSettings}
                                   settingsLoading={pop.settingsLoading}
-                                  gluedGhost={overlay.gluedGhost}
+                                  gluedGhosts={overlay.gluedGhosts}
                                   ghostOnSeam={overlay.ghostOnSeam}
                                   freeGhosts={overlay.freeGhosts}
                                   onToggleSettings={() => pop.setSettingsShown((shown) => !shown)}

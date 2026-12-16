@@ -82,6 +82,7 @@ export interface INodeBox {
 }
 
 export interface IPreviewViewport {
+  readonly stickyTopInset?: number;
   readonly width: number;
   readonly height: number;
 }
@@ -92,6 +93,7 @@ export interface IPreviewViewport {
  * for an empty slot that is the region to highlight, since a bare insertion point has no size.
  */
 export interface ISlotBox {
+  readonly axis?: 'row' | 'column';
   readonly ownerId: string;
   readonly slot: string;
   readonly max: number | 'many';
@@ -136,13 +138,7 @@ export type TPreviewEvent
   // `nodeId` names a block of the PAGE — a prefab's block reads as its prefab node; `part` adds
   // which of the prefab's own blocks it was (`<prefabNode>/<block>`), null on the page's own
   | { readonly t: 'hover'; readonly nodeId: string | null; readonly part?: string | null; readonly ctrl?: boolean }
-  | { readonly t: 'pick'; readonly nodeId: string | null; readonly part?: string | null; readonly ctrl?: boolean }
-  /**
-   * Where the pointer is over the page, at most once a frame while armed: the overlay offers a
-   * place on the side of the selected block the pointer is on. Viewport coordinates, with the
-   * page's scroll at that moment — the editor reads them against the measurement's own baseline.
-   */
-  | { readonly t: 'pointer'; readonly x: number; readonly y: number; readonly scroll: { readonly x: number; readonly y: number } };
+  | { readonly t: 'pick'; readonly nodeId: string | null; readonly part?: string | null; readonly ctrl?: boolean };
 
 /** editor → agent */
 export type TPreviewCommand

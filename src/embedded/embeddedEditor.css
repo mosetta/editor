@@ -368,15 +368,12 @@
   color: var(--nc-accent);
 }
 
-.mosetta-embedded-editor.mosetta-embedded-editor--dark[data-embedded-theme="dark"] .canvas-view__action--off {
-  color: var(--nc-danger);
-}
-
 .mosetta-embedded-editor.mosetta-embedded-editor--dark[data-embedded-theme="dark"] .canvas-view__action--play {
   color: var(--nc-success);
 }
 
-.mosetta-embedded-editor.mosetta-embedded-editor--dark[data-embedded-theme="dark"] .canvas-view__action--picker {
+.mosetta-embedded-editor.mosetta-embedded-editor--dark[data-embedded-theme="dark"] .canvas-view__action--picker[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--nc-info) 18%, transparent);
   color: var(--nc-info);
 }
 

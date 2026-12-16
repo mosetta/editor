@@ -82,7 +82,49 @@ describe('CanvasOverlayModel', () => {
     expect(ghosts[0].point.title).toBe('add into card#body');
   });
 
-  it('computes side target and page settings placement inside stage bounds', () => {
+  it('formats the palette, tile and version without losing scope or a nested name', () => {
+    expect(CanvasOverlayModel.tileLabel('@mosetta/landing@0.0.52/editorialHeading')).toEqual({
+      name: 'editorialHeading', version: '0.0.52', full: '@mosetta/landing/editorialHeading@0.0.52',
+    });
+    expect(CanvasOverlayModel.tileLabel('kit@1.2.3/card/title').full).toBe('kit/card/title@1.2.3');
+    expect(CanvasOverlayModel.tileLabel('stand-in').full).toBe('stand-in');
+  });
+
+  it('clips all edges below the sticky header and keeps both insertion tabs and the strip inside', () => {
+    const view = { width: 900, height: 500, stickyTopInset: 62 };
+    const layout = CanvasOverlayModel.selectionLayout(box('a', REF_HEAD, -70, -120, 1100, 900), view);
+    expect(layout).toMatchObject({
+      x: 0, y: 62, width: 900, height: 438, inside: true, stripX: 0, above: 0, below: 412, left: 0, right: 874, center: 437,
+    });
+    expect(CanvasOverlayModel.selectionLayout(box('a', REF_HEAD, 0, -200), view)).toBeNull();
+    expect(CanvasOverlayModel.selectionLayout(box('a', REF_HEAD, 0, 0, 900, 62), view)?.y).toBe(0);
+  });
+
+  it('moves the strip inside only when there is too little space above and shifts it away from the right edge', () => {
+    const view = { width: 800, height: 600, stickyTopInset: 50 };
+    const layoutAt = (y: number) => CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 710, y, 120, 120), view);
+    expect(layoutAt(86)).toMatchObject({ inside: false, stripWidth: 240, stripX: -150, width: 90 });
+    expect(layoutAt(85)).toMatchObject({ inside: true, above: 36 });
+  });
+
+  it('keeps both hit targets separate on a narrow selection clipped at the bottom', () => {
+    const view = { width: 800, height: 600 };
+    const layout = CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 710, 595, 120, 120), view);
+    expect(layout).toMatchObject({ height: 5, above: -47, below: -21, stripLift: 47 });
+  });
+
+  it('offers both sibling directions for a lone child according to the containing slot', () => {
+    const doc: IPageDoc = { id: 'root', reference: REF_ROOT, children: [{ id: 'a', reference: REF_CARD, children: [] }] };
+    const byId = new Map([['a', box('a', REF_CARD, 0, 0)]]);
+    const ghosts = (axis: 'row' | 'column') => CanvasOverlayModel.computeGhosts({
+      doc, selectedId: 'a', revision: null, byId,
+      liveSlots: [{ ownerId: doc.id, slot: 'default', max: 'many', min: 0, filled: 1, x: 0, y: 0, area: null, axis }],
+    }).map(({ words, point }) => [words, point.at.index]);
+    expect(ghosts('row')).toEqual([['Add left', 0], ['Add right', 1]]);
+    expect(ghosts('column')).toEqual([['Add above', 0], ['Add below', 1]]);
+  });
+
+  it('computes page settings placement inside stage bounds', () => {
     const placement = CanvasOverlayModel.pageSettingsPlacement(340, { width: 500, height: 400 });
     expect(placement).toEqual({ x: 152, y: 8, width: 340, maxHeight: 384, fromBottom: false, side: 'below' });
   });

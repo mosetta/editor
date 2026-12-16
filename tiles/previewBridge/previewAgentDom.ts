@@ -65,12 +65,40 @@ export class PreviewDomInspector {
     return null;
   }
 
+  /** Sample the top strip instead of forcing style resolution for the whole page. */
+  stickyTopInset(): number {
+    const { innerWidth: width, innerHeight: height } = this.win;
+    if (!this.doc.elementsFromPoint) return 0;
+    const visited = new Set<Element>();
+    let inset = 0;
+    for (const x of [width / 4, width / 2, width * 3 / 4]) {
+      for (const element of this.doc.elementsFromPoint(x, 8)) {
+        if (visited.has(element)) continue;
+        visited.add(element);
+        const style = this.win.getComputedStyle(element);
+        if (style.position !== 'sticky' && style.position !== 'fixed') continue;
+        const rect = element.getBoundingClientRect();
+        if (style.visibility === 'hidden' || style.opacity === '0' || rect.width < width / 2) continue;
+        if (rect.top <= 8 && rect.bottom < height) inset = Math.max(inset, rect.bottom);
+      }
+    }
+    return inset;
+  }
+
   revealNode(nodeId: string): void {
     // Scanned rather than queried by attribute selector: node ids come from a content document and
     // may contain characters that would need CSS escaping.
     for (const element of this.doc.querySelectorAll(NODE_SELECTOR)) {
-      if (element.getAttribute(NODE_ID_ATTRIBUTE) !== nodeId) continue;
-      element.firstElementChild?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const id = element.getAttribute(NODE_ID_ATTRIBUTE);
+      if (!id || (id !== nodeId && ownerOf(id) !== nodeId)) continue;
+      const target = element.firstElementChild ?? element;
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      // A pinned header can hide the block even after the browser considers it visible.
+      const inset = this.stickyTopInset();
+      const rect = target.getBoundingClientRect();
+      if (rect.top < inset && rect.height <= this.win.innerHeight - inset) {
+        this.win.scrollBy({ top: rect.top - inset, behavior: 'instant' });
+      }
       break;
     }
   }
@@ -159,9 +187,13 @@ export class PreviewDomInspector {
       if (!declaration) continue;
       if (marker.parentElement) slotContainers.add(marker.parentElement);
       const point = marker.getBoundingClientRect();
-      const parent = marker.parentElement?.getBoundingClientRect();
+      const container = marker.parentElement;
+      const parent = container?.getBoundingClientRect();
+      const style = container && this.win.getComputedStyle(container);
+      const flex = style && (style.display === 'flex' || style.display === 'inline-flex');
       slots.push({
         ...declaration,
+        axis: flex ? (style.flexDirection.startsWith('row') ? 'row' : 'column') : undefined,
         x: point.x,
         y: point.y,
         area: parent ? { x: parent.x, y: parent.y, width: parent.width, height: parent.height } : null,

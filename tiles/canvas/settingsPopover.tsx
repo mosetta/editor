@@ -3,13 +3,13 @@
 import { useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import type { EditingSession, IEditingState } from '@mosetta/content';
-import { parseBlueprintRef } from '@mosetta/runtime/naming';
 import { Select } from '@mosetta/ui';
 import '@mosetta/ui/select.css';
 import type { IPlacedVersion } from '../content/catalogVersions';
 import type { IPaletteDraft } from '../content/contentCommon';
 import { draftLabel } from '../content/drafts';
 import { NodeSettings } from '../content/nodeSettings';
+import { CanvasOverlayModel } from './canvasOverlayModel';
 import type { IPopoverPlacement, ISeam } from './popoverPlacement';
 import { DEFAULT_POPOVER_SIZE, PopoverSizeStore } from './popoverSize';
 import type { IPopoverSize } from './popoverSize';
@@ -27,7 +27,6 @@ export type { IPopoverContent };
 
 const NO_DRAFTS: readonly IPaletteDraft[] = [];
 const RELEASED = 'released';
-const nameOf = (reference: string): string => parseBlueprintRef(reference)?.tile ?? reference;
 
 export interface ISettingsPopoverProps {
   readonly session: EditingSession;
@@ -54,18 +53,14 @@ function VersionHead({ placed, drafts, draft, onDraft }: {
   readonly drafts: readonly IPaletteDraft[];
   readonly draft: string | null;
   readonly onDraft?: (draft: string | null) => void;
-}): ReactElement {
+}): ReactElement | null {
   const named = `${placed.namespace}@${placed.version}`;
   const newer = placed.newer ? <span className="canvas-view__settings-newer">{`↑ ${placed.newer}`}</span> : null;
   if (!onDraft || (!drafts.length && draft === null)) {
+    if (!placed.newer) return null;
     return (
       <span className="canvas-view__settings-version"
-            data-test-id="canvas-settings-version"
-            data-newer={placed.newer ?? undefined}
-            data-tooltip={placed.newer
-              ? `This page uses ${placed.namespace} ${placed.version}; ${placed.newer} is out — the Main tab updates the block`
-              : 'The tile palette and version this block comes from'}>
-        {named}
+            data-tooltip={`This page uses ${placed.namespace} ${placed.version}; ${placed.newer} is out — the Main tab updates the block`}>
         {newer}
       </span>
     );
@@ -78,10 +73,7 @@ function VersionHead({ placed, drafts, draft, onDraft }: {
       : []),
   ];
   return (
-    <span className="canvas-view__settings-version canvas-view__settings-version--menu"
-          data-test-id="canvas-settings-version"
-          data-newer={placed.newer ?? undefined}
-          data-draft={draft ?? undefined}>
+    <span className="canvas-view__settings-version canvas-view__settings-version--menu">
       <Select className={`canvas-view__settings-version-menu${draft === null ? '' : ' canvas-view__settings-version-menu--draft'}`}
               testId="canvas-settings-version-menu"
               ariaLabel="Version of this block"
@@ -136,6 +128,7 @@ export function SettingsPopover(props: ISettingsPopoverProps): ReactElement {
     SettingsTabCatalog.writeSettingsTab(PopoverSizeStore.localStorageOrNull(), next);
   };
 
+  const fullName = CanvasOverlayModel.tileLabel(reference).full;
   const place = drag?.placement ?? placement;
   const corner = PopoverSizeStore.gripCornerOf(place);
   const style = popoverRootStyle({ drag, placement, place, size });
@@ -158,14 +151,22 @@ export function SettingsPopover(props: ISettingsPopoverProps): ReactElement {
          data-settings-seam={seam?.edge}
          onMouseDown={(e) => e.stopPropagation()}>
       <div className="canvas-view__settings-head">
-        <span className="canvas-view__settings-name">{nameOf(reference)}</span>
-        <span className="canvas-view__settings-id">{state.selectedNodeId}</span>
-        {placed && (
-          <VersionHead placed={placed}
-                       drafts={drafts ?? NO_DRAFTS}
-                       draft={draft ?? null}
-                       onDraft={onDraft} />
-        )}
+        <div className="canvas-view__settings-title"
+             data-test-id={placed ? 'canvas-settings-version' : undefined}
+             data-newer={placed?.newer ?? undefined}
+             data-draft={draft ?? undefined}>
+          <div className="canvas-view__settings-name"
+               title={fullName}>{fullName}</div>
+          <div className="canvas-view__settings-detail">
+            <span className="canvas-view__settings-id">#{state.selectedNodeId}</span>
+            {placed && (
+              <VersionHead placed={placed}
+                           drafts={drafts ?? NO_DRAFTS}
+                           draft={draft ?? null}
+                           onDraft={onDraft} />
+            )}
+          </div>
+        </div>
         {seamGhost && <span className="canvas-view__settings-seam-ghost">{seamGhost}</span>}
         <button type="button"
                 className="canvas-view__settings-action"

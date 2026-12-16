@@ -1,33 +1,23 @@
 // Inspector overlay primitives: selection/pick/hover outlines, slot frames, ghosts, and landing box.
-import { useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactElement, ReactNode, RefObject } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { IInsertionPoint } from '@mosetta/content';
-import type { INodeBox, ISlotBox } from '../previewBridge/previewBridgeCommon';
+import type { INodeBox, IPreviewViewport, ISlotBox } from '../previewBridge/previewBridgeCommon';
 import type { IRect } from './popoverPlacement';
 import type { IAddPoint, IGhost } from './canvasOverlayModel';
-
-const NAME_TAG_GAP = 8;
+import { CanvasOverlayModel } from './canvasOverlayModel';
 
 const SETTINGS_ICON = (
-  <svg viewBox="0 0 16 16"
+  <svg viewBox="0 0 24 24"
+       fill="none"
+       stroke="currentColor"
+       strokeWidth="1.8"
+       strokeLinejoin="round"
        aria-hidden="true">
-    <path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.4"
-          strokeLinecap="round" />
-    <circle cx="10"
-            cy="4.5"
-            r="1.6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.4" />
-    <circle cx="6"
-            cy="11.5"
-            r="1.6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.4" />
+    <path d="M10 2h4l.6 2.7 2.4 1.4 2.6-.8 2 3.4-2 2v2.6l2 2-2 3.4-2.6-.8-2.4 1.4L14 22h-4l-.6-2.7L7 17.9l-2.6.8-2-3.4 2-2v-2.6l-2-2 2-3.4 2.6.8 2.4-1.4Z" />
+    <circle cx="12"
+            cy="12"
+            r="3.3" />
   </svg>
 );
 
@@ -45,44 +35,28 @@ export interface IOutlineProps {
   readonly accessory?: ReactNode;
   readonly box: INodeBox;
   readonly kind: 'hover' | 'select' | 'hover-pick' | 'pick' | 'pick-covered';
-  readonly label?: string;
-  readonly size?: boolean;
+  readonly label?: ReturnType<typeof CanvasOverlayModel.tileLabel>;
+  readonly within?: IPreviewViewport;
+  readonly ghosts?: ReactNode;
   readonly onSettings?: () => void;
   readonly settingsOpen?: boolean;
   readonly settingsLoading?: boolean;
   readonly onRemove?: () => void;
-  readonly within?: { readonly width: number };
-  readonly ghost?: { readonly place: 'top' | 'bottom' | 'left' | 'right'; readonly node: ReactNode };
 }
 
-function OutlineCornerChip({ box, label, nameInChip, chipNameRef, cornerRef, cornerStyle, ghostTop, accessory, onSettings, settingsOpen, settingsLoading, onRemove }: {
-  readonly box: INodeBox;
-  readonly label?: string;
-  readonly nameInChip: boolean;
-  readonly chipNameRef: RefObject<HTMLSpanElement | null>;
-  readonly cornerRef: RefObject<HTMLDivElement | null>;
-  readonly cornerStyle: CSSProperties | undefined;
-  readonly ghostTop: ReactNode;
-  readonly accessory?: ReactNode;
-  readonly onSettings?: () => void;
-  readonly settingsOpen?: boolean;
-  readonly settingsLoading?: boolean;
-  readonly onRemove?: () => void;
-}): ReactElement {
+function OutlineCornerChip({ box, label, accessory, onSettings, settingsOpen, settingsLoading, onRemove }: IOutlineProps): ReactElement {
   const settingsTooltip = settingsLoading
     ? 'Loading the block’s settings…'
     : settingsOpen ? 'Hide the block’s settings' : 'The block’s settings';
   return (
-    <div ref={cornerRef}
-         className="canvas-view__corner"
-         data-outline-corner={box.id}
-         style={cornerStyle}>
-      {nameInChip ? (
-        <span ref={chipNameRef}
-              className="canvas-view__tag canvas-view__tag--name"
-              data-test-id="inspector-name-tip">{label}</span>
-      ) : null}
-      {ghostTop}
+    <div className="canvas-view__corner"
+         data-outline-corner={box.id}>
+      <span className="canvas-view__tag canvas-view__tag--name"
+            title={label?.full}
+            data-test-id="inspector-name-tip">
+        <span>{label?.name}</span>
+        {label?.version && <span>{` · ${label.version}`}</span>}
+      </span>
       {accessory}
       {onSettings ? (
         <button type="button"
@@ -115,88 +89,44 @@ function OutlineCornerChip({ box, label, nameInChip, chipNameRef, cornerRef, cor
   );
 }
 
-function computeOutlineCornerLayout(options: {
-  readonly box: INodeBox;
-  readonly label?: string;
-  readonly size?: boolean;
-  readonly within?: { readonly width: number };
-  readonly cornerWidth: number;
-  readonly nameWidth: number;
-}): { pastLeft: number; nameInChip: boolean; cornerStyle: CSSProperties | undefined } {
-  const { box, label, size, within, cornerWidth, nameWidth } = options;
-  const pastRight = within ? Math.max(0, box.x + box.width - within.width) : 0;
-  const pastLeft = Math.max(0, -box.x);
-  const nameInChip = Boolean(label && size) && nameWidth > 0 && cornerWidth + nameWidth + NAME_TAG_GAP > box.width - pastLeft - pastRight;
-  const chipWidth = cornerWidth + (nameInChip ? nameWidth : 0);
-  const cornerFromLeft = chipWidth > box.width && box.x + box.width - pastRight - chipWidth < 0;
-  const cornerStyle: CSSProperties | undefined = cornerFromLeft
-    ? { left: `${pastLeft}px`, right: 'auto' }
-    : pastRight ? { right: `${pastRight}px` } : undefined;
-  return { pastLeft, nameInChip, cornerStyle };
-}
-
-function OutlineEdgeGhost({ ghost, cornerStyle }: {
-  readonly ghost: IOutlineProps['ghost'];
-  readonly cornerStyle: CSSProperties | undefined;
-}): ReactElement | null {
-  if (!ghost || ghost.place === 'top') return null;
-  if (ghost.place === 'bottom') {
-    return (
-      <div className="canvas-view__corner canvas-view__corner--bottom"
-           style={cornerStyle}>{ghost.node}</div>
-    );
-  }
-  return <div className={`canvas-view__edge canvas-view__edge--${ghost.place}`}>{ghost.node}</div>;
+/** The layer slides between measurements. Follow it without re-rendering the tree on each scroll. */
+function positionSelection(node: HTMLElement, box: INodeBox, within: IPreviewViewport): void {
+  const layer = node.parentElement?.style;
+  const dx = Number.parseFloat(layer?.getPropertyValue('--canvas-scroll-dx') ?? '') || 0;
+  const dy = Number.parseFloat(layer?.getPropertyValue('--canvas-scroll-dy') ?? '') || 0;
+  const layout = CanvasOverlayModel.selectionLayout({ ...box, x: box.x + dx, y: box.y + dy }, within);
+  node.hidden = !layout;
+  if (!layout) return;
+  const { x, y, width, height, inside, ...offsets } = layout;
+  node.dataset.inside = String(inside);
+  node.style.transform = `translate(${x - dx}px, ${y - dy}px)`;
+  node.style.width = `${width}px`;
+  node.style.height = `${height}px`;
+  for (const [key, value] of Object.entries(offsets)) node.style.setProperty(`--canvas-${key}`, `${value}px`);
+  node.style.setProperty('--canvas-right-space', `${within.width - x}px`);
 }
 
 export function Outline(props: IOutlineProps): ReactElement {
-  const { box, kind, label, size, onSettings, settingsOpen, settingsLoading, onRemove, within, ghost, accessory } = props;
-  const cornerRef = useRef<HTMLDivElement>(null);
-  const nameRef = useRef<HTMLSpanElement>(null);
-  const chipNameRef = useRef<HTMLSpanElement>(null);
-  const [cornerWidth, setCornerWidth] = useState(0);
-  const [nameWidth, setNameWidth] = useState(0);
-
+  const { box, kind, within, ghosts } = props;
+  const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const chipName = chipNameRef.current?.getBoundingClientRect().width ?? 0;
-    const width = (cornerRef.current?.getBoundingClientRect().width ?? 0) - chipName;
-    const name = chipName || (nameRef.current?.getBoundingClientRect().width ?? 0);
-    setCornerWidth((prev) => (Math.abs(prev - width) < 1 ? prev : width));
-    setNameWidth((prev) => (Math.abs(prev - name) < 1 ? prev : name));
-  });
-
-  const { pastLeft, nameInChip, cornerStyle } = computeOutlineCornerLayout({
-    box, label, size, within, cornerWidth, nameWidth,
-  });
-
+    const node = ref.current;
+    if (!node?.parentElement || !within) return;
+    const sync = (): void => positionSelection(node, box, within);
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(node.parentElement, { attributeFilter: ['style'] });
+    return () => observer.disconnect();
+  }, [box, within]);
   return (
-    <div className={`canvas-view__outline canvas-view__outline--${kind}`}
+    <div ref={ref}
+         className={`canvas-view__outline canvas-view__outline--${kind}`}
          data-test-id={`inspector-${kind === 'pick-covered' ? 'pick' : kind}-box`}
          data-outline={kind}
          data-outline-node={box.id}
-         style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: `${box.width}px`, height: `${box.height}px` }}>
-      {label && !nameInChip ? (
-        <span ref={nameRef}
-              className="canvas-view__tag"
-              data-test-id="inspector-name-tip"
-              style={pastLeft ? { left: `${pastLeft - 2}px` } : undefined}>{label}</span>
-      ) : null}
-      {size ? (
-        <OutlineCornerChip box={box}
-                           label={label}
-                           nameInChip={nameInChip}
-                           chipNameRef={chipNameRef}
-                           cornerRef={cornerRef}
-                           cornerStyle={cornerStyle}
-                           ghostTop={ghost?.place === 'top' ? ghost.node : null}
-                           accessory={accessory}
-                           onSettings={onSettings}
-                           settingsOpen={settingsOpen}
-                           settingsLoading={settingsLoading}
-                           onRemove={onRemove} />
-      ) : null}
-      <OutlineEdgeGhost ghost={ghost}
-                        cornerStyle={cornerStyle} />
+         style={within ? undefined : { transform: `translate(${box.x}px, ${box.y}px)`, width: box.width, height: box.height }}>
+      {within && <OutlineCornerChip {...props} />}
+      {ghosts}
     </div>
   );
 }
@@ -232,17 +162,15 @@ export function TargetFrame({ rect, label, area }: { readonly rect: IRect | null
   );
 }
 
-export function GhostTab({ ghost, height, onPick, onHover }: {
+export function GhostTab({ ghost, onPick, onHover }: {
   readonly ghost: IGhost;
-  readonly height?: number;
   readonly onPick: (at: IInsertionPoint) => void;
   readonly onHover: (point: IAddPoint | null) => void;
 }): ReactElement {
   const { point, place, at, words } = ghost;
-  const narrow = place === 'left' || place === 'right';
   const style = place === 'free' && at
     ? { transform: `translate(${at.x}px, ${at.y}px)` }
-    : narrow && height !== undefined ? { height: `${height}px` } : undefined;
+    : undefined;
   return (
     <button type="button"
             className={`canvas-view__ghost canvas-view__ghost--${place}`}
@@ -250,15 +178,14 @@ export function GhostTab({ ghost, height, onPick, onHover }: {
             data-add-point={point.key}
             data-add-side={ghost.side}
             data-add-place={place}
-            data-tooltip={narrow ? words : undefined}
-            aria-label={point.title}
+            aria-label={place === 'free' ? point.title : words}
             style={style}
             onPointerEnter={() => onHover(point)}
             onPointerLeave={() => onHover(null)}
             onClick={() => onPick(point.at)}>
       <span className="canvas-view__ghost-plus"
             aria-hidden="true">+</span>
-      {narrow ? null : <span className="canvas-view__ghost-words">{words}</span>}
+      <span className="canvas-view__ghost-words">{words}</span>
     </button>
   );
 }

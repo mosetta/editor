@@ -2,11 +2,12 @@
 import type { ReactElement, RefObject } from 'react';
 import type { EditingSession, IBlueprintNodeDoc, IEditingState, IInsertionPoint, IPageDoc } from '@mosetta/content';
 import { isPartId } from '../content/prefabParts';
-import type { INodeBox, ISlotBox } from '../previewBridge/previewBridgeCommon';
+import type { INodeBox, IPreviewViewport, ISlotBox } from '../previewBridge/previewBridgeCommon';
 import type { IRect } from './popoverPlacement';
-import { CanvasOverlayModel, SIDE_TAB_MAX_HEIGHT } from './canvasOverlayModel';
+import { CanvasOverlayModel } from './canvasOverlayModel';
 import type { IAddPoint, IGhost } from './canvasOverlayModel';
 import { GhostTab, LandingFrame, Outline, SlotArea, TargetFrame } from './canvasInspectorBox';
+import { RevealPing } from './revealPing';
 import { EntityBadge } from '../workbench/entityBadge';
 
 export interface ICanvasInspectorOverlayProps {
@@ -21,7 +22,7 @@ export interface ICanvasInspectorOverlayProps {
   readonly slots: readonly ISlotBox[];
   readonly byId: ReadonlyMap<string, INodeBox>;
   readonly overlayRef: RefObject<HTMLDivElement | null>;
-  readonly stageSize: { readonly width: number; readonly height: number };
+  readonly stageSize: IPreviewViewport;
   readonly marked: IAddPoint | null;
   readonly markedRect: IRect | null;
   readonly landingBox: INodeBox | undefined;
@@ -34,7 +35,7 @@ export interface ICanvasInspectorOverlayProps {
   readonly settingsShown: boolean;
   readonly showSettings: boolean;
   readonly settingsLoading: boolean;
-  readonly gluedGhost: IGhost | undefined;
+  readonly gluedGhosts: readonly IGhost[];
   readonly ghostOnSeam: IGhost | undefined;
   readonly freeGhosts: readonly IGhost[];
   readonly onToggleSettings: () => void;
@@ -58,17 +59,15 @@ function SelectedSlotFrame({ state, slots, byId }: {
 }
 
 function SelectedBoxOutline({ props }: { readonly props: ICanvasInspectorOverlayProps }): ReactElement | null {
-  const { doc, state, session, stageSize, pickedBoxes, selectedBox, selectedNode, settingsShown, showSettings, settingsLoading, gluedGhost, ghostOnSeam, onToggleSettings, onPickPlace, onHoverAdd } = props;
+  const { doc, state, session, stageSize, pickedBoxes, selectedBox, selectedNode, settingsShown, showSettings, settingsLoading, gluedGhosts, ghostOnSeam, onToggleSettings, onPickPlace, onHoverAdd } = props;
   if (!selectedBox) return null;
-  const showGluedGhost = gluedGhost && gluedGhost.place !== 'free' && !ghostOnSeam && pickedBoxes.length === 0;
   const canOpenSettings = selectedBox.id !== doc.id && selectedNode !== null;
   const canRemove = selectedBox.id !== doc.id && state.revision == null && !isPartId(selectedBox.id);
   return (
     <Outline box={selectedBox}
              kind="select"
-             size
              within={stageSize}
-             label={CanvasOverlayModel.shortName(selectedBox.reference)}
+             label={CanvasOverlayModel.tileLabel(selectedNode?.reference ?? selectedBox.reference)}
              accessory={state.kind === 'pages' ? (
                <EntityBadge target={{ kind: 'block', id: selectedBox.id, page: state.pageName, pattern: doc.pattern }}
                             testId="inspector-entity-badge" />
@@ -76,15 +75,12 @@ function SelectedBoxOutline({ props }: { readonly props: ICanvasInspectorOverlay
              onSettings={canOpenSettings ? onToggleSettings : undefined}
              settingsOpen={settingsShown}
              settingsLoading={showSettings && settingsLoading}
-             ghost={showGluedGhost ? {
-               place: gluedGhost.place,
-               node: (
-                 <GhostTab ghost={gluedGhost}
-                           height={Math.min(selectedBox.height, SIDE_TAB_MAX_HEIGHT)}
-                           onPick={onPickPlace}
-                           onHover={onHoverAdd} />
-               ),
-             } : undefined}
+             ghosts={pickedBoxes.length === 0 && gluedGhosts.filter((ghost) => ghost !== ghostOnSeam).map((ghost) => (
+               <GhostTab key={ghost.place}
+                         ghost={ghost}
+                         onPick={onPickPlace}
+                         onHover={onHoverAdd} />
+             ))}
              onRemove={canRemove ? () => session.removeNode(selectedBox.id) : undefined} />
   );
 }
@@ -139,6 +135,7 @@ export function CanvasInspectorOverlay(props: ICanvasInspectorOverlayProps): Rea
          data-overlay-slots={slots.length}>
       <div className="canvas-view__layer"
            ref={overlayRef}>
+        {!inspecting && <RevealPing stamp={state.selectionStamp} box={props.selectedBox} />}
         {showContainerTarget ? (
           <TargetFrame rect={markedRect}
                        area={`${marked.at.parentId}:${marked.at.slot}`}

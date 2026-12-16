@@ -12,7 +12,7 @@ import type { TCopiedKind } from './blockPagePanels';
 import { frameOf, latestIn, PlaygroundDraft, specimensOf, variantSource } from './blockVariants';
 import type { ISpecimen } from './blockVariants';
 import { editorReferenceOf, previewMountFor, previewRootOf } from './componentPreview';
-import { serializeBlocks } from './editingClipboard';
+import { EDITING_CLIPBOARD_TOKEN, serializeBlocks } from './editingClipboard';
 import { noticesOf } from './editingNotices';
 import { formRootOf } from './formRoot';
 import { hostedPage, hostFallbackOf } from './mountedTree';
@@ -170,7 +170,9 @@ export function BlockPage({ component, distribution, components, libraryRoot, on
   const copyBlock = (): void => {
     if (!pg.current) return;
     const block = { id: 'copied-block', reference: component.id, settings: pg.settings, children: [...pg.current.children] };
+    const record = di.tryGetByToken(EDITING_CLIPBOARD_TOKEN)?.pendingWrite();
     void navigator.clipboard?.writeText(serializeBlocks([block])).then(() => {
+      record?.('Copied', [block]);
       setCopied('block');
       notices?.show('copy', 'Copied the block — paste it on a page');
     }, refused);
@@ -178,7 +180,10 @@ export function BlockPage({ component, distribution, components, libraryRoot, on
   const copyVariant = (): void => {
     if (!pg.defaults || !pg.current) return;
     const text = variantSource(changed || pg.picked === 0 ? 'New variant' : pg.current.name, pg.settings, pg.defaults);
-    void navigator.clipboard?.writeText(text).then(() => setCopied('variant'), refused);
+    void navigator.clipboard?.writeText(text).then(() => {
+      di.tryGetByToken(EDITING_CLIPBOARD_TOKEN)?.reset();
+      setCopied('variant');
+    }, refused);
   };
 
   return (

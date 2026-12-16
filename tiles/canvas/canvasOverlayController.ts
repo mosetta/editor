@@ -1,6 +1,5 @@
 // Controller hooks computing Canvas overlay boxes, ghosts, settings placement, and tool selection.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { RefObject } from 'react';
 import { useDi, useDiOptional } from '@mosetta/react';
 import { DI_CONTAINER_TOKEN } from '@mosetta/di';
 import { PageTreeOps } from '@mosetta/content';
@@ -10,18 +9,16 @@ import { ensureSettingsPanels } from '../content/nodeSettings';
 import { isPartId, prefabPartOf } from '../content/prefabParts';
 import { WORKSPACE_TOKEN } from '../workbench/workspace';
 import { LANDING_NODE_ID } from '../previewBridge/previewBridgeCommon';
-import type { INodeBox, ISlotBox } from '../previewBridge/previewBridgeCommon';
+import type { INodeBox, IPreviewViewport, ISlotBox } from '../previewBridge/previewBridgeCommon';
 import { EDITOR_TOOLS_TOKEN } from './canvasTools';
 import type { IToolNode } from './canvasTools';
 import type { IPopoverContent } from './settingsPopover';
 import { PopoverPlacer } from './popoverPlacement';
 import type { IPopoverPlacement, IRect, ISeam } from './popoverPlacement';
 import { ScrollWatch } from './scrollWatch';
-import { TAG_HEIGHT } from './ghosts';
-import type { TAxis } from './ghosts';
 import { PopoverSizeStore } from './popoverSize';
 import type { IPopoverSize } from './popoverSize';
-import { CanvasOverlayModel } from './canvasOverlayModel';
+import { CanvasOverlayModel, CONTROL_HEIGHT } from './canvasOverlayModel';
 import type { IAddPoint, IGhost } from './canvasOverlayModel';
 import type { IPreviewLink } from './canvasPreviewLink';
 
@@ -118,12 +115,12 @@ export interface ICanvasOverlayState {
   readonly selectedNode: IBlueprintNodeDoc | null;
   readonly isRootSelected: boolean;
   readonly showSettings: boolean;
-  readonly stageSize: { width: number; height: number };
+  readonly stageSize: IPreviewViewport;
   readonly settingsPlacement: IPopoverPlacement;
   readonly settingsSeam: ISeam | null;
   readonly settingsAway: boolean;
   readonly landingBox: INodeBox | undefined;
-  readonly gluedGhost: IGhost | undefined;
+  readonly gluedGhosts: readonly IGhost[];
   readonly ghostOnSeam: IGhost | undefined;
   readonly freeGhosts: readonly IGhost[];
   readonly marked: IAddPoint | null;
@@ -149,7 +146,7 @@ function resolveSelectedNode(
 function computeSettingsPlacement(options: {
   readonly link: IPreviewLink;
   readonly selectedBox: INodeBox | undefined;
-  readonly stageSize: { width: number; height: number };
+  readonly stageSize: IPreviewViewport;
   readonly pop: ICanvasSettingsPopoverControls;
 }): IPopoverPlacement {
   const { link, selectedBox, stageSize, pop } = options;
@@ -158,7 +155,7 @@ function computeSettingsPlacement(options: {
     ? Math.max(pop.popoverSize.width, CanvasOverlayModel.wideFieldWidth(link.sheetRef.current, stageSize.width))
     : pop.popoverSize.width;
   return PopoverPlacer.place(selectedBox ?? null, stageSize, {
-    top: 8, width, contentHeight: pop.popoverContent.height, gap: -2, gapAbove: TAG_HEIGHT,
+    top: 8, width, contentHeight: pop.popoverContent.height, gap: -2, gapAbove: CONTROL_HEIGHT,
   });
 }
 
@@ -170,7 +167,7 @@ function isSettingsEligible(options: {
   readonly selectedNode: IBlueprintNodeDoc | null;
 }): boolean {
   const { state, preview, inspecting, panelCount, selectedNode } = options;
-  return !preview && panelCount === 0 && selectedNode !== null && inspecting
+  return !preview && selectedNode !== null && (selectedNode.id === state.doc?.id || (inspecting && panelCount === 0))
     && !state.insertionPoint && state.multiSelectedIds.length === 0 && !state.movingNodeId;
 }
 
@@ -193,8 +190,8 @@ function resolveSettingsLayout(options: {
   const settingsPlacement = computeSettingsPlacement({ link, selectedBox, stageSize, pop });
   const settingsSeam = !pop.pageSettingsOpen && selectedBox ? PopoverPlacer.seamOf(settingsPlacement, selectedBox) : null;
   // hidden too while the boxes describe another viewport preset: the place they name is not there
-  const settingsAway = link.stale || link.scrolling
-    || (!pop.pageSettingsOpen && selectedBox !== undefined && ScrollWatch.outOfSight(selectedBox, stageSize));
+  const settingsAway = !pop.pageSettingsOpen && (link.stale || link.scrolling
+    || (selectedBox !== undefined && ScrollWatch.outOfSight(selectedBox, stageSize)));
   return { isRootSelected, showSettings, stageSize, settingsPlacement, settingsSeam, settingsAway };
 }
 
@@ -202,7 +199,6 @@ function resolveGhostPresentation(options: {
   readonly ghosts: readonly IGhost[];
   readonly point: IInsertionPoint | null;
   readonly hoveredAdd: IAddPoint | null;
-  readonly pointerAtEnd: boolean;
   readonly showSettings: boolean;
   readonly settingsLoading: boolean;
   readonly settingsSeam: ISeam | null;
@@ -211,18 +207,17 @@ function resolveGhostPresentation(options: {
   readonly selectedId: string | null;
   readonly landingBox: INodeBox | undefined;
   readonly selectedBox: INodeBox | undefined;
-  readonly stageSize: { width: number; height: number };
+  readonly stageSize: IPreviewViewport;
 }) {
-  const { ghosts, point, hoveredAdd, pointerAtEnd, showSettings, settingsLoading, settingsSeam, pickedCount, liveSlots, selectedId, landingBox, selectedBox, stageSize } = options;
-  const shownGhosts = ghosts.filter((ghost) => ghost.side === 'inside' || (ghost.side === 'end') === pointerAtEnd);
-  const gluedGhost = shownGhosts.find((ghost) => ghost.place !== 'free');
+  const { ghosts, point, hoveredAdd, showSettings, settingsLoading, settingsSeam, pickedCount, liveSlots, selectedId, landingBox, selectedBox, stageSize } = options;
+  const gluedGhosts = ghosts.filter((ghost) => ghost.place !== 'free');
   const seamReady = showSettings && !settingsLoading && settingsSeam?.edge === 'top' && pickedCount === 0;
-  const ghostOnSeam = seamReady && gluedGhost?.place === 'bottom' ? gluedGhost : undefined;
-  const freeGhosts = shownGhosts.filter((ghost) => ghost.place === 'free');
+  const ghostOnSeam = seamReady ? gluedGhosts.find((ghost) => ghost.place === 'bottom') : undefined;
+  const freeGhosts = ghosts.filter((ghost) => ghost.place === 'free');
   const pickedGhost = point
     ? ghosts.find((g) => g.point.at.parentId === point.parentId && g.point.at.slot === point.slot && g.point.at.index === point.index)
     : undefined;
-  const hovered = hoveredAdd && shownGhosts.some((g) => g.point.key === hoveredAdd.key) ? hoveredAdd : null;
+  const hovered = hoveredAdd && ghosts.some((g) => g.point.key === hoveredAdd.key) ? hoveredAdd : null;
   const marked = pickedGhost?.point ?? (point ? null : hovered);
   const markedRect = CanvasOverlayModel.markedAreaOf(marked, liveSlots);
   const insertPlacement = CanvasOverlayModel.computeInsertPlacement({ point, landingBox, pickedGhost, selectedBox, stageSize });
@@ -230,7 +225,7 @@ function resolveGhostPresentation(options: {
     .filter((slot) => slot.ownerId === selectedId)
     .map((slot) => ({ slot, area: CanvasOverlayModel.drawableArea(slot) }))
     .filter((entry): entry is { slot: ISlotBox; area: NonNullable<ISlotBox['area']> } => entry.area !== null);
-  return { gluedGhost, ghostOnSeam, freeGhosts, marked, markedRect, insertPlacement, restingSlots };
+  return { gluedGhosts, ghostOnSeam, freeGhosts, marked, markedRect, insertPlacement, restingSlots };
 }
 
 export function useCanvasOverlayState(options: {
@@ -240,12 +235,10 @@ export function useCanvasOverlayState(options: {
   readonly preview: boolean;
   readonly inspecting: boolean;
   readonly ctrlHeld: boolean;
-  readonly pointerAtEnd: boolean;
-  readonly sideRef: RefObject<{ rect: IRect | null; axis: TAxis }>;
   readonly pop: ICanvasSettingsPopoverControls;
   readonly prefabTreeOf: (reference: string) => IPrefabTree | null;
 }): ICanvasOverlayState {
-  const { session, state, link, preview, inspecting, ctrlHeld, pointerAtEnd, sideRef, pop, prefabTreeOf } = options;
+  const { session, state, link, preview, inspecting, ctrlHeld, pop, prefabTreeOf } = options;
   const workbenchDi = useDi(DI_CONTAINER_TOKEN);
   const settingsPanels = ensureSettingsPanels(workbenchDi);
   const panelCount = useSyncExternalStore(settingsPanels.subscribe, settingsPanels.snapshot, settingsPanels.snapshot);
@@ -276,11 +269,10 @@ export function useCanvasOverlayState(options: {
     () => CanvasOverlayModel.computeGhosts({ doc: state.doc, revision: state.revision, selectedId, liveSlots, byId }),
     [state.doc, state.revision, selectedId, liveSlots, byId],
   );
-  sideRef.current = CanvasOverlayModel.computeSideTarget({ doc: state.doc, selectedId, selectedBox, byId, viewport: link.viewport, ghosts });
 
   // while the boxes describe another viewport preset no place is offered: the insert popover waits
   const presentation = resolveGhostPresentation({
-    ghosts, point: link.stale ? null : point, hoveredAdd, pointerAtEnd, showSettings: layout.showSettings,
+    ghosts, point: link.stale ? null : point, hoveredAdd, showSettings: layout.showSettings,
     settingsLoading: pop.settingsLoading, settingsSeam: layout.settingsSeam,
     pickedCount: pickedBoxes.length, liveSlots, selectedId, landingBox, selectedBox, stageSize: layout.stageSize,
   });

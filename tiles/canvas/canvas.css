@@ -25,10 +25,7 @@
   --canvas-device-min-height: 320px;
 }
 
-/* Actions above the frame — and the room the topmost label needs: an outline's tag hangs above
-   what it names, so for a block at the very top of the page it used to be cut off by the panel's
-   edge. Overflow on the sides is accepted: pushing a label back inside would take more machinery
-   than it is worth. */
+/* The toolbar may wrap on narrow canvases. */
 .canvas-view__toolbar {
   display: flex;
   box-sizing: border-box;
@@ -86,7 +83,8 @@ a.canvas-view__action {
   color: var(--nc-success);
 }
 
-.canvas-view__action--picker {
+.canvas-view__action--picker[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--nc-info) 18%, transparent);
   color: var(--nc-info);
 }
 
@@ -96,9 +94,23 @@ a.canvas-view__action {
   color: var(--nc-ink);
 }
 
-/* the inspector is off — the one state of this bar worth shouting about */
-.canvas-view__action--off {
-  color: var(--nc-danger);
+@keyframes canvas-reveal {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.canvas-view__reveal-ping {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+  border: 2px dashed var(--nc-inspector-select);
+  animation: canvas-reveal 900ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-view__reveal-ping {
+    animation: canvas-reveal 160ms step-end forwards;
+  }
 }
 
 /* THE VIEWPORT SWITCH (canvasViewportSwitch.tsx): three widths for the page in the frame, as one
@@ -471,7 +483,7 @@ a.canvas-view__action {
 }
 
 .canvas-view__outline--select {
-  border: 2px solid var(--nc-inspector-select);
+  box-shadow: inset 0 0 0 2px var(--nc-inspector-select);
 }
 
 /* The PICK (Ctrl) mode wears YELLOW — the semantic colour of picking parts of the tree for
@@ -491,11 +503,7 @@ a.canvas-view__action {
   border: 1px solid var(--nc-inspector-pick);
 }
 
-/* GHOSTS — the places a block may go, as green tabs cut from the same sheet as the selection's
-   frame and tags: on top a segment of the corner strip (the strip's own rounding applies), below a
-   tab hanging from the bottom edge, left and right tabs on those edges; a free tag of its own inside
-   an empty slot or at the page's ends. Green, not the blue of the selection: those point at a block
-   that is there, this one adds one. */
+/* Free tabs label empty slots. Sibling tabs stay on the selected block's two insertion edges. */
 .canvas-view__ghost {
   display: flex;
   flex: none;
@@ -530,40 +538,73 @@ a.canvas-view__action {
   border-radius: 3px;
 }
 
-/* the side tabs: as tall as the block, up to a few lines, a "+" on the edge */
-.canvas-view__ghost--left,
-.canvas-view__ghost--right {
-  width: 18px;
-  padding: 0;
+/* The plus keeps its hit area as the words unfold. Expand leftward at the right edge. */
+.canvas-view__outline .canvas-view__ghost {
+  position: absolute;
+  top: var(--canvas-middle);
+  left: var(--tab-x);
+  transform: translateX(min(0px, calc(var(--canvas-right-space) - var(--tab-x) - 100%)));
+  border-radius: 4px;
+}
+
+.canvas-view__outline .canvas-view__ghost--top {
+  --tab-x: var(--canvas-center);
+  top: var(--canvas-above);
+}
+
+.canvas-view__outline .canvas-view__ghost--bottom {
+  --tab-x: var(--canvas-center);
+  top: var(--canvas-below);
 }
 
 .canvas-view__ghost--left {
-  border-radius: 3px 0 0 3px;
+  --tab-x: var(--canvas-left);
 }
 
 .canvas-view__ghost--right {
-  border-radius: 0 3px 3px 0;
+  --tab-x: var(--canvas-right);
 }
 
-/* where the side tabs hang: off the block's left or right edge, halfway down */
-.canvas-view__edge {
-  position: absolute;
-  top: 50%;
-  display: flex;
-  transform: translateY(-50%);
+.canvas-view__ghost:not(.canvas-view__ghost--free) {
+  padding: 0;
+  gap: 0;
+  height: 26px;
 }
 
-.canvas-view__edge--left {
-  right: 100%;
+.canvas-view__ghost:not(.canvas-view__ghost--free) .canvas-view__ghost-plus {
+  width: 26px;
+  font-size: var(--mosetta-wb-font-lg, 16px);
 }
 
-.canvas-view__edge--right {
-  left: 100%;
+.canvas-view__ghost:not(.canvas-view__ghost--free) .canvas-view__ghost-words {
+  overflow: hidden;
+  max-width: 0;
+  opacity: 0;
+  transition: max-width 160ms ease, opacity 120ms ease, padding 160ms ease;
 }
 
-/* the outline steps forward while its ghost is pointed at — the tooltip of a side tab must read */
-.canvas-view__outline:has(.canvas-view__ghost:hover) {
+.canvas-view__ghost:not(.canvas-view__ghost--free):is(:hover, :focus) .canvas-view__ghost-words {
+  max-width: 12em;
+  opacity: 1;
+  padding-right: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-view__ghost:not(.canvas-view__ghost--free) .canvas-view__ghost-words {
+    transition: none;
+  }
+}
+
+.canvas-view__outline:has(.canvas-view__ghost:is(:hover, :focus)),
+.canvas-view__ghost:is(:hover, :focus) {
   z-index: 4;
+}
+
+.canvas-view__tag-action:focus-visible,
+.canvas-view__ghost:focus-visible {
+  outline: none;
+  box-shadow: var(--nc-focus-shadow);
+  z-index: 5;
 }
 
 /* THE LANDING SPACE: the very spot a picked block goes — room the preview made for it, framed in
@@ -640,58 +681,84 @@ a.canvas-view__action {
   white-space: nowrap;
 }
 
-/* the name inside the chip (no room for it on its own over the frame): a shade apart from the
-   size and the buttons it leads */
-.canvas-view__corner .canvas-view__tag--name {
-  background: color-mix(in srgb, var(--nc-inspector-select) 82%, var(--nc-ink));
-}
-
-/* the size of the selected block, in the corner opposite its name */
+/* Size labels on the slot frames stay at the far corner. */
 .canvas-view__tag--size {
   right: -2px;
   left: auto;
 }
 
-/* The right corner of a SELECTION is a strip rather than a single tag: what the block measures, and
-   the one action that takes the whole block away. They share one rounded rectangle with nothing
-   between them — a red button standing alone over the page would read as page content, and the
-   overlay's whole point is that nothing on it belongs to the application. So the tags inside go
-   square and only the ENDS of the strip are rounded — by position, not by clipping: the button's
-   tooltip hangs below it, and an overflow:hidden here would cut it off.
-   Order matters (see the tag above): the square reset must come BEFORE the two ends, or it takes
-   their rounding back off.
-   Flush with the block's edge, NOT 2px past it like the name tag opposite: a block that reaches
-   the right side of the page puts that overhang outside the frame, where the surface clips it —
-   and a clipped square reads as a button whose icon sits off-centre. */
+/* A single strip. Only corners facing away from the contact edge can be rounded. */
 .canvas-view__corner {
   position: absolute;
-  top: -18px;
-  right: 0;
+  bottom: calc(100% + var(--canvas-stripLift));
+  left: var(--canvas-stripX);
+  max-width: var(--canvas-stripWidth);
+  width: max-content;
+  height: 36px;
   display: flex;
-  align-items: stretch;
+  border-radius: 5px 5px 0 0;
+}
+
+.canvas-view__outline[data-inside="true"] .canvas-view__corner {
+  top: 0;
+  bottom: auto;
+  border-radius: 0 0 5px 0;
+}
+
+.canvas-view__corner > * {
+  border-radius: 0;
 }
 
 .canvas-view__corner .canvas-view__tag {
   position: static;
-  border-radius: 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 8px;
+  font-size: var(--mosetta-wb-font-sm);
+  line-height: 36px;
+  text-overflow: ellipsis;
+}
+
+.canvas-view__corner .workbench__entity-badge {
+  flex-shrink: 1;
+  line-height: 32px;
 }
 
 .canvas-view__corner > :first-child {
-  border-top-left-radius: 3px;
+  border-top-left-radius: inherit;
+  border-bottom-left-radius: inherit;
 }
 
 .canvas-view__corner > :last-child {
-  border-top-right-radius: 3px;
+  border-top-right-radius: inherit;
+  border-bottom-right-radius: inherit;
 }
 
-/* The destructive one — the only red on the overlay, and the only thing on it that is pressed.
-   A square: `flex: none` so it keeps its width whatever the strip is asked to fit into, and the
-   glyph centred by margins rather than by the box, which stays right even if the box is not. */
+/* The version wraps out of view as a unit before the name starts to truncate. */
+.canvas-view__corner .canvas-view__tag--name {
+  display: flex;
+  flex-wrap: wrap;
+  background: color-mix(in srgb, var(--nc-inspector-select) 88%, var(--nc-ink));
+}
+
+.canvas-view__tag--name > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.canvas-view__tag--name > :last-child {
+  white-space: pre;
+}
+
+.canvas-view__corner .canvas-view__tag--size {
+  flex-shrink: 0;
+}
+
 .canvas-view__tag-action {
   position: relative;
   display: flex;
   flex: none;
-  width: 18px;
+  width: 36px;
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -704,18 +771,8 @@ a.canvas-view__action {
 
 .canvas-view__tag-action svg {
   display: block;
-  width: 11px;
-  height: 11px;
-  margin: auto;
-}
-
-/* the bottom strip: the top one's twin, hanging from the bottom edge under the same corner */
-.canvas-view__corner.canvas-view__corner--bottom {
-  top: 100%;
-}
-
-.canvas-view__corner.canvas-view__corner--bottom > * {
-  border-radius: 0 0 3px 3px;
+  width: 22px;
+  height: 22px;
 }
 
 /* A tooltip has to be readable, and this one hangs over the block, where the insertion control
@@ -954,7 +1011,21 @@ a.canvas-view__action {
   font: var(--mosetta-wb-font-sm)/1.4 ui-sans-serif, system-ui, sans-serif;
 }
 
+.canvas-view__settings-title {
+  min-width: 0;
+  flex: 1;
+}
+
+.canvas-view__settings-detail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .canvas-view__settings-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-weight: 600;
   color: var(--nc-ink);
 }

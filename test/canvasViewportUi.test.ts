@@ -192,7 +192,7 @@ describe('the preview link across a switch of the viewport preset', () => {
   const doc = { id: 'page', reference: 'x/component', children: [] } as unknown as IPageDoc;
 
   function LinkProbe({ preset }: { readonly preset: TViewportPreset }): ReactElement {
-    link = usePreviewLink({ frameKey: 'frame', preset, onPick: () => undefined, onHover: () => undefined, onPointer: () => undefined, previewHost: host, initialDocRef: { current: doc } });
+    link = usePreviewLink({ frameKey: 'frame', preset, onPick: () => undefined, onHover: () => undefined, previewHost: host, initialDocRef: { current: doc } });
     const box = link.boxes[0];
     return createElement('div', { className: 'canvas-view__scroll' },
       createElement('div', { ref: link.sheetRef, className: 'canvas-view__sheet' },
@@ -206,7 +206,7 @@ describe('the preview link across a switch of the viewport preset', () => {
   const laidOutAs = (dom: HTMLElement, width: number, height: number): void => {
     act(() => {
       Object.defineProperties(frame(dom), { clientWidth: { value: width, configurable: true }, clientHeight: { value: height, configurable: true } });
-      for (const turn of [...resizeTurns]) turn();
+      resizeTurns.forEach((turn) => turn());
     });
   };
   const measure = (viewport: { width: number; height: number }, box: { x: number; y: number; width: number; height: number }): Promise<void> => {

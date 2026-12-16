@@ -61,6 +61,7 @@ export class ClientPreviewFrameHost implements IPreviewFrameHost {
   constructor(
     private readonly tilesHolder: ITilesHolder,
     private readonly landingAgentRef: string,
+    readonly publishTooltip?: string,
   ) {}
 
   mount(
