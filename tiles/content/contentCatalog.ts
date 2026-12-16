@@ -162,7 +162,12 @@ export class CatalogService {
   /** palette entries: requested types (default: components), each paired with its editor facet */
   async entries(types?: string[], refs?: readonly string[]): Promise<ICatalogEntry[]> {
     const all = await this.descriptors(refs);
-    const editors = new Set(all.filter((d) => d.reference.type === 'editor').map(facetKey));
+    const editors = new Map<string, IModuleDescriptor & { readonly integrity?: string }>();
+    for (const descriptor of all) {
+      if (descriptor.reference.type === 'editor') {
+        editors.set(facetKey(descriptor), descriptor as IModuleDescriptor & { readonly integrity?: string });
+      }
+    }
     const wanted = new Set(types && types.length ? types : ['component']);
     return all
       .filter((d) => wanted.has(d.reference.type))
@@ -171,9 +176,17 @@ export class CatalogService {
         const docUrl = this.fileUrl(d, (d as { doc?: unknown }).doc);
         const settingsUrl = d.hasSettings ? this.settingsUrlOf(d) : undefined;
         const base = this.baseOf(d);
+        const editor = editors.get(facetKey(d));
+        const previewSize = d.previewSize ?? editor?.previewSize;
+        const editorCssAssets = editor?.assets?.filter((asset) => asset.endsWith('.css'));
+        const editorCssDeps = editor?.dependencies?.filter((dep) => dep.endsWith('.css'));
         return {
           ...d,
-          hasEditor: editors.has(facetKey(d)),
+          hasEditor: Boolean(editor),
+          ...(previewSize !== undefined ? { previewSize } : {}),
+          ...(editor?.integrity ? { editorIntegrity: editor.integrity } : {}),
+          ...(editorCssAssets?.length ? { editorAssets: editorCssAssets } : {}),
+          ...(editorCssDeps?.length ? { editorDependencies: editorCssDeps } : {}),
           ...(iconUrl ? { iconUrl } : {}),
           ...(docUrl ? { docUrl } : {}),
           ...(settingsUrl ? { settingsUrl } : {}),

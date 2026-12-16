@@ -1,5 +1,11 @@
 # @mosetta/editor
 
+## 0.0.141
+
+- Replace CSS multi-column layout in the tile palette preview wall with a fixed-height CSS Grid (0 layout shifts), soft bottom fade for tall blocks, manifest-driven `previewSize` stage widths, and a full-width zoom modal.
+- Add a bounded viewport-first mount queue (`PreviewMountQueue`) with fixed-height skeletons, smooth fade-in, and isolated per-card error recovery with retry.
+- Add a quiet idle background asset prefetcher (`WorkbenchAssetPrefetcher`) on the Workbench shell for connected palettes, respecting `saveData` and pausing during active navigation.
+
 ## 0.0.140
 
 - Install the Workbench home, list and editor as managed pages.

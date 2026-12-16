@@ -23,25 +23,37 @@ import type { IMountSpec } from './mountedTree';
 export function useMountedTree(spec: IMountSpec | null, parentDi?: DiContainer): {
   ref: React.MutableRefObject<HTMLDivElement | null>;
   failed: boolean;
+  ready: boolean;
 } {
   const di = useDi(DI_CONTAINER_TOKEN);
   const holder = useDi(TILES_HOLDER_TOKEN);
   const [mounted] = useState(() => (parentDi ? new MountedTree(holder, parentDi) : ensureTreeMounter(di).create()));
   const ref = useRef<HTMLDivElement | null>(null);
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!spec) return undefined;
+    if (!spec) {
+      setReady(false);
+      return undefined;
+    }
+    setReady(false);
     void mounted.show(spec, () => ref.current).then(
       (showing) => {
-        if (showing) setFailed(false);
+        if (showing) {
+          setFailed(false);
+          setReady(true);
+        }
       },
-      () => setFailed(true),
+      () => {
+        setFailed(true);
+        setReady(false);
+      },
     );
     return () => mounted.cancel();
   }, [mounted, spec]);
 
   useEffect(() => () => mounted.dispose(), [mounted]);
 
-  return { ref, failed };
+  return { ref, failed, ready };
 }

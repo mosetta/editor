@@ -20,6 +20,7 @@ import { BlockScope, DI_CONTAINER_TOKEN } from '@mosetta/di';
 import { Mosaic, PlatformTheme, usePlatformTheme } from '@mosetta/ui';
 import '@mosetta/ui/platform-theme.css';
 import { TooltipHost } from '../content/tooltips';
+import { useWorkbenchAssetPrefetch } from '../content/useWorkbenchAssetPrefetch';
 import '../content/workbenchScale.css';
 import './workbench.css';
 import './workbenchTheme.css';
@@ -166,6 +167,11 @@ function Shell(): ReactElement {
     router,
     prefetchReady: project.described && !palettesState.loading,
     isBusy,
+  });
+  useWorkbenchAssetPrefetch({
+    enabled: project.described && !palettesState.loading,
+    paused: nav.pending || isBusy(),
+    disabledDistributions: project.disabledDistributions,
   });
   const goTo = useCallback((target: TWorkbenchView): void => {
     void nav.navigate(WorkbenchAddress.pathOfView(base, target).pathname, target);

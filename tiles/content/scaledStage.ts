@@ -1,55 +1,97 @@
-// A LIVE SPECIMEN in a card (the Distributions wall, a block's variants): the block's application
-// mounted once the card comes into sight — a wall of applications all mounted at once would be paid
-// for blocks nobody scrolls to — laid out at a stage width and scaled to the card's.
+// A LIVE SPECIMEN in a card (the Distributions wall, a block's variants): observes viewport
+// intersection for bounded lazy mounting and scales the specimen stage to fit the card width
+// without ever mutating the card's reserved height (0 layout shifts / CLS).
 import { useEffect, useState } from 'react';
 import type { RefObject } from 'react';
 import type { DiContainer } from '@mosetta/di';
+import { CARD_STAGE_WIDTH, SPECIMEN_VIEWPORT_HEIGHT } from './previewSize';
 import { useMountedTree } from './useMountedTree';
 import type { IMountSpec } from './mountedTree';
 
-/** the width a specimen is laid out at — the card shows it scaled to its own width */
-export const STAGE_WIDTH = 520;
+/** Default stage width a specimen is laid out at when the tile declares no `previewSize`. */
+export const STAGE_WIDTH = CARD_STAGE_WIDTH;
 
-/** whether the element has come into sight (with a margin) — once seen, always seen */
-export function useSeen(element: RefObject<HTMLElement | null>): boolean {
-  const [seen, setSeen] = useState(false);
+export interface IViewportVisibility {
+  /** True once the card has entered the viewport (+240px prefetch margin); sticky once true. */
+  readonly seen: boolean;
+  /** True while the card currently intersects the visible viewport (used for queue priority). */
+  readonly visible: boolean;
+}
+
+/** Tracks both sticky near-viewport `seen` and live in-viewport `visible` state for a card. */
+export function useViewportVisibility(element: RefObject<HTMLElement | null>): IViewportVisibility {
+  const [state, setState] = useState<IViewportVisibility>({ seen: false, visible: false });
   useEffect(() => {
     const target = element.current;
-    if (!target || seen) return undefined;
+    if (!target) return undefined;
     const view = target.ownerDocument.defaultView;
     if (!view?.IntersectionObserver) {
-      setSeen(true);
+      setState({ seen: true, visible: true });
       return undefined;
     }
-    const watch = new view.IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) setSeen(true);
-    }, { rootMargin: '200px' });
-    watch.observe(target);
-    return () => watch.disconnect();
-  }, [element, seen]);
-  return seen;
+    const nearWatch = new view.IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setState((prev) => (prev.seen ? prev : { ...prev, seen: true }));
+      }
+    }, { rootMargin: '240px' });
+    const exactWatch = new view.IntersectionObserver((entries) => {
+      const intersecting = entries.some((entry) => entry.isIntersecting);
+      setState((prev) => (prev.visible === intersecting ? prev : { seen: prev.seen || intersecting, visible: intersecting }));
+    }, { rootMargin: '0px' });
+    nearWatch.observe(target);
+    exactWatch.observe(target);
+    return () => {
+      nearWatch.disconnect();
+      exactWatch.disconnect();
+    };
+  }, [element]);
+  return state;
+}
+
+/** Whether the element has come into sight (with a margin) — once seen, always seen. */
+export function useSeen(element: RefObject<HTMLElement | null>): boolean {
+  return useViewportVisibility(element).seen;
+}
+
+export interface IScaledStageOptions {
+  readonly stageWidth?: number;
+  readonly viewportHeight?: number;
+  readonly parentDi?: DiContainer;
 }
 
 /**
- * The specimen's application in the stage the returned ref points at, laid out at `STAGE_WIDTH` and
- * scaled to `card`'s width: the scale to apply, and the height the card should give it.
+ * Mounts the specimen inside the returned stage ref at `stageWidth`, scales it to fit `card`'s
+ * width, and detects whether the scaled content exceeds `viewportHeight` (for a soft bottom fade).
  */
-export function useScaledStage(card: RefObject<HTMLElement | null>, spec: IMountSpec | null, parentDi?: DiContainer): {
+export function useScaledStage(
+  card: RefObject<HTMLElement | null>,
+  spec: IMountSpec | null,
+  options: IScaledStageOptions | DiContainer = {},
+): {
   stage: React.MutableRefObject<HTMLDivElement | null>;
   failed: boolean;
+  ready: boolean;
   scale: number;
   height: number;
+  overflows: boolean;
 } {
-  const { ref: stage, failed } = useMountedTree(spec, parentDi);
+  const normalized: IScaledStageOptions = options && 'stageWidth' in options || 'viewportHeight' in options || 'parentDi' in options
+    ? options as IScaledStageOptions
+    : { parentDi: options as DiContainer | undefined };
+  const stageWidth = normalized.stageWidth ?? STAGE_WIDTH;
+  const viewportHeight = normalized.viewportHeight ?? SPECIMEN_VIEWPORT_HEIGHT;
+  const { ref: stage, failed, ready } = useMountedTree(spec, normalized.parentDi);
   const [scale, setScale] = useState(0.5);
   const [height, setHeight] = useState(0);
   const mounted = spec !== null;
+
   useEffect(() => {
     const frame = card.current;
     const element = stage.current;
     if (!frame || !element || typeof ResizeObserver === 'undefined') return undefined;
-    const measure = () => {
-      const next = Math.min(1, frame.clientWidth / STAGE_WIDTH);
+    const measure = (): void => {
+      if (frame.clientWidth <= 0) return;
+      const next = Math.min(1, frame.clientWidth / stageWidth);
       setScale(next);
       setHeight(element.scrollHeight * next);
     };
@@ -58,6 +100,14 @@ export function useScaledStage(card: RefObject<HTMLElement | null>, spec: IMount
     observer.observe(frame);
     measure();
     return () => observer.disconnect();
-  }, [card, stage, mounted]);
-  return { stage, failed, scale, height };
+  }, [card, stage, mounted, stageWidth]);
+
+  return {
+    stage,
+    failed,
+    ready,
+    scale,
+    height,
+    overflows: ready && height > viewportHeight + 4,
+  };
 }

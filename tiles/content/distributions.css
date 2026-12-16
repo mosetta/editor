@@ -1,6 +1,6 @@
-/* THE DISTRIBUTIONS (distributions.tsx): a grid of cards — cover, icon, title, what it brings —
-   and, one opened, a wall of its blocks' live previews, Pinterest-like (columns, each card as tall
-   as its block). */
+/* THE DISTRIBUTIONS (distributions.tsx): a grid of palette cards — cover, icon, title —
+   and, once opened, a stable CSS Grid wall of live block previews with fixed-height viewports
+   (0 layout shifts), soft bottom fade for tall blocks, and full-width zoom modal. */
 .distributions {
   /* the workbench's main area is a frame of the window's height: the view scrolls inside it */
   flex: 1 1 auto;
@@ -164,22 +164,24 @@
   gap: 14px;
 }
 
-/* the wall: columns, each card as tall as its block — the eye runs down a column of shapes */
+/* the wall: stable CSS Grid with fixed preview viewport height (0 CLS) */
 .distributions__wall {
-  column-width: 260px;
-  column-gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 16px;
+  align-items: start;
 }
 
 .distributions__specimen {
-  display: inline-block;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   width: 100%;
-  margin: 0 0 16px;
+  margin: 0;
   overflow: hidden;
   border: 1px solid var(--nc-border);
   border-radius: 12px;
   background: var(--nc-surface);
-  break-inside: avoid;
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -195,16 +197,54 @@
 .distributions__back:focus-visible,
 .distributions__specimen:focus-visible,
 .distributions__source:focus-visible,
-.distributions__look-button:focus-visible {
+.distributions__look-button:focus-visible,
+.distributions__specimen-zoom:focus-visible,
+.distributions__specimen-retry:focus-visible,
+.preview-zoom__width-btn:focus-visible,
+.preview-zoom__open-btn:focus-visible,
+.preview-zoom__close-btn:focus-visible {
   outline: none;
+  box-shadow: var(--nc-focus-shadow);
+}
+
+.distributions__specimen-zoom {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nc-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.distributions__specimen-zoom:hover {
+  border-color: var(--nc-border);
+  background: var(--nc-surface-hover);
+  color: var(--nc-ink);
 }
 
 .distributions__specimen-open {
-  margin-left: auto;
+  flex: none;
+  margin-left: 6px;
   color: var(--nc-subtle);
   font-size: var(--mosetta-wb-font-xs);
   opacity: 0;
   transition: opacity 0.15s ease;
+}
+
+.distributions__specimen-head > .distributions__specimen-open:first-of-type {
+  margin-left: auto;
+}
+
+.distributions__specimen-zoom + .distributions__specimen-open {
+  margin-left: 4px;
 }
 
 .distributions__specimen:hover .distributions__specimen-open,
@@ -216,7 +256,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--nc-border);
 }
 
@@ -228,27 +270,339 @@
 }
 
 .distributions__block-name {
+  min-width: 0;
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* the block itself: laid out at the stage's width, scaled to the card's */
+/* fixed-height specimen viewport: reserves exact height before JS loads so the grid never shifts */
 .distributions__specimen-view {
   position: relative;
+  height: 200px;
   overflow: hidden;
   padding: 0;
-  pointer-events: none;
+  background: var(--nc-surface);
 }
 
 .distributions__stage {
   padding: 16px;
   box-sizing: border-box;
+  pointer-events: none;
   transform-origin: 0 0;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.distributions__stage--ready {
+  opacity: 1;
+}
+
+.distributions__specimen-fade {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 52px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--nc-surface));
+}
+
+.distributions__skeleton {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.distributions__skeleton-bar,
+.distributions__skeleton-box {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--nc-surface-2) 25%, var(--nc-surface-hover) 50%, var(--nc-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: distributions-shimmer 1.4s ease-in-out infinite;
+}
+
+.distributions__skeleton-bar {
+  height: 12px;
+}
+
+.distributions__skeleton-bar--wide {
+  width: 68%;
+}
+
+.distributions__skeleton-bar--mid {
+  width: 44%;
+}
+
+.distributions__skeleton-box {
+  flex: 1 1 auto;
+  border-radius: 8px;
+}
+
+@keyframes distributions-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 .distributions__no-preview {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 18px 12px;
   color: var(--nc-subtle);
   font-size: var(--mosetta-wb-font-xs);
+  text-align: center;
+}
+
+.distributions__specimen-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  color: var(--nc-danger);
+  font-size: var(--mosetta-wb-font-xs);
+  text-align: center;
+  background: var(--nc-danger-soft);
+}
+
+.distributions__specimen-retry {
+  padding: 5px 12px;
+  border: 1px solid var(--nc-danger-border);
+  border-radius: 6px;
+  background: var(--nc-surface);
+  color: var(--nc-ink);
+  font: inherit;
+  font-size: var(--mosetta-wb-font-xs);
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.distributions__specimen-retry:hover {
+  background: var(--nc-surface-hover);
+}
+
+/* full-width zoom preview modal (previewZoomModal.tsx) */
+.preview-zoom__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+  background: var(--nc-backdrop);
+}
+
+.preview-zoom__dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(1140px, calc(100vw - 32px));
+  max-height: calc(100vh - 40px);
+  overflow: hidden;
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 14px;
+  background: var(--nc-surface);
+  color: var(--nc-ink);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: var(--mosetta-wb-font, 14px);
+  box-shadow: var(--nc-shadow-lg);
+}
+
+.preview-zoom__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--nc-border);
+  background: var(--nc-surface);
+}
+
+.preview-zoom__title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.preview-zoom__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--nc-ink);
+}
+
+.preview-zoom__badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--nc-surface-2);
+  color: var(--nc-muted);
+  font-size: var(--mosetta-wb-font-xs, 12px);
+  white-space: nowrap;
+}
+
+.preview-zoom__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.preview-zoom__widths {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--nc-border);
+  border-radius: 8px;
+  background: var(--nc-surface-2);
+}
+
+.preview-zoom__width-btn {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nc-muted);
+  font: inherit;
+  font-size: var(--mosetta-wb-font-xs, 12px);
+  font-weight: 520;
+  cursor: pointer;
+}
+
+.preview-zoom__width-btn:hover {
+  color: var(--nc-ink);
+}
+
+.preview-zoom__width-btn--active {
+  background: var(--nc-accent);
+  color: var(--nc-accent-ink);
+}
+
+.preview-zoom__width-btn--active:hover {
+  color: var(--nc-accent-ink);
+}
+
+.preview-zoom__open-btn {
+  padding: 5px 11px;
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 7px;
+  background: var(--nc-surface-2);
+  color: var(--nc-ink);
+  font: inherit;
+  font-size: var(--mosetta-wb-font-xs, 12px);
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.preview-zoom__open-btn:hover {
+  background: var(--nc-surface-hover);
+}
+
+.preview-zoom__close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--nc-border);
+  border-radius: 7px;
+  background: var(--nc-surface-2);
+  color: var(--nc-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.preview-zoom__close-btn:hover {
+  background: var(--nc-surface-hover);
+  color: var(--nc-ink);
+}
+
+.preview-zoom__body {
+  flex: 1 1 auto;
+  min-height: 240px;
+  overflow: auto;
+  padding: 20px 16px 28px;
+  background: var(--nc-bg);
+}
+
+.preview-zoom__frame {
+  margin: 0 auto;
+  border: 1px solid var(--nc-border);
+  border-radius: 10px;
+  background: var(--nc-surface);
+  overflow: hidden;
+}
+
+.preview-zoom__stage {
+  padding: 20px;
+  box-sizing: border-box;
+  transform-origin: 0 0;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.preview-zoom__stage--ready {
+  opacity: 1;
+}
+
+.preview-zoom__failed {
+  padding: 24px;
+  border: 1px solid var(--nc-danger-border);
+  border-radius: 10px;
+  background: var(--nc-danger-soft);
+  color: var(--nc-danger);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .distributions__stage,
+  .preview-zoom__stage,
+  .distributions__skeleton-bar,
+  .distributions__skeleton-box {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .distributions {
+    padding: 18px 16px 32px;
+  }
+
+  .distributions__header-main {
+    flex-wrap: wrap;
+  }
+
+  .preview-zoom__overlay {
+    padding: 10px;
+  }
+
+  .preview-zoom__dialog {
+    width: calc(100vw - 20px);
+    max-height: calc(100vh - 20px);
+  }
 }
 
 /* the version shown, once several are deployed */

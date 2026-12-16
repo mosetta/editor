@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import { PaletteUpgradeTrigger } from './paletteUpgradeModal';
 import type { ICatalogEntry, IDistributionEntry } from '@mosetta/content';
-import { useComponent } from '@mosetta/react';
 import { PaletteOffers } from './apiView';
 import type { TLatestOf } from './blockVariants';
-import { usePreviewPlan } from './componentPreview';
 import type { IPaletteDraft } from './contentCommon';
 import { DraftVersion } from './drafts';
 import { DistributionVersionControl } from './distributionVersionControl';
@@ -15,7 +13,10 @@ import { PaletteExtensionSettings } from './paletteExtensionSettings';
 import type { IPaletteServers } from './paletteServer';
 import { PaletteToggle } from './palettesSwitch';
 import type { IPalettesSwitch } from './palettesSwitch';
-import { STAGE_WIDTH, useScaledStage, useSeen } from './scaledStage';
+import { DEFAULT_PREVIEW_MOUNT_CONCURRENCY, PreviewMountQueue } from './previewMountQueue';
+import { PreviewZoomModal } from './previewZoomModal';
+import type { IZoomedSpecimen } from './previewZoomModal';
+import { SpecimenCard } from './specimenCard';
 import { EntityBadge } from '../workbench/entityBadge';
 
 export const DISTRIBUTION_PARAM = 'palette';
@@ -119,58 +120,6 @@ export function DistributionCard({ distribution, blocks, drafts, off, servedBy, 
   );
 }
 
-function SpecimenCard({ component, libraryRoot, latest, onOpen }: {
-  component: ICatalogEntry;
-  libraryRoot: string | undefined;
-  latest: TLatestOf;
-  onOpen: () => void;
-}): ReactElement {
-  const self = useComponent().reference;
-  const cardRef = useRef<HTMLDivElement>(null);
-  const seen = useSeen(cardRef);
-  const [target] = useState(() => ({
-    reference: component.id, hasEditor: component.hasEditor, base: component.base, libraryRoot, latest, anchor: { top: 0, left: 0, right: 0 },
-  }));
-  const plan = usePreviewPlan(seen ? target : null, self);
-  const { stage, failed, scale, height } = useScaledStage(cardRef, plan.status === 'ready' ? plan.spec : null);
-  const none = plan.status === 'none' || plan.status === 'failed' || (plan.status === 'ready' && failed);
-  return (
-    <div ref={cardRef}
-         className="distributions__specimen"
-         role="link"
-         tabIndex={0}
-         data-test-id="distribution-block"
-         data-component={component.id}
-         data-specimen={plan.status}
-         onClick={onOpen}
-         onKeyDown={(e) => {
-           if (e.key === 'Enter' || e.key === ' ') {
-             e.preventDefault();
-             onOpen();
-           }
-         }}>
-      <div className="distributions__specimen-head">
-        {component.iconUrl ? (
-          <img className="distributions__block-icon"
-               src={component.iconUrl}
-               alt=""
-               draggable={false} />
-        ) : null}
-        <span className="distributions__block-name">{component.reference.name}</span>
-        <span className="distributions__specimen-open"
-              aria-hidden="true">Open ›</span>
-      </div>
-      <div className="distributions__specimen-view"
-           style={{ height: none ? undefined : `${Math.max(48, height)}px` }}>
-        {none ? <div className="distributions__no-preview">No preview declared</div> : null}
-        <div ref={stage}
-             className="distributions__stage"
-             style={{ width: `${STAGE_WIDTH}px`, transform: `scale(${scale})` }} />
-      </div>
-    </div>
-  );
-}
-
 export interface IDistributionDetailProps {
   readonly shown: IDistributionEntry;
   readonly blocks: readonly ICatalogEntry[];
@@ -212,6 +161,17 @@ export function DistributionDetailView(props: IDistributionDetailProps): ReactEl
     shown, blocks, deployed, drafts, draft, off, switches,
     servers, libraryRoot, latest, onSetSwitch, onBack, onSelectVersion, onOpenBlock,
   } = props;
+  const mountQueue = useMemo(
+    () => new PreviewMountQueue(DEFAULT_PREVIEW_MOUNT_CONCURRENCY),
+    [shown.namespace, shown.version],
+  );
+  const [zoomed, setZoomed] = useState<IZoomedSpecimen | null>(null);
+
+  useEffect(() => {
+    setZoomed(null);
+    return () => mountQueue.clear();
+  }, [mountQueue]);
+
   return (
     <div className="distributions"
          data-test-id="distributions"
@@ -278,15 +238,28 @@ export function DistributionDetailView(props: IDistributionDetailProps): ReactEl
       {draft ? null : <DistributionServer shown={shown}
                                           servers={servers} />}
       <div className="distributions__wall"
+           data-test-id="distributions-wall"
            hidden={draft !== null}>
-        {blocks.map((c) => (
+        {blocks.map((c, index) => (
           <SpecimenCard key={c.id}
                         component={c}
+                        order={index}
+                        queue={mountQueue}
                         libraryRoot={libraryRoot}
                         latest={latest}
-                        onOpen={() => onOpenBlock(c.reference.name)} />
+                        onOpen={() => onOpenBlock(c.reference.name)}
+                        onZoom={setZoomed} />
         ))}
       </div>
+      {zoomed ? (
+        <PreviewZoomModal item={zoomed}
+                          onClose={() => setZoomed(null)}
+                          onOpenBlock={() => {
+                            const name = zoomed.component.reference.name;
+                            setZoomed(null);
+                            onOpenBlock(name);
+                          }} />
+      ) : null}
     </div>
   );
 }

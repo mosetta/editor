@@ -300,23 +300,24 @@
   font-size: var(--mosetta-wb-font-sm);
 }
 
-/* the variants: a wall of columns, each card as tall as its specimen — wide enough to hold a
-   block at its own size */
+/* the variants: even CSS Grid without column jump */
 .block-page__variants {
-  column-width: 340px;
-  column-gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  align-items: start;
 }
 
 .block-page__variant {
-  display: inline-block;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   width: 100%;
-  margin: 0 0 16px;
+  margin: 0;
   overflow: hidden;
   border: 1px solid var(--nc-border);
   border-radius: 12px;
   background: var(--nc-surface);
-  break-inside: avoid;
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
