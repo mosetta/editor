@@ -26,6 +26,8 @@ describe('TopProgressBar styling and WorkbenchNavPolicy', () => {
     expect(WorkbenchNavPolicy.canUseShallow('/workbench/{kind}', { view: 'list', kind: 'pages' }, { view: 'distributions' })).toBe(true);
     expect(WorkbenchNavPolicy.canUseShallow('/workbench/{kind}', { view: 'distributions' }, { view: 'secrets' })).toBe(true);
     expect(WorkbenchNavPolicy.canUseShallow('/workbench/{kind}', { view: 'secrets' }, { view: 'roles' })).toBe(true);
+    expect(WorkbenchNavPolicy.canUseShallow('/workbench/{kind}', { view: 'list', kind: 'pages' }, { view: 'memory' })).toBe(true);
+    expect(WorkbenchNavPolicy.canUseShallow('/workbench/{kind}', { view: 'memory' }, { view: 'secrets' })).toBe(true);
 
     // Home catch-all pattern (/workbench/{...rest}) must NEVER use shallow
     expect(WorkbenchNavPolicy.canUseShallow('/workbench/{...rest}', { view: 'home' }, { view: 'list', kind: 'pages' })).toBe(false);
@@ -47,6 +49,7 @@ describe('TopProgressBar styling and WorkbenchNavPolicy', () => {
     expect(WorkbenchNavPolicy.prefetchKey({ view: 'home' })).toBe('home');
     expect(WorkbenchNavPolicy.prefetchKey({ view: 'list', kind: 'pages' })).toBe('list');
     expect(WorkbenchNavPolicy.prefetchKey({ view: 'secrets' })).toBe('list');
+    expect(WorkbenchNavPolicy.prefetchKey({ view: 'memory' })).toBe('list');
     expect(WorkbenchNavPolicy.prefetchKey({ view: 'editor', page: 'home', kind: 'pages' })).toBeNull();
     expect(WorkbenchNavPolicy.prefetchKey({ view: 'studio' })).toBeNull();
   });

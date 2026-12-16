@@ -4,6 +4,7 @@ import {
   DISTRIBUTIONS_SEGMENT,
   DOMAINS_SEGMENT,
   MEDIA_SEGMENT,
+  MEMORY_SEGMENT,
   PEOPLE_SEGMENT,
   ROLES_SEGMENT,
   SCOPES_SEGMENT,
@@ -15,6 +16,7 @@ import { ScopesView } from '../content/scopesView';
 import { SecretsView } from '../content/secretsView';
 import { MediaLibrary } from '../media/mediaLibrary';
 import { DomainsView } from '../domains/domainsView';
+import { MemoryView } from '../memory/memoryView';
 import { PeopleView } from '../workbenchHome/peopleView';
 import { RolesView } from '../workbenchHome/rolesView';
 
@@ -27,4 +29,5 @@ export const SPECIAL_VIEWS: Readonly<Record<string, () => ReactElement>> = {
   [SECRETS_SEGMENT]: () => <SecretsView />,
   [MEDIA_SEGMENT]: () => <MediaLibrary />,
   [DOMAINS_SEGMENT]: () => <DomainsView />,
+  [MEMORY_SEGMENT]: () => <MemoryView />,
 };

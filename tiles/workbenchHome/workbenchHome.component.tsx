@@ -1,6 +1,7 @@
 /**
- * @ui-surface workbench.home — Workbench project home, notes, icon, and repository status
+ * @ui-surface workbench.home — Workbench project home, memory summary, icon, and live routes
  * @ui-case workbench.home.notes-and-icon [browser] — Owner updates Project Notes and uploads Site Icon on Workbench Home
+ * @ui-case workbench.home.memory-summary — Home displays a compact latest-3 Project Memory summary with a link to /workbench/memory
  */
 // HOME of the workbench: the project — its name and addresses, the site itself as
 // it is published, and beside it what is worth knowing at a glance. One page under
@@ -22,11 +23,10 @@ import { IProjectInfo, useProjectInfo } from '../workbench/projectInfo';
 import { RolePalettesContext, roleRouteOf, useRolePalettes } from '../workbench/paletteRoles';
 import type { IRolePalette } from '../workbench/paletteRoles';
 import { HomePreviewCard } from './homePreviewCard';
+import { HomeMemorySummary } from './homeMemorySummary';
 import { useMembers } from './membersState';
-import { ResourcesCard } from './resources';
-import { NotesCard } from './notes';
 import { ProjectIcon } from './projectIcon';
-import { JournalCard } from './journal';
+import { MemoryModel } from '../memory/memoryModel';
 
 const CatchallList = lazy(async () => ({ default: (await import('../pagesPanel/pagesPanel.component')).PagesPanelRoute }));
 const CatchallEditor = lazy(async () => ({ default: (await import('../workbenchEditor/workbenchEditor.component')).WorkbenchEditorRoute }));
@@ -170,27 +170,24 @@ function HomeFactsAside({ project, base, hasAssistant, listed, prefabCount }: {
 
 const HOME_JOURNAL_LIMIT = 8;
 
-function HomeMemorySection({ signedIn, repositories }: {
+function HomeMemorySection({ signedIn, base, project }: {
   readonly signedIn: boolean;
-  readonly repositories: string | null;
+  readonly base: string;
+  readonly project: IProjectInfo;
 }): ReactElement | null {
   const memory = useServerAction({ token: readHomeMemoryToken, input: { journalLimit: HOME_JOURNAL_LIMIT } });
   if (!signedIn) return null;
-  const loaded = memory.isSuccess();
-  const data = loaded ? memory.serverData : null;
+  const loading = memory.isLoading();
+  const data = memory.isSuccess() ? memory.serverData : null;
+  const error = memory.isError() ? MemoryModel.classifyError(memory.serverError).message : null;
+  const noteScope = data?.notes?.scopeId ?? 'common';
+  const canEditNotes = MemoryModel.canEditNotes(project, noteScope) !== false;
   return (
-    <>
-      <div className="workbench__home-secondary"
-           data-test-id="workbench-home-row2">
-        <NotesCard initialLoaded={loaded}
-                   initialNotes={data?.notes ?? null} />
-        <ResourcesCard repositories={repositories}
-                       initialLoaded={loaded}
-                       initialResources={data?.resources ?? []} />
-      </div>
-      <JournalCard initialLoaded={loaded}
-                   initialEntries={data?.entries ?? []} />
-    </>
+    <HomeMemorySummary base={base}
+                       loading={loading}
+                       error={error}
+                       memory={data}
+                       canEditNotes={canEditNotes} />
   );
 }
 
@@ -241,7 +238,8 @@ function HomeView({ project, base, palettes }: { project: IProjectInfo; base: st
       </div>
       {project.signedIn || !project.described ? (
         <HomeMemorySection signedIn={Boolean(project.signedIn)}
-                           repositories={project.capabilities.repositories ?? null} />
+                           base={base}
+                           project={project} />
       ) : null}
     </div>
   );

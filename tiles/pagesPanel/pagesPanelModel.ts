@@ -7,6 +7,7 @@ import {
   DISTRIBUTIONS_SEGMENT,
   DOMAINS_SEGMENT,
   MEDIA_SEGMENT,
+  MEMORY_SEGMENT,
   PEOPLE_SEGMENT,
   ROLES_SEGMENT,
   SCOPES_SEGMENT,
@@ -139,6 +140,8 @@ export class PagesPanelModel {
         return MEDIA_SEGMENT;
       case 'domains':
         return DOMAINS_SEGMENT;
+      case 'memory':
+        return MEMORY_SEGMENT;
       case 'home':
       case 'studio':
       case 'extension':

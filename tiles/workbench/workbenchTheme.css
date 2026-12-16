@@ -140,6 +140,7 @@
 .workbench[data-theme='dark'] .wb-dist,
 .workbench[data-theme='dark'] .wb-api,
 .workbench[data-theme='dark'] .wb-scopes,
+.workbench[data-theme='dark'] .wb-memory,
 .workbench[data-theme='dark'] .assistant,
 .workbench[data-theme='dark'] .page-modules {
   background: var(--nc-bg);

@@ -24,6 +24,7 @@ export const ROLES_SEGMENT = 'roles';
 export const SECRETS_SEGMENT = 'secrets';
 export const MEDIA_SEGMENT = 'media';
 export const DOMAINS_SEGMENT = 'domains';
+export const MEMORY_SEGMENT = 'memory';
 /** the address segment of the assistant's room: `/workbench/assistant` */
 export const STUDIO_SEGMENT = 'assistant';
 /** the name under a list that opens a new item of it — never an item's own name */
@@ -57,6 +58,7 @@ export type TWorkbenchView
   | { readonly view: 'secrets' }
   | { readonly view: 'media'; readonly resourceId?: string }
   | { readonly view: 'domains' }
+  | { readonly view: 'memory' }
   | { readonly view: 'api'; readonly address?: string };
 
 /** what the editor's address says: the document in front, every open tab, the tree's width, the tool open */
@@ -76,7 +78,7 @@ const REVISION_RE = /^r\.([1-9]\d{0,8})$/;
 const REST_TAIL_RE = /\/\{\.\.\.[^}]*\}$/;
 const KNOWN_WORKBENCH_SECTIONS = new Set<string>([
   'pages', 'prefabs', DISTRIBUTIONS_SEGMENT, API_SEGMENT, SCOPES_SEGMENT,
-  PEOPLE_SEGMENT, ROLES_SEGMENT, SECRETS_SEGMENT, DOMAINS_SEGMENT, MEDIA_SEGMENT, STUDIO_SEGMENT,
+  PEOPLE_SEGMENT, ROLES_SEGMENT, SECRETS_SEGMENT, DOMAINS_SEGMENT, MEDIA_SEGMENT, MEMORY_SEGMENT, STUDIO_SEGMENT,
 ]);
 
 function segmentsOf(pathname: string): string[] {
@@ -104,6 +106,7 @@ const SIMPLE_SECTION_PARSERS: Readonly<Record<string, (page: string | undefined)
   [SECRETS_SEGMENT]: (page) => (!page ? { view: 'secrets' } : null),
   [MEDIA_SEGMENT]: (page) => (page ? { view: 'media', resourceId: page } : { view: 'media' }),
   [DOMAINS_SEGMENT]: (page) => (!page ? { view: 'domains' } : null),
+  [MEMORY_SEGMENT]: (page) => (!page ? { view: 'memory' } : null),
 };
 
 function parseSimpleSection(section: string, page: string | undefined): TWorkbenchView | null {
@@ -128,6 +131,7 @@ function sectionPathOf(root: string, view: Exclude<TWorkbenchView, { view: 'home
     case 'secrets': return `${root}/${SECRETS_SEGMENT}`;
     case 'media': return `${root}/${MEDIA_SEGMENT}${encodedSuffix(view.resourceId)}`;
     case 'domains': return `${root}/${DOMAINS_SEGMENT}`;
+    case 'memory': return `${root}/${MEMORY_SEGMENT}`;
     default: return Errors.assertNever(view);
   }
 }

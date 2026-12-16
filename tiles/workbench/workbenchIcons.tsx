@@ -181,6 +181,22 @@ export const SecretsIcon = (
   </svg>
 );
 
+export const MemoryIcon = (
+  <svg viewBox="0 0 16 16"
+       aria-hidden="true">
+    <path d="M3.2 3.2h8.6a1 1 0 0 1 1 1v8.6H4.2a1 1 0 0 1-1-1z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.35"
+          strokeLinejoin="round" />
+    <path d="M5.6 6h4.8M5.6 8.4h4.8M5.6 10.8h3"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.3"
+          strokeLinecap="round" />
+  </svg>
+);
+
 export const FoldIcon = (
   <svg viewBox="0 0 16 16"
        aria-hidden="true">

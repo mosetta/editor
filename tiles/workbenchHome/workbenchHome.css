@@ -1051,3 +1051,128 @@ a.workbench__button {
 .workbench__home-people-role:hover .workbench__home-resource-action--quiet {
   opacity: 1;
 }
+
+/* Compact Project Memory summary card on Home (0 raw colors). */
+.workbench__home-memory {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.workbench__home-memory-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.workbench__home-memory-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+
+.workbench__home-memory-counts {
+  color: var(--nc-subtle);
+  font-size: var(--mosetta-wb-font-sm);
+}
+
+.workbench__home-memory-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.workbench__home-memory-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workbench__home-memory-item {
+  min-width: 0;
+}
+
+.workbench__home-memory-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--nc-border);
+  border-radius: 9px;
+  background: var(--nc-surface-2);
+  color: var(--nc-ink);
+  text-decoration: none;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.workbench__home-memory-link:hover {
+  background: var(--nc-surface-hover);
+  border-color: var(--nc-border-strong);
+}
+
+.workbench__home-memory-badge {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--nc-surface);
+  color: var(--nc-muted);
+  font-size: var(--mosetta-wb-font-xs);
+  font-weight: 560;
+}
+
+.workbench__home-memory-badge--notes {
+  background: var(--nc-success-soft);
+  color: var(--nc-success);
+}
+
+.workbench__home-memory-badge--journal {
+  background: var(--nc-warning-soft);
+  color: var(--nc-warning);
+}
+
+.workbench__home-memory-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.workbench__home-memory-title {
+  font-weight: 600;
+  color: var(--nc-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workbench__home-memory-excerpt {
+  color: var(--nc-muted);
+  font-size: var(--mosetta-wb-font-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workbench__home-memory-age {
+  color: var(--nc-subtle);
+  font-size: var(--mosetta-wb-font-xs);
+  white-space: nowrap;
+}
+
+.workbench__home-memory-loading {
+  color: var(--nc-muted);
+  font-size: var(--mosetta-wb-font-sm);
+}
+
+.workbench__home-memory-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

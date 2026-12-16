@@ -64,11 +64,16 @@ describe('workbench address', () => {
     expect(WorkbenchAddress.parseWorkbenchPath('/workbench/api/a/b', '/workbench', query('')), 'nothing deeper').toEqual({ view: 'home' });
   });
 
-  it('routes Domains through a Workbench list route without a nested resource', () => {
+  it('routes Domains and Memory through Workbench list routes without nested resources', () => {
     expect(WorkbenchAddress.parseWorkbenchPath('/workbench/domains', '/workbench', query('scope=blog'))).toEqual({ view: 'domains' });
     expect(WorkbenchAddress.pathOfView('/workbench', { view: 'domains' }).pathname).toBe('/workbench/domains');
     expect(WorkbenchAddress.basePathOf('/admin/workbench/domains', '/admin/workbench/domains')).toBe('/admin/workbench');
     expect(WorkbenchAddress.parseWorkbenchPath('/workbench/domains/other', '/workbench', query(''))).toEqual({ view: 'home' });
+
+    expect(WorkbenchAddress.parseWorkbenchPath('/workbench/memory', '/workbench', query('scope=blog'))).toEqual({ view: 'memory' });
+    expect(WorkbenchAddress.pathOfView('/workbench', { view: 'memory' }).pathname).toBe('/workbench/memory');
+    expect(WorkbenchAddress.basePathOf('/admin/workbench/memory', '/admin/workbench/memory')).toBe('/admin/workbench');
+    expect(WorkbenchAddress.parseWorkbenchPath('/workbench/memory/other', '/workbench', query(''))).toEqual({ view: 'home' });
   });
 
   it('the assistant\'s room has an address of its own', () => {
