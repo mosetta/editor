@@ -9,8 +9,10 @@ export const TREE_SHOWN_KEY = 'mosetta-workbench-tree';
 /** The tree's width per document (`kind/page` → px) — this browser's, the address carries the front one. */
 export const TREE_WIDTHS_KEY = 'mosetta-workbench-tree-widths';
 export const TREE_WIDTH_DEFAULT = 280;
+export const EMBEDDED_TREE_WIDTH = 248;
+const EMBEDDED_TREE_KEY = 'mosetta-embedded-tree-width';
 export const TREE_WIDTH_MIN = 180;
-export const TREE_WIDTH_MAX = 1200;
+export const TREE_WIDTH_MAX = 520;
 
 /** Encapsulates browser localStorage/sessionStorage preferences and pure tab-label helpers for the workspace. */
 export class WorkspaceStorage {
@@ -52,6 +54,23 @@ export class WorkspaceStorage {
   /** A width/tool map key: the document, whichever version of it is open. */
   static docKeyOf(doc: IOpenDoc): string {
     return `${doc.kind}/${doc.page}`;
+  }
+
+  readEmbeddedWidth(): number {
+    try {
+      return WorkspaceStorage.treeWidthOf(this.host.localStorage.getItem(EMBEDDED_TREE_KEY)) ?? EMBEDDED_TREE_WIDTH;
+    } catch {
+      // fallback: embedded hosts can deny access to browser storage.
+      return EMBEDDED_TREE_WIDTH;
+    }
+  }
+
+  writeEmbeddedWidth(width: number): void {
+    try {
+      this.host.localStorage.setItem(EMBEDDED_TREE_KEY, String(width));
+    } catch {
+      // safe: the current editor keeps the width in memory.
+    }
   }
 
   readWidths(): Map<string, number> {

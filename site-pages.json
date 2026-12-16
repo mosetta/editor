@@ -1,16 +1,16 @@
 {
   "format": 1,
   "palette": "@mosetta/editor",
-  "version": "0.0.143",
+  "version": "0.0.144",
   "entries": [
     {
       "kind": "pages",
       "name": "workbench",
       "document": {
         "id": "workbench",
-        "reference": "@mosetta/editor@0.0.143/page",
+        "reference": "@mosetta/editor@0.0.144/page",
         "pattern": "/workbench/{...rest}",
-        "fallback": "@mosetta/editor@0.0.143/hostFallback",
+        "fallback": "@mosetta/editor@0.0.144/hostFallback",
         "settings": {
           "versions": {
             "shared": {
@@ -39,7 +39,7 @@
             "children": [
               {
                 "id": "workbench-home",
-                "reference": "@mosetta/editor@0.0.143/workbenchHome",
+                "reference": "@mosetta/editor@0.0.144/workbenchHome",
                 "children": []
               }
             ]
@@ -52,9 +52,9 @@
       "name": "workbenchEditor",
       "document": {
         "id": "workbenchEditor",
-        "reference": "@mosetta/editor@0.0.143/page",
+        "reference": "@mosetta/editor@0.0.144/page",
         "pattern": "/workbench/{kind}/{name}",
-        "fallback": "@mosetta/editor@0.0.143/hostFallback",
+        "fallback": "@mosetta/editor@0.0.144/hostFallback",
         "settings": {
           "versions": {
             "shared": {
@@ -83,7 +83,7 @@
             "children": [
               {
                 "id": "workbench-editor",
-                "reference": "@mosetta/editor@0.0.143/workbenchEditor",
+                "reference": "@mosetta/editor@0.0.144/workbenchEditor",
                 "children": []
               }
             ]
@@ -96,9 +96,9 @@
       "name": "workbenchList",
       "document": {
         "id": "workbenchList",
-        "reference": "@mosetta/editor@0.0.143/page",
+        "reference": "@mosetta/editor@0.0.144/page",
         "pattern": "/workbench/{kind}",
-        "fallback": "@mosetta/editor@0.0.143/hostFallback",
+        "fallback": "@mosetta/editor@0.0.144/hostFallback",
         "settings": {
           "versions": {
             "shared": {
@@ -127,7 +127,7 @@
             "children": [
               {
                 "id": "workbench-list",
-                "reference": "@mosetta/editor@0.0.143/pagesPanel",
+                "reference": "@mosetta/editor@0.0.144/pagesPanel",
                 "settings": {
                   "kindParam": "kind"
                 },

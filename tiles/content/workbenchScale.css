@@ -24,4 +24,6 @@
   --mosetta-wb-icon-sm: calc(var(--mosetta-wb-icon) - 4px);
   /* the square an icon button takes */
   --mosetta-wb-icon-box: calc(var(--mosetta-wb-icon) + 8px);
+  /* One row of controls, two 4px insets and the dividing border. */
+  --mosetta-wb-header-height: calc(var(--mosetta-wb-icon-box) + 9px);
 }

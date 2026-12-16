@@ -1,16 +1,13 @@
 /**
- * @ui-surface workbench.tree — Page blueprint tree panel with slot rows and move reorder
- * @ui-case workbench.tree.slots-and-reorder — Tree shows titled slot sections, hides or shows beside canvas, and arms move mode to land block in gap
+ * @ui-surface workbench.tree — Page tree with slots, icons, guides and canvas selection
+ * @ui-case workbench.tree.slots-and-reorder — Fit levels to the panel, follow canvas selection, pin branches, drag a block or subtree into a valid slot, cancel with Escape, reorder by keyboard and undo
  */
-// Smart widget: the edited page's node OUTLINE — selection, node removal, and the MOVE mode. The
-// live-preview stays pure in `canvas`; this is the structural view.
 import { defineComponentSide, useDi, useDiOptional, useIsPreviewMode } from '@mosetta/react';
 import { markInternalTile } from '@mosetta/react/internal';
 import '@mosetta/ui/platform-theme.css';
 import '../content/workbenchScale.css';
 import './treeView.css';
-import { ReactElement, RefObject, useEffect, useMemo, useRef, useState } from 'react';
-import type { IEditingState } from '@mosetta/content';
+import { ReactElement, useEffect, useMemo, useRef } from 'react';
 import { DI_CONTAINER_TOKEN } from '@mosetta/di';
 import { DOCK_TAB_TOKEN } from '@mosetta/ui';
 import { useEditingSession } from '../content/useEditingSession';
@@ -22,48 +19,9 @@ import { useDisabledDistributions } from '../content/disconnected';
 import { useUpgrades } from '../content/blockUpgrades';
 import { TreeViewModel } from './treeViewModel';
 import { NodeRow } from './treeViewNodeRow';
-
-function useTreeFoldAndFollow(
-  state: IEditingState,
-  rootRef: RefObject<HTMLDivElement | null>,
-  clickedHere: RefObject<string | null>,
-): { foldedHere: ReadonlySet<string>; toggleFold: (nodeId: string) => void } {
-  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
-  const foldedHere = useMemo(
-    () => TreeViewModel.foldedIdsForDocument(folded, state.kind, state.pageName),
-    [folded, state.kind, state.pageName],
-  );
-  const toggleFold = (nodeId: string): void => setFolded((prev) => {
-    const next = new Set(prev);
-    const key = TreeViewModel.foldKeyOf(state.kind, state.pageName, nodeId);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    return next;
-  });
-
-  useEffect(() => {
-    const id = state.selectedNodeId;
-    const root = rootRef.current;
-    const here = clickedHere.current === id;
-    clickedHere.current = null;
-    if (!id || !root || here) return;
-    if (state.doc) {
-      const ancestors = TreeViewModel.unfoldTargetsOf(state.doc, id);
-      if (ancestors.some((ancestor) => foldedHere.has(ancestor))) {
-        setFolded((prev) => {
-          const next = new Set(prev);
-          for (const ancestor of ancestors) next.delete(TreeViewModel.foldKeyOf(state.kind, state.pageName, ancestor));
-          return next;
-        });
-      }
-    }
-    const row = [...root.querySelectorAll('[data-node-id], [data-part-id]')]
-      .find((el) => (el.getAttribute('data-node-id') ?? el.getAttribute('data-part-id')) === id);
-    row?.scrollIntoView?.({ block: 'center', inline: 'nearest' });
-  }, [state.selectedNodeId]);
-
-  return { foldedHere, toggleFold };
-}
+import { useTreeFoldAndFollow } from './useTreeFoldAndFollow';
+import { TreeIconResolver, TreeIcon, TreeGuides } from './treeViewIcons';
+import { TreeDragPreview, useTreeMove } from './treeViewMove';
 
 const PREVIEW_TREE_ROWS = [
   { id: 'root', label: 'page', depth: 0, selected: false },
@@ -84,6 +42,8 @@ function TreeViewPreview(): ReactElement {
         <div key={row.id}
              className={`tree-view__node${row.selected ? ' tree-view__node--selected' : ''}`}
              style={{ paddingLeft: `${8 + row.depth * 14}px` }}>
+          <TreeGuides depth={row.depth} active={row.selected} />
+          <TreeIcon />
           <span className="tree-view__label">{row.label}</span>
         </div>
       ))}
@@ -96,7 +56,8 @@ function TreeViewLive(): ReactElement {
   const notices = noticesOf(useDi(DI_CONTAINER_TOKEN));
   const ctrlHeld = useCtrlHeld();
   const off = useDisabledDistributions();
-  const { outdated } = useUpgrades(state.doc, true);
+  const { outdated, components, versions } = useUpgrades(state.doc, true);
+  const icons = useMemo(() => new TreeIconResolver(components, versions), [components, versions]);
   const upgrades = useMemo(() => new Map(outdated.map((node) => [node.nodeId, node.upgrade])), [outdated]);
   const dockTab = useDiOptional(DOCK_TAB_TOKEN);
   const project = useProjectPrefabs(true);
@@ -108,7 +69,8 @@ function TreeViewLive(): ReactElement {
 
   const rootRef = useRef<HTMLDivElement>(null);
   const clickedHere = useRef<string | null>(null);
-  const { foldedHere, toggleFold } = useTreeFoldAndFollow(state, rootRef, clickedHere);
+  const { foldedHere, toggleFold } = useTreeFoldAndFollow(state, rootRef, clickedHere, project.treeOf);
+  const { drag, onPointerDown, onKeyDown } = useTreeMove(rootRef, session, state, notices);
 
   if (!state.doc) {
     return (
@@ -119,14 +81,19 @@ function TreeViewLive(): ReactElement {
 
   const doc = state.doc;
   const readOnly = state.revision !== null;
-  const movingId = state.movingNodeId;
+  const movingId = drag?.id ?? state.movingNodeId;
   const movingFamily = TreeViewModel.movingFamilyOf(doc, movingId);
   const headerDetail = readOnly ? `r${state.revision}` : (doc as { title?: string }).title ?? state.draftId?.slice(0, 8);
 
   return (
     <TooltipHost>
       <div ref={rootRef}
-           onMouseDownCapture={(e) => {
+           onPointerDown={onPointerDown}
+           onKeyDown={onKeyDown}
+           data-tree-dragging={drag?.id}
+           onClickCapture={(e) => {
+             clickedHere.current = null;
+             if (movingId || e.ctrlKey || e.metaKey || (e.target as Element).closest('button')) return;
              const row = (e.target as Element).closest?.('[data-node-id], [data-part-id]');
              clickedHere.current = row?.getAttribute('data-node-id') ?? row?.getAttribute('data-part-id') ?? null;
            }}
@@ -153,7 +120,9 @@ function TreeViewLive(): ReactElement {
         <NodeRow node={doc}
                  depth={0}
                  doc={doc}
-                 state={state}
+                 icons={icons}
+                 dragId={drag?.id ?? null}
+                 state={drag ? { ...state, movingNodeId: drag.id } : state}
                  session={session}
                  notices={notices}
                  movingFamily={movingFamily}
@@ -163,6 +132,7 @@ function TreeViewLive(): ReactElement {
                  onFold={toggleFold}
                  off={off}
                  upgrades={upgrades} />
+        {drag && <TreeDragPreview drag={drag} icons={icons} />}
       </div>
     </TooltipHost>
   );

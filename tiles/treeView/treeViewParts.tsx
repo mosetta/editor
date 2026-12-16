@@ -1,9 +1,10 @@
-// Prefab rows, slot headers, move-mode drop zones, and row badges for TreeView.
+// Prefab rows, slot headers, insertion points, and row badges for TreeView.
 import { CSSProperties, Fragment, ReactElement, ReactNode } from 'react';
 import { EditingSession, IBlueprintNodeDoc, IEditingState, isOutletReference } from '@mosetta/content';
 import { UNIT_ID_SEPARATOR } from '@mosetta/content/units';
 import { blocksLabel, EditingNotices } from '../content/editingNotices';
 import type { IUpgrade } from '../content/catalogVersions';
+import { TreeIcon, TreeGuides, type TreeIconResolver } from './treeViewIcons';
 import { TreeViewModel } from './treeViewModel';
 
 const MOVE_ICON = (
@@ -16,7 +17,8 @@ const MOVE_ICON = (
   </svg>
 );
 
-export function PrefabRows({ nodes, depth, owner, state, session, body }: {
+export function PrefabRows({ nodes, depth, owner, state, session, body, icons }: {
+  readonly icons: TreeIconResolver;
   readonly nodes: readonly IBlueprintNodeDoc[];
   readonly depth: number;
   readonly owner: string;
@@ -37,6 +39,8 @@ export function PrefabRows({ nodes, depth, owner, state, session, body }: {
             <div className={rowClass}
                  data-test-id="tree-prefab-row"
                  data-prefab-block={n.id}
+                 data-reference={n.reference}
+                 data-depth={depth}
                  data-part-id={outlet ? undefined : partId}
                  data-selected={selected || undefined}
                  data-tooltip={outlet
@@ -47,11 +51,14 @@ export function PrefabRows({ nodes, depth, owner, state, session, body }: {
                    e.stopPropagation();
                    session.selectNode(outlet ? owner : partId);
                  }}>
+              <TreeGuides depth={depth} active={selected || hovered} />
+              <TreeIcon icons={icons} reference={n.reference} />
               <span className="tree-view__label">{TreeViewModel.shortName(n.reference)}</span>
             </div>
             {outlet
               ? body(depth)
               : <PrefabRows nodes={n.children ?? []}
+                            icons={icons}
                             depth={depth + 1}
                             owner={owner}
                             state={state}
@@ -64,7 +71,8 @@ export function PrefabRows({ nodes, depth, owner, state, session, body }: {
   );
 }
 
-export function TreeSlotRow({ ownerId, slotName, kids, base, state, session }: {
+export function TreeSlotRow({ ownerId, slotName, kids, base, state, session, active }: {
+  readonly active: boolean;
   readonly ownerId: string;
   readonly slotName: string;
   readonly kids: readonly IBlueprintNodeDoc[];
@@ -80,6 +88,7 @@ export function TreeSlotRow({ ownerId, slotName, kids, base, state, session }: {
          data-test-id="tree-slot-row"
          data-tooltip={'Select this slot — a paste lands inside it\u00A0· Ctrl+click picks every block in it'}
          data-slot={slotName}
+         data-depth={base + 1}
          data-slot-of={ownerId}
          data-selected={isSelected || undefined}
          data-multi-selected={allPicked || undefined}
@@ -93,6 +102,8 @@ export function TreeSlotRow({ ownerId, slotName, kids, base, state, session }: {
            if (e.ctrlKey || e.metaKey) session.toggleMultiSelectSlot(ownerId, slotName);
            else session.selectSlot(ownerId, slotName);
          }}>
+      <TreeGuides depth={base + 1} active={isSelected || active} />
+      <TreeIcon slot />
       #{slotName}
     </div>
   );
@@ -118,19 +129,19 @@ export function TreeMoveZone({ ownerId, slotName, index, zoneDepth, kids, moving
          data-move-slot={slotName}
          data-move-index={index}
          style={{ '--skewer-left': `${8 + zoneDepth * 14}px` } as CSSProperties}
-         onClick={(e) => {
-           e.stopPropagation();
-           session.cancelMove();
-         }}>
-      <span className="tree-view__move-tip"
-            data-test-id="tree-move-tip"
-            onClick={(e) => {
-              e.stopPropagation();
-              session.commitMove(ownerId, slotName, index);
-              notices?.show('move', blocksLabel('Moved', 1));
-            }}>
-        move here
-      </span>
+         data-depth={zoneDepth}>
+      <button type="button"
+              className="tree-view__move-tip"
+              data-test-id="tree-move-tip"
+              aria-label={`Move here, ${slotName} of ${ownerId}, position ${index + 1}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (event.detail === 0 && TreeViewModel.commitMove(session, movingId, ownerId, slotName, index)) {
+                  notices?.show('move', blocksLabel('Moved', 1));
+                }
+              }}>
+        Move here
+      </button>
     </div>
   );
 }
@@ -165,10 +176,11 @@ export function NodeRowBadges({ nodeId, upgrade, disconnected, showActions, sess
                   className="tree-view__move"
                   data-test-id="tree-move-button"
                   data-action="move"
-                  data-tooltip={'Move this block — then click "move here" where it should go'}
+                  aria-label="Move block"
+                  data-tooltip="Drag to move. With the keyboard, press Enter, choose a position with the arrows and press Enter again. Escape cancels."
                   onClick={(e) => {
                     e.stopPropagation();
-                    session.startMove(nodeId);
+                    if (e.detail === 0) session.startMove(nodeId);
                   }}>
             {MOVE_ICON}
           </button>

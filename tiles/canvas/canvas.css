@@ -29,14 +29,14 @@
    what it names, so for a block at the very top of the page it used to be cut off by the panel's
    edge. Overflow on the sides is accepted: pushing a label back inside would take more machinery
    than it is worth. */
-.canvas-view__bar {
+.canvas-view__toolbar {
   display: flex;
   box-sizing: border-box;
   align-items: center;
   flex: none;
   flex-wrap: wrap;
   gap: 2px;
-  min-height: var(--canvas-bar);
+  min-height: var(--mosetta-wb-header-height);
   padding: 4px 6px;
   border-bottom: 1px solid var(--nc-border);
   background: var(--nc-surface);

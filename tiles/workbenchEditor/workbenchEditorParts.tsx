@@ -7,7 +7,9 @@ import { BlockScope, DI_CONTAINER_TOKEN } from '@mosetta/di';
 import { DockTab, DOCK_TAB_TOKEN } from '@mosetta/ui';
 import type { ITileReference } from '@mosetta/core';
 import type { IWorkspaceState, IWorkspaceTab, Workspace } from '../workbench/workspace';
-import { OpenedTile, QuickPicker, TreeSplitter } from './workbenchEditorOverlays';
+import { TreePanel } from '../content/treePanel';
+import { TREE_WIDTH_DEFAULT } from '../workbench/workspaceStorage';
+import { OpenedTile, QuickPicker } from './workbenchEditorOverlays';
 
 const PagesIcon = (
   <svg viewBox="0 0 16 16"
@@ -177,8 +179,6 @@ function TabStrip({ workspace, state }: { workspace: Workspace; state: IWorkspac
 
 /** The editor layout: open tabs over the tree column and lazily-mounted document canvases. */
 export function EditorArea({ workspace, state, own }: { workspace: Workspace; state: IWorkspaceState; own: ITileReference }): ReactElement {
-  const [dragWidth, setDragWidth] = useState<number | null>(null);
-  const treeWidth = dragWidth ?? state.treeWidth;
   const treePending = state.front === null || state.tabs.some((tab) => tab.id === state.front && tab.loading);
   const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set(state.front ? [state.front] : []));
   useEffect(() => {
@@ -190,25 +190,21 @@ export function EditorArea({ workspace, state, own }: { workspace: Workspace; st
          data-tree-shown={state.treeShown || undefined}>
       <TabStrip workspace={workspace}
                 state={state} />
-      <div className={`workbench__desk${dragWidth !== null ? ' workbench__desk--resizing' : ''}`}>
+      <div className="workbench__desk">
         {state.picker ? <QuickPicker workspace={workspace}
                                      kind={state.picker}
                                      own={own} /> : null}
-        <aside className={`workbench__tree${state.treeShown ? '' : ' workbench__pane--hidden'}`}
-               data-test-id="workbench-tree"
-               data-tree-width={treeWidth}
-               data-tree-pending={treePending || undefined}
-               style={{ width: `${treeWidth}px` }}>
+        <TreePanel width={state.treeWidth}
+                   defaultWidth={TREE_WIDTH_DEFAULT}
+                   hidden={!state.treeShown}
+                   pending={treePending}
+                   onCommit={(width) => workspace.setTreeWidth(width)}>
           <OpenedTile own={own}
                       name="treeView"
                       id="wb-tree" />
-        </aside>
-        {state.treeShown ? (
-          <TreeSplitter width={treeWidth}
-                        onPreview={setDragWidth}
-                        onCommit={(width) => workspace.setTreeWidth(width)} />
-        ) : null}
-        <div className="workbench__canvases">
+        </TreePanel>
+        <div className="workbench__canvases"
+             data-tree-canvases>
           {state.tabs.length === 0 ? (
             <div className="workbench__blank"
                  data-test-id="workbench-blank">

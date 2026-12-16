@@ -136,7 +136,8 @@ function useCanvasLinkEffects(options: {
     }
   }, [link.connected, state.selectedNodeId, link.command]);
   useEffect(() => {
-    session.setDeclaredSlots(link.slots.map((slot) => ({ parentId: slot.ownerId, slot: slot.slot })));
+    // Keep the capacity with the declaration so tree moves respect the same limit as insertions.
+    session.setDeclaredSlots(link.slots.map(({ ownerId, slot, max }) => ({ parentId: ownerId, slot, max })));
   }, [link.slots, session]);
 }
 

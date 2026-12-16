@@ -6,7 +6,7 @@
 // SettingsPopover, InsertPopover, Undo/Redo, and PublishModal) over a client-only
 // InMemoryEditorBackend and ClientPreviewFrameHost. Zero network calls, instant edits, and
 // optional live sync to the outer host page on Publish.
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, type ReactElement } from 'react';
 import { GlobalScope, type DiContainer } from '@mosetta/di';
 import type { IBlueprintNode } from '@mosetta/core';
 import type { IPageDoc } from '@mosetta/content';
@@ -17,6 +17,8 @@ import { usePlatformTheme } from '@mosetta/ui';
 // `@mosetta/editor/embedded` is a JS library entrypoint (built via buildDependency, not a tile),
 // so it must never import `.css` files directly; its mounted `treeView` and `canvas` tiles load
 // `@mosetta/ui/platform-theme.css` through the tile CSS pipeline.
+import { TreePanel } from '../../tiles/content/treePanel';
+import { EMBEDDED_TREE_WIDTH, WorkspaceStorage } from '../../tiles/workbench/workspaceStorage';
 import { TooltipHost } from '../../tiles/content/tooltips';
 import {
   EmbeddedEditorRuntime,
@@ -100,6 +102,16 @@ function EmbeddedEditorBody({
   treeNode,
   canvasNode,
 }: IEmbeddedEditorBodyProps): ReactElement {
+  const [width, setWidth] = useState(EMBEDDED_TREE_WIDTH);
+  useLayoutEffect(() => {
+    setWidth(new WorkspaceStorage(window).readEmbeddedWidth());
+  }, []);
+
+  function resize(next: number): void {
+    setWidth(next);
+    new WorkspaceStorage(window).writeEmbeddedWidth(next);
+  }
+
   if (!ready) {
     return (
       <div className="mosetta-embedded-editor__body">
@@ -110,12 +122,15 @@ function EmbeddedEditorBody({
   }
   return (
     <div className={`mosetta-embedded-editor__body mosetta-embedded-editor__body--${mobilePane}`}>
-      <aside className="mosetta-embedded-editor__tree"
-             data-test-id="embedded-editor-tree">
+      <TreePanel embedded
+                 width={width}
+                 defaultWidth={EMBEDDED_TREE_WIDTH}
+                 onCommit={resize}>
         <BlueprintRoot di={di}
                        moduleTreeNode={treeNode} />
-      </aside>
+      </TreePanel>
       <div className="mosetta-embedded-editor__canvas"
+           data-tree-canvases
            data-test-id="embedded-editor-canvas">
         <BlueprintRoot di={di}
                        moduleTreeNode={canvasNode} />

@@ -2,7 +2,7 @@
 import { DEFAULT_SLOT } from '@mosetta/react/internal';
 import { parseBlueprintRef } from '@mosetta/runtime/naming';
 import { isOutletReference, PageTreeOps, unitOf } from '@mosetta/content';
-import type { IBlueprintNodeDoc, IEditingState } from '@mosetta/content';
+import type { EditingSession, IBlueprintNodeDoc, IEditingState } from '@mosetta/content';
 import { unitOwnerOf } from '@mosetta/content/units';
 
 /** Computes outline labels, slot groups, fold paths, and move-mode exclusions for TreeView. */
@@ -56,7 +56,9 @@ export class TreeViewModel {
     const sections = new Map<string, IBlueprintNodeDoc[]>();
     for (const child of node.children ?? []) {
       const slotName = !child.slot || child.slot === DEFAULT_SLOT ? DEFAULT_SLOT : child.slot;
-      sections.set(slotName, [...(sections.get(slotName) ?? []), child]);
+      const kids = sections.get(slotName);
+      if (kids) kids.push(child);
+      else sections.set(slotName, [child]);
     }
     for (const declared of state.declaredSlots) {
       if (declared.parentId === node.id && !sections.has(declared.slot)) sections.set(declared.slot, []);
@@ -69,8 +71,52 @@ export class TreeViewModel {
   }
 
   static isNoOpMovePosition(kids: readonly IBlueprintNodeDoc[], movingId: string, index: number): boolean {
-    const pos = kids.findIndex((kid) => kid.id === movingId);
-    return pos !== -1 && (index === pos || index === pos + 1);
+    return kids[index]?.id === movingId || kids[index - 1]?.id === movingId;
+  }
+
+  /** Adjacent nested slots can end on one line. Horizontal intent resolves these ties.
+   * Keep the same hit tolerance at both edges after the insertion gap opens. */
+  static landingAt<T extends { top: number; bottom: number; left: number }>(
+    anchors: readonly T[], x: number, y: number,
+  ): T | undefined {
+    let best: T | undefined;
+    let distance = 16;
+    for (const anchor of anchors) {
+      const dy = Math.max(anchor.top - y, y - anchor.bottom, 0);
+      if (dy > distance) continue;
+      if (best && dy === distance && Math.abs(x - best.left) <= Math.abs(x - anchor.left)) continue;
+      best = anchor;
+      distance = dy;
+    }
+    return best;
+  }
+
+  static acceptsMove(
+    state: IEditingState, parentId: string, slot: string, kids: readonly IBlueprintNodeDoc[], movingId: string,
+  ): boolean {
+    const declared = state.declaredSlots.find((item) => item.parentId === parentId && item.slot === slot);
+    if (!declared) return kids.length > 0 && !state.declaredSlots.some((item) => item.parentId === parentId);
+    // Capacity is local to the editor. Older hosts supply only the slot identity.
+    const max = 'max' in declared ? declared.max : 'many';
+    return typeof max !== 'number' || kids.length < max || kids.some((kid) => kid.id === movingId);
+  }
+
+  /** Recheck the live document before starting a pointer move or finishing a keyboard move. */
+  static commitMove(session: EditingSession, id: string, parentId: string, slot: string, index: number): boolean {
+    const state = session.snapshot();
+    const { doc, revision, movingNodeId } = state;
+    if (!doc || revision !== null || id === doc.id || (movingNodeId && movingNodeId !== id)) return false;
+    const parent = PageTreeOps.findNode(doc, parentId);
+    const family = TreeViewModel.movingFamilyOf(doc, id);
+    if (!parent || !family.size || family.has(parentId)) return false;
+    // A selected slot alone can outlive its declaration.
+    const kids = TreeViewModel.slotSectionsOf(parent, { ...state, selectedSlot: null }).get(slot);
+    if (!kids || !Number.isInteger(index) || index < 0 || index > kids.length) return false;
+    if (!TreeViewModel.acceptsMove(state, parentId, slot, kids, id)) return false;
+    if (TreeViewModel.isNoOpMovePosition(kids, id, index)) return false;
+    if (!movingNodeId) session.startMove(id);
+    session.commitMove(parentId, slot, index);
+    return session.snapshot().doc !== doc;
   }
 
   static foldKeyOf(kind: string, pageName: string | null, nodeId: string): string {

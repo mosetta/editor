@@ -1,11 +1,10 @@
-// Quick document picker popover and tree-column splitter for the workbench editor page.
-import { useEffect, useRef, useState } from 'react';
+// Quick document picker popover for the workbench editor page.
+import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { BlueprintNodeRenderer } from '@mosetta/react/internal';
 import type { TContentKind } from '@mosetta/content';
 import type { ITileReference } from '@mosetta/core';
 import { siblingReference } from '../content/moduleSiblings';
-import { TREE_WIDTH_MAX, TREE_WIDTH_MIN } from '../workbench/workspace';
 import type { Workspace } from '../workbench/workspace';
 
 export function OpenedTile({ own, name, id, settings }: {
@@ -82,45 +81,5 @@ export function QuickPicker({ workspace, kind, own }: { workspace: Workspace; ki
         </div>
       </div>
     </>
-  );
-}
-
-export function TreeSplitter({ width, onPreview, onCommit }: {
-  width: number; onPreview: (width: number | null) => void; onCommit: (width: number) => void;
-}): ReactElement {
-  const drag = useRef<{ startX: number; startWidth: number; width: number } | null>(null);
-  const fit = (value: number): number => Math.min(TREE_WIDTH_MAX, Math.max(TREE_WIDTH_MIN, Math.round(value)));
-  return (
-    <div className="workbench__splitter"
-         role="separator"
-         aria-orientation="vertical"
-         aria-label="Resize the tree"
-         aria-valuenow={width}
-         data-test-id="workbench-splitter"
-         data-tooltip="Drag to make the tree wider or narrower — remembered for this page"
-         onPointerDown={(e) => {
-           if (e.button !== 0) return;
-           e.preventDefault();
-           drag.current = { startX: e.clientX, startWidth: width, width };
-           e.currentTarget.setPointerCapture?.(e.pointerId);
-           onPreview(width);
-         }}
-         onPointerMove={(e) => {
-           if (!drag.current) return;
-           drag.current.width = fit(drag.current.startWidth + (e.clientX - drag.current.startX));
-           onPreview(drag.current.width);
-         }}
-         onPointerUp={(e) => {
-           if (!drag.current) return;
-           const committed = drag.current.width;
-           drag.current = null;
-           e.currentTarget.releasePointerCapture?.(e.pointerId);
-           onPreview(null);
-           onCommit(committed);
-         }}
-         onPointerCancel={() => {
-           drag.current = null;
-           onPreview(null);
-         }} />
   );
 }

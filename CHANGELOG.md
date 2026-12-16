@@ -1,5 +1,11 @@
 # @mosetta/editor
 
+## 0.0.144
+
+- Show tile and palette icons, nesting guides and a height-aware outline that follows canvas selections while preserving manual expansion.
+- Resize the tree in Workbench and the embedded editor with the pointer or keyboard. Both retain horizontal scrolling and align their headers with the canvas.
+- Drag blocks and branches directly into valid slots with a measured insertion gap, edge scrolling, keyboard controls and single-step undo.
+
 ## 0.0.143
 
 - Fix `WorkbenchAssetPrefetch` catalog trigger to share the `listComponentsToken` client query cache once the shell settles and align fetch `mode`/`credentials` with `<script crossOrigin="anonymous">` and `<link rel="stylesheet">` for browser HTTP cache hits without duplicate network transfers.

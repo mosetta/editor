@@ -1,10 +1,11 @@
 // Recursive tree node row for TreeView; top-level so React preserves row identity and scroll.
-import { Fragment, ReactElement, ReactNode } from 'react';
+import { Fragment, ReactElement, ReactNode, useMemo } from 'react';
 import { EditingSession, IBlueprintNodeDoc, IEditingState } from '@mosetta/content';
 import { EditingNotices } from '../content/editingNotices';
 import { disconnectedOf } from '../content/disconnected';
 import type { IUpgrade } from '../content/catalogVersions';
 import type { IPrefabTree } from '../content/contentCommon';
+import { TreeIcon, TreeGuides, type TreeIconResolver } from './treeViewIcons';
 import { TreeViewModel } from './treeViewModel';
 import { NodeRowBadges, PrefabRows, TreeMoveZone, TreeSlotRow } from './treeViewParts';
 import { EntityBadge } from '../workbench/entityBadge';
@@ -16,6 +17,8 @@ export interface INodeRowProps {
   readonly state: IEditingState;
   readonly session: EditingSession;
   readonly notices: EditingNotices | null;
+  readonly icons: TreeIconResolver;
+  readonly dragId: string | null;
   readonly movingFamily: ReadonlySet<string>;
   readonly readOnly: boolean;
   readonly prefabTreeOf: (reference: string) => IPrefabTree | null;
@@ -23,6 +26,10 @@ export interface INodeRowProps {
   readonly onFold: (nodeId: string) => void;
   readonly off: readonly string[];
   readonly upgrades: ReadonlyMap<string, IUpgrade>;
+}
+
+interface IBranchProps extends INodeRowProps {
+  readonly activeBranch: ReadonlySet<string>;
 }
 
 const FOLD_ICON = (
@@ -81,7 +88,7 @@ function rowClassName(flags: {
 }
 
 function NodeRowHeader({ props, foldable, isFolded, disconnected }: {
-  readonly props: INodeRowProps;
+  readonly props: IBranchProps;
   readonly foldable: boolean;
   readonly isFolded: boolean;
   readonly disconnected: string | null;
@@ -109,6 +116,8 @@ function NodeRowHeader({ props, foldable, isFolded, disconnected }: {
     <div className={rowClass}
          data-test-id="tree-node-row"
          data-node-id={node.id}
+         data-reference={node.reference}
+         data-depth={depth}
          data-disconnected={disconnected ?? undefined}
          data-selected={isSelected || undefined}
          data-multi-selected={inMulti || undefined}
@@ -124,9 +133,11 @@ function NodeRowHeader({ props, foldable, isFolded, disconnected }: {
            if (e.ctrlKey || e.metaKey) session.toggleMultiSelect(node.id);
            else session.selectNode(node.id);
          }}>
+      <TreeGuides depth={depth} active={isHovered || props.activeBranch.has(node.id)} />
       <FoldToggle foldable={foldable}
                   isFolded={isFolded}
                   onToggle={() => onFold(node.id)} />
+      <TreeIcon icons={props.icons} reference={node.reference} />
       <span className="tree-view__label"
             data-tooltip={rootTooltip}>
         {isRoot ? `${label} (root)` : label}
@@ -143,6 +154,17 @@ function NodeRowHeader({ props, foldable, isFolded, disconnected }: {
 }
 
 export function NodeRow(props: INodeRowProps): ReactElement {
+  const { doc, state } = props;
+  const target = state.selectedSlot?.parentId ?? state.selectedNodeId;
+  const activeBranch = useMemo(
+    () => new Set(target ? [...TreeViewModel.unfoldTargetsOf(doc, target), target] : []),
+    [doc, target],
+  );
+  return <NodeBranch {...props} activeBranch={activeBranch} />;
+}
+
+function NodeBranch(props: IBranchProps): ReactElement {
+  if (props.dragId === props.node.id) return <div data-tree-origin aria-hidden="true" />;
   const { node, depth, doc, state, session, notices, movingFamily, prefabTreeOf, folded, off } = props;
   const sections = TreeViewModel.slotSectionsOf(node, state);
   const prefab = prefabTreeOf(node.reference);
@@ -151,41 +173,46 @@ export function NodeRow(props: INodeRowProps): ReactElement {
   const isFolded = foldable && folded.has(node.id);
   const disconnected = isRoot ? null : disconnectedOf(node.reference, off);
 
-  const renderBody = (base: number): ReactNode => [...sections].map(([slot, slotChildren]) => (
-    <Fragment key={slot}>
-      <TreeSlotRow ownerId={node.id}
-                   slotName={slot}
-                   kids={slotChildren}
-                   base={base}
-                   state={state}
-                   session={session} />
-      {slotChildren.map((child, index) => (
-        <Fragment key={child.id}>
-          <TreeMoveZone ownerId={node.id}
-                        slotName={slot}
-                        index={index}
-                        zoneDepth={base + 2}
-                        kids={slotChildren}
-                        movingId={state.movingNodeId}
-                        movingFamily={movingFamily}
-                        session={session}
-                        notices={notices} />
-          <NodeRow {...props}
-                   node={child}
-                   depth={base + 2} />
-        </Fragment>
-      ))}
-      <TreeMoveZone ownerId={node.id}
-                    slotName={slot}
-                    index={slotChildren.length}
-                    zoneDepth={base + 2}
-                    kids={slotChildren}
-                    movingId={state.movingNodeId}
-                    movingFamily={movingFamily}
-                    session={session}
-                    notices={notices} />
-    </Fragment>
-  ));
+  const renderBody = (base: number): ReactNode => [...sections].map(([slot, slotChildren]) => {
+    const moving = state.movingNodeId;
+    const allowed = moving && TreeViewModel.acceptsMove(state, node.id, slot, slotChildren, moving);
+    return (
+      <Fragment key={slot}>
+        <TreeSlotRow ownerId={node.id}
+                     slotName={slot}
+                     kids={slotChildren}
+                     active={slotChildren.some((kid) => props.activeBranch.has(kid.id))}
+                     base={base}
+                     state={state}
+                     session={session} />
+        {slotChildren.map((child, index) => (
+          <Fragment key={child.id}>
+            <TreeMoveZone ownerId={node.id}
+                          slotName={slot}
+                          index={index}
+                          zoneDepth={base + 2}
+                          kids={slotChildren}
+                          movingId={allowed ? moving : null}
+                          movingFamily={movingFamily}
+                          session={session}
+                          notices={notices} />
+            <NodeBranch {...props}
+                        node={child}
+                        depth={base + 2} />
+          </Fragment>
+        ))}
+        <TreeMoveZone ownerId={node.id}
+                      slotName={slot}
+                      index={slotChildren.length}
+                      zoneDepth={base + 2}
+                      kids={slotChildren}
+                      movingId={allowed ? moving : null}
+                      movingFamily={movingFamily}
+                      session={session}
+                      notices={notices} />
+      </Fragment>
+    );
+  });
 
   return (
     <>
@@ -196,6 +223,7 @@ export function NodeRow(props: INodeRowProps): ReactElement {
       {isFolded ? null : prefab ? (
         <>
           <PrefabRows nodes={prefab.doc.children}
+                      icons={props.icons}
                       depth={depth + 1}
                       owner={node.id}
                       state={state}

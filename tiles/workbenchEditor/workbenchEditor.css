@@ -100,9 +100,9 @@
 .workbench__tree {
   flex: none;
   width: 280px; /* the document's own width is set inline */
-  max-width: calc(100% - 320px); /* the canvas keeps at least this much */
   min-height: 0;
-  overflow-y: auto;
+  overflow: auto;
+  container-type: inline-size;
   background: var(--nc-surface);
 }
 
@@ -132,19 +132,32 @@
   transition: width 80ms ease, background-color 80ms ease;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .workbench__splitter::before {
+    transition: none;
+  }
+}
+
+.workbench__splitter:focus-visible {
+  outline: none;
+}
+
 .workbench__splitter:hover::before,
-.workbench__desk--resizing .workbench__splitter::before {
+.workbench__splitter:focus-visible::before,
+.workbench__splitter[data-tree-resizing]::before {
   width: 3px;
   background: var(--wb-blue);
 }
 
 /* while the handle is dragged the canvases take no pointer events (an iframe would swallow the drag) */
-.workbench__desk--resizing {
+.workbench__desk:has([data-tree-resizing]) {
   cursor: col-resize;
   user-select: none;
 }
 
-.workbench__desk--resizing .workbench__canvases {
+.workbench__desk:has([data-tree-resizing]) .workbench__canvases,
+.workbench__desk:has([data-tree-resizing]) iframe,
+.workbench__desk:has([data-tree-dragging]) iframe {
   pointer-events: none;
 }
 

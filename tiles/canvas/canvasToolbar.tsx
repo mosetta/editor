@@ -121,7 +121,7 @@ export function ActionBar(props: IActionBarProps): ReactElement {
   const workspace = useDiOptional(WORKSPACE_TOKEN);
   const desk = useSyncExternalStore(workspace?.subscribe ?? noSubscription, workspace?.snapshot ?? noState, noState);
   return (
-    <div className="canvas-view__bar">
+    <div className="canvas-view__bar canvas-view__toolbar">
       {workspace && desk ? (
         <>
           <button type="button"
