@@ -152,7 +152,7 @@ function computeSettingsPlacement(options: {
   const { link, selectedBox, stageSize, pop } = options;
   if (pop.pageSettingsOpen) return CanvasOverlayModel.pageSettingsPlacement(pop.popoverSize.width, stageSize);
   const width = pop.popoverContent.wide
-    ? Math.max(pop.popoverSize.width, CanvasOverlayModel.wideFieldWidth(link.sheetRef.current, stageSize.width))
+    ? Math.max(pop.popoverSize.width, CanvasOverlayModel.wideFieldWidth(link.sheetRef.current?.closest('.canvas-view__stage') ?? null, stageSize.width))
     : pop.popoverSize.width;
   return PopoverPlacer.place(selectedBox ?? null, stageSize, {
     top: 8, width, contentHeight: pop.popoverContent.height, gap: -2, gapAbove: CONTROL_HEIGHT,
@@ -185,10 +185,11 @@ function resolveSettingsLayout(options: {
   const isRootSelected = selectedNode !== null && selectedNode.id === state.doc?.id;
   const settingsAsked = isRootSelected ? pop.pageSettingsOpen : pop.settingsShown || selectedBox === undefined;
   const showSettings = settingsAsked && isSettingsEligible({ state, preview, inspecting, panelCount, selectedNode });
-  // the room the popovers are placed in: the frame's own, never the stage's around it
+  // Keep the inspector relative to the screen. Popovers can use the entire canvas.
   const stageSize = link.viewport ?? link.frameSize ?? { width: 800, height: 600 };
-  const settingsPlacement = computeSettingsPlacement({ link, selectedBox, stageSize, pop });
-  const settingsSeam = !pop.pageSettingsOpen && selectedBox ? PopoverPlacer.seamOf(settingsPlacement, selectedBox) : null;
+  const anchor = selectedBox && CanvasOverlayModel.stagePoint(selectedBox, link.layout);
+  const settingsPlacement = computeSettingsPlacement({ link, selectedBox: anchor, stageSize: link.layout?.stage ?? stageSize, pop });
+  const settingsSeam = !pop.pageSettingsOpen && anchor ? PopoverPlacer.seamOf(settingsPlacement, anchor) : null;
   // hidden too while the boxes describe another viewport preset: the place they name is not there
   const settingsAway = !pop.pageSettingsOpen && (link.stale || link.scrolling
     || (selectedBox !== undefined && ScrollWatch.outOfSight(selectedBox, stageSize)));

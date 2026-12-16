@@ -7,7 +7,7 @@ import { markInternalTile } from '@mosetta/react/internal';
 import '@mosetta/ui/platform-theme.css';
 import '../content/workbenchScale.css';
 import './treeView.css';
-import { ReactElement, useEffect, useMemo, useRef } from 'react';
+import { ReactElement, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { DI_CONTAINER_TOKEN } from '@mosetta/di';
 import { DOCK_TAB_TOKEN } from '@mosetta/ui';
 import { useEditingSession } from '../content/useEditingSession';
@@ -68,6 +68,20 @@ function TreeViewLive(): ReactElement {
   }, [dockTab, state.kind, state.pageName]);
 
   const rootRef = useRef<HTMLDivElement>(null);
+  // Embedded hosts own their shell stylesheet and can update the tree independently.
+  // Collapse a layout-consuming handle while preserving its border and drag hit area.
+  useLayoutEffect(() => {
+    const panel = rootRef.current?.closest('[data-tree-panel]');
+    const handle = panel?.nextElementSibling;
+    if (!(handle instanceof HTMLElement) || !handle.matches('.mosetta-embedded-editor__splitter')) return;
+    const style = getComputedStyle(handle);
+    if (style.marginInlineEnd !== '0px') return;
+    const previous = handle.style.cssText;
+    handle.style.marginInlineEnd = `-${style.width}`;
+    handle.style.position = 'relative';
+    handle.style.zIndex = '3';
+    return () => { handle.style.cssText = previous; };
+  }, [Boolean(state.doc)]);
   const clickedHere = useRef<string | null>(null);
   const { foldedHere, toggleFold } = useTreeFoldAndFollow(state, rootRef, clickedHere, project.treeOf);
   const { drag, onPointerDown, onKeyDown } = useTreeMove(rootRef, session, state, notices);

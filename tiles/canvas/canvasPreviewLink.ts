@@ -1,5 +1,5 @@
 // Editor side of the MessageChannel conversation with PreviewAgent inside the canvas iframe.
-import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { IPageDoc } from '@mosetta/content';
 import {
   INodeBox,
@@ -15,15 +15,17 @@ import type { IPreviewFrameHost } from './previewFrameHost';
 import { ScrollWatch } from './scrollWatch';
 import { SCROLL_LULL_MS } from './canvasOverlayModel';
 import type { TViewportPreset } from './canvasViewportPresets';
-import { frameFits, useFrameSizeWatch, useStaleFailsafe } from './canvasFrameWatch';
-import type { IFrameSize } from './canvasFrameWatch';
+import { projectRect, projectViewport, frameFits, useFrameSizeWatch, useStaleFailsafe } from './canvasFrameWatch';
+import type { TCanvasViewport } from './useCanvasViewportPreset';
+import type { IFrameSize, IScreenViewport } from './canvasFrameWatch';
 
 export interface IPreviewLink {
   readonly scrolling: boolean;
   readonly boxes: readonly INodeBox[];
   readonly slots: readonly ISlotBox[];
   readonly units: ReadonlySet<string> | null;
-  readonly viewport: IPreviewViewport | null;
+  readonly viewport: IScreenViewport | null;
+  readonly layout?: TCanvasViewport['layout'];
   /** the frame's own box, or null where nothing lays out (a test DOM) */
   readonly frameSize: IFrameSize | null;
   /** the boxes were measured for another viewport preset: not this frame, not to be drawn */
@@ -42,6 +44,7 @@ export interface IPreviewLink {
 
 export interface IPreviewLinkOptions {
   readonly frameKey: string;
+  readonly layout?: TCanvasViewport['layout'];
   readonly preset: TViewportPreset;
   readonly onPick: (nodeId: string | null, ctrl: boolean, part: string | null) => void;
   readonly onHover: (nodeId: string | null, part: string | null) => void;
@@ -51,6 +54,7 @@ export interface IPreviewLinkOptions {
 
 function createOverlaySlider(
   overlayRef: RefObject<HTMLDivElement | null>,
+  scale: RefObject<number>,
   scrollBase: RefObject<{ x: number; y: number }>,
 ): { slide: (x: number, y: number) => boolean; reset: () => void } {
   let slid = { x: 0, y: 0 };
@@ -63,9 +67,11 @@ function createOverlaySlider(
       if (!layer || (slid.x === x && slid.y === y)) return false;
       slid = { x, y };
       const { x: baseX, y: baseY } = scrollBase.current;
-      layer.style.setProperty('--canvas-scroll-dx', (baseX - x) + 'px');
-      layer.style.setProperty('--canvas-scroll-dy', (baseY - y) + 'px');
-      layer.style.transform = x === baseX && y === baseY ? '' : `translate(${baseX - x}px, ${baseY - y}px)`;
+      const dx = (baseX - x) * scale.current;
+      const dy = (baseY - y) * scale.current;
+      layer.style.setProperty('--canvas-scroll-dx', dx + 'px');
+      layer.style.setProperty('--canvas-scroll-dy', dy + 'px');
+      layer.style.transform = x === baseX && y === baseY ? '' : `translate(${dx}px, ${dy}px)`;
       return true;
     },
   };
@@ -100,8 +106,8 @@ interface IGeometryHandlers {
   readonly slider: { slide: (x: number, y: number) => boolean; reset: () => void };
   readonly scroll: ScrollWatch;
   readonly frameSize: RefObject<IFrameSize | null>;
-  readonly preset: RefObject<TViewportPreset>;
-  readonly setMeasured: (preset: TViewportPreset) => void;
+  readonly preset: RefObject<string>;
+  readonly setMeasured: (preset: string) => void;
   readonly setBoxes: (boxes: readonly INodeBox[]) => void;
   readonly setParts: (parts: readonly INodeBox[]) => void;
   readonly setSlots: (slots: readonly ISlotBox[]) => void;
@@ -115,6 +121,8 @@ interface IGeometryHandlers {
 function dispatchPreviewEvent(event: TPreviewEvent, handlers: IGeometryHandlers): void {
   switch (event.t) {
     case 'geometry':
+      // Late messages must not replace a fresh measurement after a rotation or a resize.
+      if (!frameFits(event.viewport, handlers.frameSize.current)) return;
       handlers.scrollBase.current = event.scroll;
       handlers.slider.reset();
       handlers.slider.slide(event.scroll.x, event.scroll.y);
@@ -124,9 +132,7 @@ function dispatchPreviewEvent(event: TPreviewEvent, handlers: IGeometryHandlers)
       if (event.units) handlers.setUnits(new Set(event.units));
       handlers.setViewport(event.viewport);
       handlers.scroll.settled();
-      // a measurement of the frame as it is NOW ends the wait; one of the frame before the
-      // author switched the preset leaves the overlay hidden until the next
-      if (frameFits(event.viewport, handlers.frameSize.current)) handlers.setMeasured(handlers.preset.current);
+      handlers.setMeasured(handlers.preset.current);
       return;
     case 'scroll':
       if (handlers.slider.slide(event.x, event.y)) handlers.scroll.moved();
@@ -143,13 +149,19 @@ function dispatchPreviewEvent(event: TPreviewEvent, handlers: IGeometryHandlers)
 
 export function usePreviewLink(options: IPreviewLinkOptions): IPreviewLink {
   const { frameKey, preset, onPick, onHover, previewHost = null, initialDocRef } = options;
+  const { layout } = options;
+  const scale = layout?.scale ?? 1;
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
   const [boxes, setBoxes] = useState<readonly INodeBox[]>([]);
   const [parts, setParts] = useState<readonly INodeBox[]>([]);
   const [slots, setSlots] = useState<readonly ISlotBox[]>([]);
   const [units, setUnits] = useState<ReadonlySet<string> | null>(null);
   const [viewport, setViewport] = useState<IPreviewViewport | null>(null);
   const [frameSize, setFrameSize] = useState<IFrameSize | null>(null);
-  const [measured, setMeasured] = useState<TViewportPreset>(preset);
+  // Rotation, full screen and edits to W/H can all resize a frame without changing modes.
+  const measurementKey = layout ? `${preset}:${layout.width}x${layout.height}` : preset;
+  const [measured, setMeasured] = useState<string>(measurementKey);
   const [hovered, setHovered] = useState<{ id: string | null; part: string | null; ctrl: boolean }>({ id: null, part: null, ctrl: false });
   const [connected, setConnected] = useState(false);
   const [scrolling, setScrolling] = useState(false);
@@ -160,8 +172,8 @@ export function usePreviewLink(options: IPreviewLinkOptions): IPreviewLink {
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const scrollBase = useRef({ x: 0, y: 0 });
   const frameSizeRef = useRef<IFrameSize | null>(null);
-  const presetRef = useRef(preset);
-  presetRef.current = preset;
+  const presetRef = useRef(measurementKey);
+  presetRef.current = measurementKey;
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
   const hoverRef = useRef(onHover);
@@ -177,7 +189,7 @@ export function usePreviewLink(options: IPreviewLinkOptions): IPreviewLink {
     setMeasured(presetRef.current);
 
     const scroll = new ScrollWatch(setScrolling, SCROLL_LULL_MS);
-    const slider = createOverlaySlider(overlayRef, scrollBase);
+    const slider = createOverlaySlider(overlayRef, scaleRef, scrollBase);
     const stopFollow = startSameOriginScrollFollow(frameRef, slider.slide, scroll);
     const handlers: IGeometryHandlers = {
       scrollBase, slider, scroll, frameSize: frameSizeRef, preset: presetRef, setMeasured,
@@ -223,17 +235,25 @@ export function usePreviewLink(options: IPreviewLinkOptions): IPreviewLink {
 
   const command = useCallback((message: TPreviewCommand) => portRef.current?.postMessage(message), []);
   useFrameSizeWatch({ sheet: sheetRef, frameSize: frameSizeRef, setFrameSize, connected, command });
-  const stale = measured !== preset;
+  const stale = measured !== measurementKey;
   useStaleFailsafe({ stale, preset: presetRef, setMeasured });
 
   // the author switched the preset: the agent re-measures on its own resize — this one is certain
   useEffect(() => {
     command({ t: 'measure' });
-  }, [preset, command]);
+  }, [measurementKey, scale, command]);
 
+  const geometry = useMemo(() => ({
+    boxes: boxes.map((box) => projectRect(box, scale)),
+    parts: parts.map((box) => projectRect(box, scale)),
+    slots: slots.map((slot) => ({
+      ...slot, x: slot.x * scale, y: slot.y * scale, area: slot.area && projectRect(slot.area, scale),
+    })),
+  }), [boxes, parts, slots, scale]);
   return {
-    scrolling, boxes, units, slots, viewport, frameSize, stale,
-    hoveredId: hovered.id, hoveredPart: hovered.part, parts, hoveredCtrl: hovered.ctrl,
+    scrolling, ...geometry, units, layout, frameSize, stale,
+    viewport: viewport && projectViewport(viewport, scale, layout?.x ?? 0),
+    hoveredId: hovered.id, hoveredPart: hovered.part, hoveredCtrl: hovered.ctrl,
     connected, command, sheetRef, overlayRef, frameRef,
   };
 }

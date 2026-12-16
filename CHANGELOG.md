@@ -1,5 +1,10 @@
 # @mosetta/editor
 
+## 0.0.148
+
+- Preview real desktop, tablet and phone resolutions in scaled frames, rotate devices, or set a responsive size. Full screen always fills the window.
+- Keep inspector actions and compact labels visible while scrolling, and resize the tree without a gap beside the canvas.
+
 ## 0.0.147
 
 - Choose tiles and prefabs in a centered Canvas dialog with live previews, five recent insertions and keyboard search across palettes.

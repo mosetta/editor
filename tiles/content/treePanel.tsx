@@ -12,7 +12,7 @@ interface ITreePanelProps {
   readonly onCommit: (width: number) => void;
 }
 
-// Leave space for the canvas and the handle. A narrow window temporarily constrains
+// Leave space for the canvas. A narrow window temporarily constrains
 // the panel without replacing the user's saved width when the window grows again.
 function usePanelBounds(panel: RefObject<HTMLElement | null>): number {
   const [maximum, setMaximum] = useState(TREE_WIDTH_MAX);
@@ -22,7 +22,7 @@ function usePanelBounds(panel: RefObject<HTMLElement | null>): number {
     const view = tree?.ownerDocument.defaultView;
     if (!tree || !desk || !view?.ResizeObserver) return undefined;
     function fitDesk(width: number): void {
-      const room = Math.floor(width) - 320 - 6;
+      const room = Math.floor(width) - 320;
       setMaximum(Math.max(TREE_WIDTH_MIN, Math.min(TREE_WIDTH_MAX, room)));
     }
     fitDesk(desk.clientWidth);

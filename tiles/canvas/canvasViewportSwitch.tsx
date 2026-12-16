@@ -1,12 +1,15 @@
-// The VIEWPORT SWITCH of the Canvas action bar: one of three widths for the page in the frame —
-// Desktop, Tablet, Mobile. A radiogroup: the arrow keys walk the choices and check the one they
-// land on; a click checks the one under the pointer.
 import type { ReactElement } from 'react';
 import { DesktopIcon, MobileIcon, TabletIcon } from './canvasToolbarIcons';
 import { ViewportPresets } from './canvasViewportPresets';
 import type { TViewportPreset } from './canvasViewportPresets';
 
-const GLYPHS: Record<TViewportPreset, ReactElement> = { desktop: DesktopIcon, tablet: TabletIcon, mobile: MobileIcon };
+const ResponsiveIcon = (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+    <path d="M1 2v12M15 2v12M3 8h10M6 5 3 8l3 3m4-6 3 3-3 3" />
+  </svg>
+);
+
+const GLYPHS: Record<TViewportPreset, ReactElement> = { desktop: DesktopIcon, tablet: TabletIcon, mobile: MobileIcon, responsive: ResponsiveIcon };
 
 /** the radio an arrow key steps to from `id` (wrapping past either end); null for any other key */
 function steppedFrom(id: TViewportPreset, key: string): TViewportPreset | null {

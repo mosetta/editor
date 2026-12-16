@@ -15,6 +15,7 @@ import { Outline } from '../tiles/canvas/canvasInspectorBox';
 import { usePreviewLink } from '../tiles/canvas/canvasPreviewLink';
 import type { IPreviewLink } from '../tiles/canvas/canvasPreviewLink';
 import type { IPreviewFrameHost } from '../tiles/canvas/previewFrameHost';
+import { ResponsiveSize, ScreenControls } from '../tiles/canvas/canvasScreenControls';
 import { ViewportSwitch } from '../tiles/canvas/canvasViewportSwitch';
 import { VIEWPORT_PRESET_TOKEN, VIEWPORT_STORAGE_KEY, ViewportPresetStore } from '../tiles/canvas/canvasViewportPresets';
 import type { TViewportPreset } from '../tiles/canvas/canvasViewportPresets';
@@ -90,14 +91,15 @@ describe('the viewport switch', () => {
     tip: radio.getAttribute('data-tooltip'),
   }));
 
-  it('is a radiogroup of three named choices, the drawn one checked and the only one Tab reaches', () => {
+  it('is a radiogroup of four named choices, the drawn one checked and the only one Tab reaches', () => {
     const { host } = mount(switchProbe, { start: 'mobile', onPreset: () => undefined });
     const group = host.querySelector('[role="radiogroup"]');
     expect(group?.getAttribute('aria-label')).toBe('Width of the preview');
     expect(radios(host)).toEqual([
-      { id: 'desktop', checked: 'false', tab: -1, name: 'Desktop', tip: 'Desktop — the page as wide as this canvas' },
-      { id: 'tablet', checked: 'false', tab: -1, name: 'Tablet', tip: 'Tablet — the page 768\u00A0px wide, the width of a tablet' },
-      { id: 'mobile', checked: 'true', tab: 0, name: 'Mobile', tip: 'Mobile — the page 390\u00A0px wide, the width of a phone' },
+      { id: 'desktop', checked: 'false', tab: -1, name: 'Desktop', tip: 'Desktop — browser window' },
+      { id: 'tablet', checked: 'false', tab: -1, name: 'Tablet', tip: 'Tablet — iPad screen' },
+      { id: 'mobile', checked: 'true', tab: 0, name: 'Mobile', tip: 'Mobile — phone screen' },
+      { id: 'responsive', checked: 'false', tab: -1, name: 'Responsive', tip: 'Responsive — fit the canvas or enter a size' },
     ]);
   });
 
@@ -120,13 +122,15 @@ describe('the viewport switch', () => {
     press('ArrowDown');
     expect(onPreset.mock.calls.at(-1)).toEqual(['mobile']);
     press('ArrowRight');
+    expect(onPreset.mock.calls.at(-1)).toEqual(['responsive']);
+    press('ArrowRight');
     expect(onPreset.mock.calls.at(-1), 'past the last, back to the first').toEqual(['desktop']);
     press('ArrowLeft');
-    expect(onPreset.mock.calls.at(-1), 'before the first, to the last').toEqual(['mobile']);
+    expect(onPreset.mock.calls.at(-1), 'before the first, to the last').toEqual(['responsive']);
     press('Home');
     expect(onPreset.mock.calls.at(-1)).toEqual(['desktop']);
     press('End');
-    expect(onPreset.mock.calls.at(-1)).toEqual(['mobile']);
+    expect(onPreset.mock.calls.at(-1)).toEqual(['responsive']);
     const before = onPreset.mock.calls.length;
     press('a');
     press('Tab');
@@ -144,6 +148,29 @@ describe('the viewport choice across the canvases of a workbench', () => {
     return createElement(ProvideDi, { di },
       createElement(ProvideDiScope, { scope: GlobalScope.singleton() }, ...names.map((name) => createElement(CanvasProbe, { key: name, name }))));
   }
+
+  it('rotates a device and replaces its shared Select with two inputs in Responsive mode', () => {
+    const di = new DiContainer();
+    di.registerValueOfToken(DI_CONTAINER_TOKEN, di);
+    const store = new ViewportPresetStore(null);
+    di.registerValueOfToken(VIEWPORT_PRESET_TOKEN, store);
+    store.select('mobile');
+    function Controls(): ReactElement {
+      const viewport = useCanvasViewportPreset();
+      return viewport.preset === 'responsive'
+        ? createElement(ResponsiveSize, { viewport })
+        : createElement(ScreenControls, { viewport });
+    }
+    const { host } = mount(() => createElement(ProvideDi, { di },
+      createElement(ProvideDiScope, { scope: GlobalScope.singleton() }, createElement(Controls))), {});
+    expect(host.querySelector('select')).toBeNull();
+    expect(host.textContent).toContain('393×852');
+    act(() => host.querySelector<HTMLButtonElement>('[data-test-id="canvas-rotate"]')!.click());
+    expect(host.textContent).toContain('852×393');
+    act(() => store.select('responsive'));
+    expect(host.querySelectorAll('input[type="number"]')).toHaveLength(2);
+    expect(host.querySelector('[data-test-id="canvas-resolution"]')).toBeNull();
+  });
 
   it('is one choice: a pick in one canvas is drawn by them all, and remembered', () => {
     const di = new DiContainer();

@@ -2,14 +2,16 @@
 import { DEFAULT_SLOT, PageTreeOps, unitOf } from '@mosetta/content';
 import type { IBlueprintNodeDoc, IInsertionPoint, IPageDoc } from '@mosetta/content';
 import { parseBlueprintRef } from '@mosetta/runtime/naming';
-import type { INodeBox, IPreviewViewport, ISlotBox } from '../previewBridge/previewBridgeCommon';
+import type { INodeBox, ISlotBox } from '../previewBridge/previewBridgeCommon';
+import type { IScreenViewport } from './canvasFrameWatch';
 import { GhostGeometry, TAG_HEIGHT } from './ghosts';
 import { PopoverPlacer } from './popoverPlacement';
 import type { IPopoverPlacement, IRect } from './popoverPlacement';
 
-export const CONTROL_HEIGHT = 36;
+export const CONTROL_HEIGHT = 20;
+const ACTION_SIZE = 34;
 const TAB_SIZE = 26;
-const STRIP_MIN_WIDTH = 240;
+const STRIP_MIN_WIDTH = 176;
 export const INSERT_POPOVER_WIDTH = 320;
 export const RESIZE_MEASURE_MS = 120;
 export const SCROLL_LULL_MS = 600;
@@ -74,7 +76,9 @@ export interface IToolFace {
 
 export interface ISelectionLayout extends IRect {
   readonly inside: boolean;
-  readonly stripX: number;
+  readonly actionX: number;
+  readonly actionY: number;
+  readonly stripRight: number;
   readonly stripLift: number;
   readonly stripWidth: number;
   readonly above: number;
@@ -99,7 +103,7 @@ export class CanvasOverlayModel {
   }
 
   /** Only the visible intersection is outlined. Size and popover placement still use the real box. */
-  static selectionLayout(box: IRect, view: IPreviewViewport): ISelectionLayout | null {
+  static selectionLayout(box: IRect, view: IScreenViewport, actions = 2): ISelectionLayout | null {
     const inset = view.stickyTopInset ?? 0;
     // The header itself (and its children) can be selected.
     const top = box.y >= 0 && box.y + box.height <= inset ? 0 : inset;
@@ -111,22 +115,30 @@ export class CanvasOverlayModel {
 
     // Reserve the middle of the edge for the tab. On narrow blocks give it a separate row.
     const inside = y - top < CONTROL_HEIGHT;
-    const room = (width - TAB_SIZE) / 2;
+    const outside = view.width + (view.rightRoom ?? 0) - x - width >= ACTION_SIZE;
+    const actionX = outside ? width : Math.max(-x, width - ACTION_SIZE);
+    const actionY = Math.max(top - y, Math.min(0, view.height - y - actions * ACTION_SIZE));
+    const reserve = actions && !outside && (inside || actionY < 0) ? ACTION_SIZE : 0;
+    const room = (width - TAB_SIZE) / 2 - reserve;
     const narrow = room < STRIP_MIN_WIDTH;
-    const stripWidth = Math.min(view.width, narrow ? Math.max(width, STRIP_MIN_WIDTH) : room);
-    const stripX = Math.min(0, view.width - stripWidth - x);
+    const stripWidth = Math.min(view.width - reserve, narrow ? Math.max(width - reserve, STRIP_MIN_WIDTH) : room);
+    const stripRight = Math.min(reserve, x + width - stripWidth);
     const row = inside ? CONTROL_HEIGHT : 0;
     // When just a sliver is visible at the bottom, keep two distinct hit targets.
     // On a narrow block the strip occupies the same column, so lift it with the tabs.
     const last = view.height - y - TAB_SIZE;
-    const above = Math.min(last - TAB_SIZE, narrow ? row : inside ? 0 : -TAB_SIZE);
+    const above = Math.min(last - TAB_SIZE, narrow ? row : inside || y - top < TAB_SIZE ? 0 : -TAB_SIZE);
     const below = Math.min(last, Math.max(height, above + TAB_SIZE));
     const stripLift = narrow && !inside ? Math.max(0, -above) : 0;
-    const middle = Math.min(view.height - y - TAB_SIZE, Math.max(row, (height - TAB_SIZE) / 2));
+    const middle = Math.min(last, Math.max(row, (height - TAB_SIZE) / 2));
     const left = Math.max(0, x - TAB_SIZE) - x;
-    const right = Math.min(view.width - x - TAB_SIZE, Math.max(width, left + TAB_SIZE));
-    const center = Math.min(view.width - x - TAB_SIZE, Math.max(-x, (width - TAB_SIZE) / 2));
-    return { x, y, width, height, inside, stripX, stripLift, stripWidth, above, below, left, right, center, middle };
+    const edge = Math.min(view.width - x - TAB_SIZE, Math.max(width, left + TAB_SIZE));
+    const overlaps = actions > 0 && middle < actionY + actions * ACTION_SIZE
+      && edge < actionX + ACTION_SIZE && edge + TAB_SIZE > actionX;
+    const right = overlaps ? Math.max(-x, actionX - TAB_SIZE) : edge;
+    const tabLimit = actions && !outside ? actionX : view.width - x;
+    const center = Math.max(-x, Math.min(tabLimit - TAB_SIZE, (width - TAB_SIZE) / 2));
+    return { x, y, width, height, inside, actionX, actionY, stripRight, stripLift, stripWidth, above, below, left, right, center, middle };
   }
 
   static slotLabel(owner: string, slot: string): string {
@@ -215,6 +227,10 @@ export class CanvasOverlayModel {
     }
     found.push(...CanvasOverlayModel.siblingGhosts({ doc, selectedId, liveSlots, byId }));
     return found;
+  }
+
+  static stagePoint<T extends { x: number; y: number }>(point: T, origin?: { x: number; y: number }): T {
+    return origin ? { ...point, x: point.x + origin.x, y: point.y + origin.y } : point;
   }
 
   static computeInsertPlacement(options: {

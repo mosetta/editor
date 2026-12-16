@@ -1,5 +1,5 @@
 // Canvas viewport shell: the action bar over the stage that holds the preview, the overlay, the popovers.
-import type { CSSProperties, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import type { EditingSession, IEditingState, IPageDoc } from '@mosetta/content';
 import type { IPaletteDrafts } from '../content/contentCommon';
 import type { EditingNotices } from '../content/editingNotices';
@@ -15,8 +15,7 @@ import { ActionBar } from './canvasToolbar';
 import type { ICanvasPublishControls, ICanvasUpgradesControls } from './canvasSessionActions';
 import type { ICanvasOverlayState, ICanvasSettingsPopoverControls, ICanvasToolSelection } from './canvasOverlayController';
 import { CanvasStageBody } from './canvasStage';
-import { ViewportPresets } from './canvasViewportPresets';
-import type { TViewportPreset } from './canvasViewportPresets';
+import type { TCanvasViewport } from './useCanvasViewportPreset';
 
 export interface ICanvasViewportProps {
   readonly doc: IPageDoc;
@@ -37,9 +36,7 @@ export interface ICanvasViewportProps {
   readonly previewHref: string;
   readonly previewHost: IPreviewFrameHost | null;
   readonly docKey: string;
-  /** the viewport preset the frame is drawn at — the author's one choice for every canvas */
-  readonly preset: TViewportPreset;
-  readonly onPreset: (next: TViewportPreset) => void;
+  readonly viewport: TCanvasViewport;
   readonly link: IPreviewLink;
   readonly chromes: readonly IChromeNode[];
   readonly openChrome: string | null;
@@ -144,8 +141,7 @@ function CanvasActionBar({ props }: { readonly props: ICanvasViewportProps }): R
                onShare={() => CanvasClipboardController.sharePreview({ previewToken, pattern, previewHref, notices })}
                onRestart={onRestart}
                onFullscreen={() => onFullscreen(true)}
-               viewport={props.preset}
-               onViewport={props.onPreset}
+               viewport={props.viewport}
                onInspecting={(on) => session.setInspecting(on)}
                onCut={() => CanvasClipboardController.cutSelection(session, notices)}
                onCopy={() => CanvasClipboardController.copySelection(session, notices)}
@@ -161,22 +157,15 @@ function CanvasActionBar({ props }: { readonly props: ICanvasViewportProps }): R
   );
 }
 
-/** the device preset's real width, handed to the stylesheet as the sheet's width */
-function deviceWidthStyle(preset: TViewportPreset): CSSProperties & Record<'--canvas-device-width', string> | undefined {
-  const width = ViewportPresets.of(preset).width;
-  return width === null ? undefined : { '--canvas-device-width': `${width}px` };
-}
-
 export function CanvasViewport(props: ICanvasViewportProps): ReactElement {
-  const { state, session, fullscreen, preset, markInteractive, markHovered, markLeft } = props;
-  const device = ViewportPresets.isDevice(preset);
+  const { state, session, fullscreen, viewport, markInteractive, markHovered, markLeft } = props;
+  const { preset, layout: { framed: device } } = viewport;
   return (
     <TooltipHost>
       <div className={`canvas-view dock-panel-flush${fullscreen ? ' canvas-view--fullscreen' : ''}${device ? ' canvas-view--device' : ''}`}
            data-canvas={state.pageName ?? undefined}
            data-fullscreen={fullscreen || undefined}
            data-viewport={preset}
-           style={deviceWidthStyle(preset)}
            onPointerDownCapture={markInteractive}
            onPointerEnter={markHovered}
            onPointerLeave={() => {

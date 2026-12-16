@@ -1,7 +1,8 @@
 // The Canvas stage: the room the preview is laid out in, the frame's sheet under the inspector
 // overlay and its popovers, and what covers the stage itself — the full screen's way back, the
 // providers' chrome, a tool, the modals.
-import type { ReactElement } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
+import { ScreenControls } from './canvasScreenControls';
 import { CanvasInspectorOverlay } from './canvasInspectorOverlay';
 import { CanvasSheetPopovers, CanvasStagePanels } from './canvasStagePopovers';
 import type { ICanvasStagePopoversProps } from './canvasStagePopovers';
@@ -23,7 +24,7 @@ function popoverPropsOf(props: ICanvasViewportProps): ICanvasStagePopoversProps 
     popoverSize: pop.popoverSize, onResizePopover: pop.resizePopover, onPopoverContent: pop.tellPopoverContent, onSettingsLoading: pop.tellSettingsLoading,
     onCloseSettings: overlay.isRootSelected ? () => pop.setPageSettingsFor(null) : () => pop.setSettingsShown(false),
     settingsSeam: overlay.settingsSeam, ghostOnSeam: overlay.ghostOnSeam, onPickPlace: overlay.pickPlace, onHoverAdd: overlay.setHoveredAdd,
-    stageSize: overlay.stageSize, versions: up.upgrades.versions, takesDrafts, paletteDrafts, pageOverrides,
+    stageSize: props.viewport.layout.stage, versions: up.upgrades.versions, takesDrafts, paletteDrafts, pageOverrides,
   };
 }
 
@@ -49,21 +50,25 @@ function FullscreenCloseButton({ onExit }: { readonly onExit: () => void }): Rea
 export function CanvasStageBody({ props }: { readonly props: ICanvasViewportProps }): ReactElement {
   const { doc, state, session, fullscreen, inspecting, ctrlHeld, tokenEntity, src, frameKey, rebuilds, previewHost, link, overlay, pop, onFullscreen } = props;
   const popovers = popoverPropsOf(props);
+  const { layout, stageRef } = props.viewport;
+  const { x, y, width, height, scale, framed } = layout;
   return (
-    <div className="canvas-view__stage">
+    <div className="canvas-view__stage" ref={stageRef}>
       <div className="canvas-view__scroll">
-        {/* THE SHEET is the frame's exact box. The overlay and the popovers are placed from its
-            corner, so every number the preview reports is drawn where it was measured — whatever
-            width the viewport preset gave the frame (canvas.css, .canvas-view__sheet) */}
-        <div className="canvas-view__sheet"
-             ref={link.sheetRef}>
-          <iframe key={frameKey}
-                  ref={link.frameRef}
-                  className="canvas-view__frame"
-                  title={state.revision != null ? `preview: ${tokenEntity} r${state.revision}` : `preview: ${tokenEntity} draft ${state.draftId}`}
-                  data-preview-src={src}
-                  data-frame-build={rebuilds}
-                  src={previewHost ? undefined : src} />
+        {framed && <ScreenControls viewport={props.viewport} />}
+        <div className="canvas-view__screen"
+             style={{ left: x, top: y, width: width * scale, height: height * scale, '--canvas-room': `${x}px` } as CSSProperties}>
+          <div className="canvas-view__sheet"
+               ref={link.sheetRef}
+               style={{ width, height, transform: `scale(${scale})` }}>
+            <iframe key={frameKey}
+                    ref={link.frameRef}
+                    className="canvas-view__frame"
+                    title={state.revision != null ? `preview: ${tokenEntity} r${state.revision}` : `preview: ${tokenEntity} draft ${state.draftId}`}
+                    data-preview-src={src}
+                    data-frame-build={rebuilds}
+                    src={previewHost ? undefined : src} />
+          </div>
           <CanvasInspectorOverlay doc={doc}
                                   state={state}
                                   session={session}
@@ -93,8 +98,8 @@ export function CanvasStageBody({ props }: { readonly props: ICanvasViewportProp
                                   onToggleSettings={() => pop.setSettingsShown((shown) => !shown)}
                                   onPickPlace={overlay.pickPlace}
                                   onHoverAdd={overlay.setHoveredAdd} />
-          <CanvasSheetPopovers {...popovers} />
         </div>
+        <CanvasSheetPopovers {...popovers} />
       </div>
       {fullscreen && <FullscreenCloseButton onExit={() => onFullscreen(false)} />}
       <CanvasStagePanels {...popovers} />

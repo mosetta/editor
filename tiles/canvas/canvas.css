@@ -1,28 +1,8 @@
 .canvas-view {
-  --canvas-bar: calc(var(--mosetta-wb-icon-box) + 8px);
-
-  /* Room under the page for the control that adds a block AFTER the last one. That control stands
-     at the page's bottom edge, so a page whose content ends exactly at the bottom of the frame
-     leaves it nowhere to be: outside, where the surface clips it. The strip is both where it can
-     be drawn and the few pixels of scroll that bring the page's own end into view. */
-  --canvas-foot: 24px;
-
   display: flex;
   flex-direction: column;
   height: 100%;
   background: var(--nc-bg);
-}
-
-/* The page over everything else has no foot strip (see the stage below) */
-.canvas-view--fullscreen {
-  --canvas-foot: 0px;
-}
-
-/* A DEVICE preset — Tablet or Mobile: the frame gets a real width of its own (the canvas hands it
-   down as --canvas-device-width) and stands centred in the stage with room on every side */
-.canvas-view--device {
-  --canvas-gutter: 16px;
-  --canvas-device-min-height: 320px;
 }
 
 /* The toolbar may wrap on narrow canvases. */
@@ -113,7 +93,7 @@ a.canvas-view__action {
   }
 }
 
-/* THE VIEWPORT SWITCH (canvasViewportSwitch.tsx): three widths for the page in the frame, as one
+/* THE VIEWPORT SWITCH (canvasViewportSwitch.tsx): four modes for the page in the frame, as one
    compact group the height of a bar button. The checked one is lit as a button that is on; the
    others wait beside it. */
 .canvas-view__viewports {
@@ -325,22 +305,17 @@ a.canvas-view__action {
   background: none;
 }
 
-/* The frame lives in the stage's CONTENT box, the overlay in its padding box — so the foot strip
-   below the frame is drawable while the frame itself ends above it. Its colour is the bar's: the
-   page is bracketed by two neutral strips, and neither is mistaken for the page. */
 .canvas-view__stage {
   position: relative;
   box-sizing: border-box;
   flex: 1;
   min-height: 0;
-  padding-bottom: var(--canvas-foot);
   background: var(--nc-bg);
 }
 
 /* The page over everything else. Fixed rather than moved into another container on purpose:
    re-parenting an iframe reloads it, and "look at the page" must not restart the page.
-   No foot strip either: it is room for a control that is not drawn here (nothing of the editor
-   is), and full screen means the page gets the whole screen. */
+ */
 .canvas-view--fullscreen .canvas-view__stage {
   position: fixed;
   inset: 0;
@@ -372,49 +347,105 @@ a.canvas-view__action {
   height: var(--mosetta-wb-icon-sm);
 }
 
-/* THE ROOM the frame is laid out in: the stage's content box, the foot strip below it left out.
-   Under a device preset it becomes the stage's scrolling floor — a bar's height above the frame
-   for the topmost block's label, a gutter on either side, the foot strip below — and scrollbars
-   wherever the frame is wider or taller than the canvas. The frame stands centred while it fits;
-   when it does not, it starts at the left edge and the stage scrolls to its far side. */
 .canvas-view__scroll {
   position: absolute;
-  inset: 0 0 var(--canvas-foot) 0;
-}
-
-.canvas-view--device .canvas-view__scroll {
   inset: 0;
-  overflow: auto;
-  padding: var(--canvas-bar) var(--canvas-gutter) var(--canvas-foot);
+  overflow: clip;
 }
 
-/* THE SHEET — the frame's exact box. Every number the preview reports is measured from the
-   sheet's top-left corner, and the overlay and the popovers hang off that same corner: nothing is
-   translated between the two, so there is nothing to get out of step. On Desktop the sheet IS the
-   stage's content box; under a device preset it is the device, and its height is the room left. */
+.canvas-view__dimensions,
+.canvas-view__devices {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--nc-ink);
+  font: var(--mosetta-wb-font-sm)/1.3 ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.canvas-view__dimensions label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.canvas-view__dimensions input {
+  box-sizing: border-box;
+  width: 5em;
+  height: var(--mosetta-wb-icon-box);
+  padding: 0 4px;
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+  background: var(--nc-bg);
+}
+
+.canvas-view__dimensions input:focus {
+  outline: none;
+  border-color: var(--nc-accent);
+  box-shadow: var(--nc-focus-shadow);
+}
+
+.canvas-view__devices {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 16px);
+  height: 32px;
+}
+
+.canvas-view__resolution.nc-select {
+  width: 235px;
+  min-height: 28px;
+  padding: 4px 8px;
+}
+
+/* The sheet owns the real layout size. Its parent and inspector use canvas pixels. */
+.canvas-view__screen,
 .canvas-view__sheet {
-  position: relative;
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  transform-origin: top left;
 }
 
-.canvas-view--device .canvas-view__sheet {
-  width: var(--canvas-device-width);
-  min-height: var(--canvas-device-min-height);
-  margin: 0 auto;
-}
-
-/* the device's frame: a hairline and a soft shadow on the theme's own tokens — the page is the
-   device's screen, and nothing of the editor is drawn inside it. The hairline lies just OUTSIDE
-   the frame's box, so no outline drawn to the frame's edge runs into it. */
-.canvas-view--device .canvas-view__sheet::before {
+.canvas-view--device .canvas-view__screen::before {
   content: "";
   position: absolute;
-  inset: -1px;
-  z-index: 1;
+  inset: -8px;
   border: 1px solid var(--nc-border-strong);
-  box-shadow: var(--nc-shadow-sm);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--nc-ink) 24%, var(--nc-surface));
+  box-shadow: var(--nc-shadow);
   pointer-events: none;
+}
+
+.canvas-view--device[data-viewport="mobile"] .canvas-view__screen::before {
+  border-radius: 30px;
+}
+
+.canvas-view--device[data-viewport="desktop"] .canvas-view__screen::before {
+  inset: -14px -2px -2px;
+  border-radius: 8px 8px 3px 3px;
+  background: var(--nc-surface);
+}
+
+.canvas-view--device[data-viewport="desktop"] .canvas-view__screen::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: -9px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--nc-danger);
+  box-shadow: 9px 0 var(--nc-warning), 18px 0 var(--nc-success);
+}
+
+.canvas-view--device[data-viewport="mobile"] .canvas-view__sheet,
+.canvas-view--device[data-viewport="tablet"] .canvas-view__sheet {
+  overflow: hidden;
+  border-radius: 4%;
 }
 
 .canvas-view__frame {
@@ -430,20 +461,11 @@ a.canvas-view__action {
   padding: 12px;
 }
 
-/* The drawing surface: covers the frame exactly, clips whatever hangs outside it, and lets every
-   event through — hit-testing happens inside the preview, on the real DOM. It reaches a bar's
-   height above the frame and the foot strip below it, where labels and controls hang; its sides
-   are the frame's own, whichever width a viewport preset gave it.
-   It CLIPS but never moves: the layer inside is what slides with the page. Sliding the clipping
-   box itself takes the visible window with it, and outlines start disappearing towards the edge
-   you scrolled away from. */
+/* Keep the right gutter open for inspector actions. Clip page geometry vertically. */
 .canvas-view__overlay {
   position: absolute;
-  top: calc(-1 * var(--canvas-bar));
-  right: 0;
-  bottom: calc(-1 * var(--canvas-foot));
-  left: 0;
-  overflow: hidden;
+  inset: 0 calc(-1 * var(--canvas-room)) 0 0;
+  overflow: clip;
   pointer-events: none;
 }
 
@@ -453,16 +475,9 @@ a.canvas-view__action {
   visibility: hidden;
 }
 
-/* What actually follows the page's scroll (see the canvas module: written straight to the node).
-   It starts at the FRAME's top, not at the surface's — the surface reaches a bar's height higher
-   so that a label belonging to the topmost block has somewhere to hang; every coordinate the
-   preview reports is still measured from the frame. */
 .canvas-view__layer {
   position: absolute;
-  top: var(--canvas-bar);
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0 var(--canvas-room) 0 0;
 }
 
 /* Layers, from the back: the map of resting places, then the block outlines (a selection has to
@@ -483,7 +498,17 @@ a.canvas-view__action {
 }
 
 .canvas-view__outline--select {
-  box-shadow: inset 0 0 0 2px var(--nc-inspector-select);
+  transform-origin: top left;
+  box-shadow: inset 0 0 0 calc(2px / var(--canvas-scale)) var(--nc-inspector-select);
+}
+
+.canvas-view__selection-tools {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% * var(--canvas-scale));
+  transform-origin: top left;
+  transform: scale(calc(1 / var(--canvas-scale)));
 }
 
 /* The PICK (Ctrl) mode wears YELLOW — the semantic colour of picking parts of the tree for
@@ -687,14 +712,14 @@ a.canvas-view__action {
   left: auto;
 }
 
-/* A single strip. Only corners facing away from the contact edge can be rounded. */
+/* Metadata follows the visible top edge independently of the action buttons. */
 .canvas-view__corner {
   position: absolute;
   bottom: calc(100% + var(--canvas-stripLift));
-  left: var(--canvas-stripX);
+  right: var(--canvas-stripRight);
   max-width: var(--canvas-stripWidth);
   width: max-content;
-  height: 36px;
+  height: 20px;
   display: flex;
   border-radius: 5px 5px 0 0;
 }
@@ -713,15 +738,15 @@ a.canvas-view__action {
   position: static;
   min-width: 0;
   overflow: hidden;
-  padding: 0 8px;
-  font-size: var(--mosetta-wb-font-sm);
-  line-height: 36px;
+  padding: 0 5px;
+  font-size: var(--mosetta-wb-font-xs);
+  line-height: 20px;
   text-overflow: ellipsis;
 }
 
 .canvas-view__corner .workbench__entity-badge {
   flex-shrink: 1;
-  line-height: 32px;
+  line-height: 16px;
 }
 
 .canvas-view__corner > :first-child {
@@ -754,11 +779,23 @@ a.canvas-view__action {
   flex-shrink: 0;
 }
 
+.canvas-view__actions {
+  position: absolute;
+  top: var(--canvas-actionY);
+  left: var(--canvas-actionX);
+  display: flex;
+  flex-direction: column;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
 .canvas-view__tag-action {
   position: relative;
   display: flex;
   flex: none;
-  width: 36px;
+  width: 34px;
+  height: 34px;
+  border-radius: 0;
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -798,7 +835,7 @@ a.canvas-view__action {
   color: var(--nc-accent-ink);
 }
 
-/* the block's settings, folded behind the chip: blue like the chip, pressed while they are out */
+/* Settings stay pressed while the form is open. */
 .canvas-view__tag-action--settings {
   background: var(--nc-inspector-select);
   color: var(--nc-info-ink);

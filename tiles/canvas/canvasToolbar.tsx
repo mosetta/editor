@@ -8,7 +8,8 @@ import type { INewDraftControl, IPublishControl, IToolFace, IUpdatesControl, TVe
 import { FullscreenIcon, InspectIcon, RestartIcon, ToolIcon, TreeIcon } from './canvasToolbarIcons';
 import { ToolbarEditAndShare, ToolbarStatusAndPublish } from './canvasToolbarSections';
 import { ViewportSwitch } from './canvasViewportSwitch';
-import type { TViewportPreset } from './canvasViewportPresets';
+import type { TCanvasViewport } from './useCanvasViewportPreset';
+import { ResponsiveSize } from './canvasScreenControls';
 
 const noSubscription = (): (() => void) => () => undefined;
 const noState = (): null => null;
@@ -36,8 +37,7 @@ export interface IActionBarProps {
   readonly publish: IPublishControl | null;
   readonly onRestart: () => void;
   readonly onFullscreen: () => void;
-  readonly viewport: TViewportPreset;
-  readonly onViewport: (next: TViewportPreset) => void;
+  readonly viewport: TCanvasViewport;
   readonly onInspecting: (on: boolean) => void;
   readonly onCut: () => void;
   readonly onCopy: () => void;
@@ -156,8 +156,9 @@ export function ActionBar(props: IActionBarProps): ReactElement {
               onClick={props.onFullscreen}>
         {FullscreenIcon}
       </button>
-      <ViewportSwitch preset={props.viewport}
-                      onPreset={props.onViewport} />
+      <ViewportSwitch preset={props.viewport.preset}
+                      onPreset={props.viewport.select} />
+      {props.viewport.preset === 'responsive' && <ResponsiveSize viewport={props.viewport} />}
       <button type="button"
               className="canvas-view__action canvas-view__action--picker"
               data-test-id="canvas-inspect-toggle"

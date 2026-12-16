@@ -1,6 +1,4 @@
-// The viewport presets of the Canvas: the three widths, the author's remembered choice in
-// localStorage (and what happens when the storage is missing or broken), and the test a page's
-// measurement is held to before the overlay draws it.
+import { screenLayout } from '../tiles/canvas/useCanvasViewportPreset';
 import { describe, expect, it } from 'vitest';
 import { DiContainer } from '@mosetta/di';
 import { frameFits, keepFrameSize } from '../tiles/canvas/canvasFrameWatch';
@@ -27,27 +25,50 @@ const blocked = (): never => {
 };
 
 describe('the viewport presets', () => {
-  it('are Desktop at the stage\u2019s own width, then Tablet and Mobile at a device\u2019s real width', () => {
-    expect(ViewportPresets.ALL.map((preset) => [preset.id, preset.width])).toEqual([['desktop', null], ['tablet', 768], ['mobile', 390]]);
-    expect(ViewportPresets.ALL.map((preset) => preset.label)).toEqual(['Desktop', 'Tablet', 'Mobile']);
-    expect(ViewportPresets.DEFAULT).toBe('desktop');
-    expect(ViewportPresets.isDevice('desktop')).toBe(false);
-    expect(ViewportPresets.isDevice('tablet') && ViewportPresets.isDevice('mobile')).toBe(true);
+  const stage = { width: 900, height: 700 };
+  const options = ViewportPresets.normalize();
+
+  it('starts on a real laptop and fits every framed preset with room on all sides', () => {
+    expect(ViewportPresets.ALL.map(({ label }) => label)).toEqual(['Desktop', 'Tablet', 'Mobile', 'Responsive']);
+    expect(screenLayout(ViewportPresets.DEFAULT, options, stage, false)).toMatchObject({ width: 1440, height: 900, framed: true });
+    for (const mode of ['desktop', 'tablet', 'mobile'] as const) {
+      const widths = ViewportPresets.choices(mode, options).map((choice) => {
+        const layout = screenLayout(mode, { ...options, [mode]: choice.label }, stage, false);
+        expect(layout.width).toBe(choice.width);
+        expect(layout.height).toBe(choice.height);
+        expect(layout.scale).toBeLessThanOrEqual(1);
+        expect(layout.x).toBeGreaterThanOrEqual(43);
+        expect(layout.y).toBeGreaterThan(48);
+        expect(layout.y + layout.height * layout.scale).toBeLessThan(stage.height);
+        return layout.width * layout.scale;
+      });
+      expect(widths[0]).toBeLessThan(widths[2]);
+      if (mode === 'desktop') {
+        expect(widths[2]).toBeLessThan(widths[4]);
+        expect(widths[2]).toBeLessThan(widths[5]);
+      }
+    }
   });
 
-  it('give the frame its real width: the device\u2019s, or the stage\u2019s on Desktop', () => {
-    expect(ViewportPresets.frameWidthOf('tablet', 1200)).toBe(768);
-    expect(ViewportPresets.frameWidthOf('mobile', 1200)).toBe(390);
-    expect(ViewportPresets.frameWidthOf('desktop', 1200)).toBe(1200);
-    // a stage narrower than the device does not shrink the device: the stage scrolls instead
-    expect(ViewportPresets.frameWidthOf('tablet', 500)).toBe(768);
+  it('restores independent device choices, rotations and custom sizes, with a temporary full screen override', () => {
+    const storage = memoryStorage();
+    const store = new ViewportPresetStore(storage);
+    store.configure({ desktop: 'Full HD 16:9', mobile: 'iPhone SE', mobileLandscape: true, width: 555, height: 333 });
+    const saved = new ViewportPresetStore(storage).settings();
+    expect(screenLayout('mobile', saved, stage, false)).toMatchObject({ width: 667, height: 375 });
+    expect(screenLayout('tablet', saved, stage, false)).toMatchObject({ width: 820, height: 1180 });
+    expect(screenLayout('desktop', saved, stage, false)).toMatchObject({ width: 1920, height: 1080 });
+    expect(screenLayout('responsive', saved, stage, false)).toMatchObject({ width: 555, height: 333 });
+    expect(screenLayout('responsive', options, stage, false)).toMatchObject({ ...stage, scale: 1, framed: false });
+    for (const { id } of ViewportPresets.ALL) {
+      expect(screenLayout(id, saved, stage, true)).toMatchObject({ ...stage, scale: 1, framed: false, x: 0, y: 0 });
+    }
   });
 
-  it('fall back to Desktop for anything they do not know', () => {
-    expect(ViewportPresets.of('mobile').width).toBe(390);
-    expect(ViewportPresets.of('phone')).toBe(ViewportPresets.ALL[0]);
-    expect(ViewportPresets.of(undefined)).toBe(ViewportPresets.ALL[0]);
-    expect(ViewportPresets.of({ id: 'mobile' })).toBe(ViewportPresets.ALL[0]);
+  it('ignores malformed dimensions and unknown devices even with blocked storage', () => {
+    const store = new ViewportPresetStore({ getItem: blocked, setItem: blocked });
+    store.configure({ width: -55, height: NaN, mobile: '???' });
+    expect(store.settings()).toEqual(options);
   });
 });
 
@@ -59,7 +80,7 @@ describe('the remembered viewport choice', () => {
       ViewportPresets.write(storage, preset.id);
       expect(ViewportPresets.read(storage)).toBe(preset.id);
     }
-    expect(storage.dump()).toEqual({ [VIEWPORT_STORAGE_KEY]: 'mobile' });
+    expect(storage.dump()).toEqual({ [VIEWPORT_STORAGE_KEY]: 'responsive' });
   });
 
   it('is Desktop again when what is stored is junk', () => {

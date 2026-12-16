@@ -9,7 +9,7 @@
  * @ui-case workbench.canvas.conflict-resolution — Foreign save conflict lets user fork local edits or roll back to stored draft
  * @ui-case workbench.canvas.action-bar-and-preview-links — Action bar restarts preview, toggles fullscreen, publishes to read-only revision, and opens or shares preview links
  * @ui-case workbench.canvas.kits-and-media [browser] — Kits blocks, custom palettes, media upload publish gate, and translation tool work end-to-end
- * @ui-case workbench.canvas.viewport-presets — Viewport switch draws the preview at Desktop, Tablet or Mobile width, remembers the choice, keeps the inspector on the blocks
+ * @ui-case workbench.canvas.viewport-presets — Viewport switch draws the preview at Desktop, Tablet, Mobile or Responsive size, remembers the choice, keeps the inspector on the blocks
  */
 // Smart widget: the PREVIEW — an iframe onto the page's real path + ?previewToken, and the
 // selection/insertion overlay drawn on top of it.
@@ -163,9 +163,9 @@ function CanvasLive(): ReactElement {
   initialDocRef.current = state.doc;
   const bridgeId = PreviewBridgeProtocol.bridgeIdOf(useComponent().reference);
   const urls = resolvePreviewUrls({ state, bridgeId, previewHost, rebuilds, restarts });
-  const viewport = useCanvasViewportPreset();
+  const viewport = useCanvasViewportPreset(fullscreen);
 
-  const link = usePreviewLink({ frameKey: urls.frameKey, preset: viewport.preset, onPick, onHover, previewHost, initialDocRef });
+  const link = usePreviewLink({ frameKey: urls.frameKey, preset: viewport.preset, layout: viewport.layout, onPick, onHover, previewHost, initialDocRef });
   const ctrlHeld = useCtrlHeld();
   const up = useCanvasUpgrades(session, state.doc, preview);
   useCanvasClipboard(session, up.upgrades.components);
@@ -215,8 +215,7 @@ function CanvasLive(): ReactElement {
                     previewHref={urls.previewHref}
                     previewHost={previewHost}
                     docKey={docKey}
-                    preset={viewport.preset}
-                    onPreset={viewport.select}
+                    viewport={viewport}
                     link={link}
                     chromes={chromes}
                     openChrome={openChrome}

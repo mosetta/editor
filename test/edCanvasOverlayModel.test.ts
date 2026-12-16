@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { IPageDoc } from '@mosetta/content';
 import { EditorRequestError } from '../src/errors';
 import { CanvasOverlayModel } from '../tiles/canvas/canvasOverlayModel';
+import { projectRect, projectViewport } from '../tiles/canvas/canvasFrameWatch';
 import { CanvasClipboardController } from '../tiles/canvas/canvasClipboard';
 import type { INodeBox, ISlotBox } from '../tiles/previewBridge/previewBridgeCommon';
 
@@ -94,7 +95,7 @@ describe('CanvasOverlayModel', () => {
     const view = { width: 900, height: 500, stickyTopInset: 62 };
     const layout = CanvasOverlayModel.selectionLayout(box('a', REF_HEAD, -70, -120, 1100, 900), view);
     expect(layout).toMatchObject({
-      x: 0, y: 62, width: 900, height: 438, inside: true, stripX: 0, above: 0, below: 412, left: 0, right: 874, center: 437,
+      x: 0, y: 62, width: 900, height: 438, inside: true, actionX: 866, actionY: 0, stripRight: 34, above: 0, below: 412, left: 0, right: 874, center: 437,
     });
     expect(CanvasOverlayModel.selectionLayout(box('a', REF_HEAD, 0, -200), view)).toBeNull();
     expect(CanvasOverlayModel.selectionLayout(box('a', REF_HEAD, 0, 0, 900, 62), view)?.y).toBe(0);
@@ -103,14 +104,38 @@ describe('CanvasOverlayModel', () => {
   it('moves the strip inside only when there is too little space above and shifts it away from the right edge', () => {
     const view = { width: 800, height: 600, stickyTopInset: 50 };
     const layoutAt = (y: number) => CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 710, y, 120, 120), view);
-    expect(layoutAt(86)).toMatchObject({ inside: false, stripWidth: 240, stripX: -150, width: 90 });
-    expect(layoutAt(85)).toMatchObject({ inside: true, above: 36 });
+    expect(layoutAt(70)).toMatchObject({ inside: false, stripWidth: 176, stripRight: 0, width: 90 });
+    expect(layoutAt(69)).toMatchObject({ inside: true, above: 20 });
   });
 
   it('keeps both hit targets separate on a narrow selection clipped at the bottom', () => {
     const view = { width: 800, height: 600 };
     const layout = CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 710, 595, 120, 120), view);
     expect(layout).toMatchObject({ height: 5, above: -47, below: -21, stripLift: 47 });
+  });
+
+  it('projects scroll and sticky geometry once, then offsets popover anchors into the canvas', () => {
+    const view = projectViewport({ width: 1920, height: 1080, stickyTopInset: 74 }, 0.375, 120);
+    const selected = projectRect(box('a', REF_CARD, 16, -400, 1800, 3600), 0.375);
+    const visible = CanvasOverlayModel.selectionLayout(selected, view)!;
+    expect(visible).toMatchObject({ x: 6, y: 27.75, width: 675, height: 377.25, actionX: 675, inside: true });
+    expect(CanvasOverlayModel.stagePoint(selected, { x: 120, y: 90 })).toMatchObject({ x: 126, y: -60 });
+  });
+
+  it('uses the canvas edge for actions and clamps the pair at the visible bottom', () => {
+    const selected = box('a', REF_CARD, 0, -270, 350, 1200);
+    const view = { width: 350, height: 500, stickyTopInset: 33 };
+    expect(CanvasOverlayModel.selectionLayout(selected, { ...view, rightRoom: 34 }))
+      .toMatchObject({ x: 0, y: 33, height: 467, actionX: 350, actionY: 0, inside: true });
+    expect(CanvasOverlayModel.selectionLayout(selected, { ...view, rightRoom: 33 })?.actionX).toBe(316);
+    expect(CanvasOverlayModel.selectionLayout({ ...selected, y: 490 }, view)?.actionY).toBe(-58);
+  });
+
+  it('keeps the right insertion button clear of the vertical pair on short blocks', () => {
+    for (const width of [150, 500]) {
+      const layout = CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 0, 100, 150, 80), { width, height: 600 })!;
+      expect(layout.right + 26).toBeLessThanOrEqual(layout.actionX);
+    }
   });
 
   it('offers both sibling directions for a lone child according to the containing slot', () => {

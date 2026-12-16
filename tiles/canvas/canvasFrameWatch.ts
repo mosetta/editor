@@ -7,7 +7,6 @@ import { useCallback, useEffect } from 'react';
 import type { RefObject } from 'react';
 import type { IPreviewViewport, TPreviewCommand } from '../previewBridge/previewBridgeCommon';
 import { RESIZE_MEASURE_MS, STALE_GEOMETRY_MS, VIEWPORT_MATCH_PX } from './canvasOverlayModel';
-import type { TViewportPreset } from './canvasViewportPresets';
 
 /** the frame's own box as the page laid it out, in CSS pixels */
 export interface IFrameSize {
@@ -69,8 +68,8 @@ export function useFrameSizeWatch(options: {
 /** The longest the overlay stays hidden for want of a fresh measurement: after it, what there is is drawn. */
 export function useStaleFailsafe(options: {
   readonly stale: boolean;
-  readonly preset: RefObject<TViewportPreset>;
-  readonly setMeasured: (preset: TViewportPreset) => void;
+  readonly preset: RefObject<string>;
+  readonly setMeasured: (preset: string) => void;
 }): void {
   const { stale, preset, setMeasured } = options;
   useEffect(() => {
@@ -78,4 +77,22 @@ export function useStaleFailsafe(options: {
     const failsafe = window.setTimeout(() => setMeasured(preset.current), STALE_GEOMETRY_MS);
     return () => clearTimeout(failsafe);
   }, [stale, preset, setMeasured]);
+}
+
+// Bridge messages, media queries and resize observations stay in layout pixels.
+// Only drawing and hit targets use the projected coordinates of the visible screen.
+export interface IScreenViewport extends IPreviewViewport {
+  readonly scale?: number;
+  readonly rightRoom?: number;
+}
+
+export function projectRect<T extends { x: number; y: number; width: number; height: number }>(box: T, scale: number): T {
+  return { ...box, x: box.x * scale, y: box.y * scale, width: box.width * scale, height: box.height * scale };
+}
+
+export function projectViewport(view: IPreviewViewport, scale: number, rightRoom: number): IScreenViewport {
+  return {
+    width: view.width * scale, height: view.height * scale,
+    stickyTopInset: (view.stickyTopInset ?? 0) * scale, scale, rightRoom,
+  };
 }
