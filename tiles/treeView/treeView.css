@@ -448,7 +448,7 @@
 
 .tree-view__ab-branch {
   flex: none;
-  margin-left: auto;
+  margin-left: 6px;
   padding: 0 6px;
   border: 1px solid var(--nc-border-strong);
   border-radius: 9px;

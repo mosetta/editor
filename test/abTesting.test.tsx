@@ -459,12 +459,15 @@ describe('Canvas and TreeView A/B UI surfaces', () => {
     expect((session.snapshot().views[AB_VIEW_KEY] as Record<string, string>)[Object.keys(session.snapshot().views[AB_VIEW_KEY] as Record<string, string>)[0]]).toBe('A');
   });
 
-  it('keeps 0 raw colors in A/B CSS (strictly NovaContour --nc-* tokens)', () => {
+  it('keeps 0 raw colors in A/B CSS (strictly NovaContour --nc-* tokens) and keeps modal z-index below Select menu', () => {
     const abCss = readFileSync(resolve(process.cwd(), 'tiles/canvas/canvasAb.css'), 'utf8');
     const treeCss = readFileSync(resolve(process.cwd(), 'tiles/treeView/treeView.css'), 'utf8');
     const abTreeSection = treeCss.slice(treeCss.indexOf('/* A/B VariantSwitch badges'));
     const rawColorRe = /#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(|\bhsla?\s*\(/;
     expect(abCss).not.toMatch(rawColorRe);
     expect(abTreeSection).not.toMatch(rawColorRe);
+    const zMatch = /\.canvas-ab-modal__overlay\s*\{[^}]*z-index:\s*(\d+)/.exec(abCss);
+    expect(zMatch).not.toBeNull();
+    expect(Number(zMatch?.[1])).toBeLessThan(10050);
   });
 });

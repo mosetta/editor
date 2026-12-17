@@ -101,7 +101,7 @@ export function CanvasAbControls({ ab }: { readonly ab: ICanvasAbControls }): Re
           ) : null}
         </>
       ) : null}
-      {canCreateAb && wrapTarget ? (
+      {canCreateAb && wrapTarget && !ab.enclosingBranch ? (
         <button type="button"
                 className="canvas-view__ab-create"
                 data-test-id="canvas-ab-create-button"

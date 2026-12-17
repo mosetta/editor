@@ -6,8 +6,8 @@
 }
 
 .canvas-view__ab-select.nc-select {
-  min-width: 132px;
-  max-width: 196px;
+  min-width: 112px;
+  max-width: 180px;
   min-height: 28px;
   padding: 3px 8px;
   font-size: var(--mosetta-wb-font-xs);
@@ -78,7 +78,7 @@
   box-shadow: var(--nc-focus-shadow);
 }
 
-/* Inspector branch badge next to the selected block name tag. */
+/* Inspector branch badge next to the selected block name tag: solid surface background for crisp contrast on blue selection bar. */
 .canvas-view__variant-badge {
   display: inline-flex;
   align-items: center;
@@ -89,19 +89,19 @@
   font: 600 var(--mosetta-wb-font-xs)/1 ui-sans-serif, system-ui, sans-serif;
   letter-spacing: 0.01em;
   white-space: nowrap;
-  background: var(--nc-info-soft);
+  background: var(--nc-surface);
   color: var(--nc-info);
   border: 1px solid var(--nc-info-border);
 }
 
 .canvas-view__variant-badge[data-variant-branch="B"] {
-  background: var(--nc-purple-soft);
+  background: var(--nc-surface);
   color: var(--nc-purple);
   border-color: var(--nc-purple-border);
 }
 
 .canvas-view__variant-badge[data-variant-branch="C"] {
-  background: var(--nc-warning-soft);
+  background: var(--nc-surface);
   color: var(--nc-warning);
   border-color: var(--nc-warning-border);
 }
@@ -115,11 +115,11 @@
   background: color-mix(in srgb, var(--nc-purple) 85%, var(--nc-ink));
 }
 
-/* Portalled A/B experiment link and winner rollout modals. */
+/* Portalled A/B experiment link and winner rollout modals (below @mosetta/ui Select menu z-index 10050). */
 .canvas-ab-modal__overlay {
   position: fixed;
   inset: 0;
-  z-index: 2147483080;
+  z-index: 60;
   display: flex;
   align-items: center;
   justify-content: center;
