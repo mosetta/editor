@@ -1,6 +1,9 @@
 # @mosetta/editor
 
-## 0.0.155
+## 0.0.156
+
+- Keep the user where they are when a tab of the editor closes in the background. Discarding a draft or deleting a prefab from a list used to record the next tab as the front one and, away from the editor, to navigate into it as well; the record arrives when the server answers, so on a slow network it overrode the section opened in the meantime and the Workbench showed its navigation skeleton over it. An open or an activation still takes the user into the editor.
+
 
 - Keep every insertion tab of a Canvas selection off the settings and delete buttons. A block that collapses to a point, such as a 1×1 picture in a scaled preview, used to draw the upper `+` tab over the gear.
 - The side tabs take their place from the selection layout (`--canvas-leftX`, `--canvas-leftY`, `--canvas-rightX`, `--canvas-rightY`) instead of the edge attributes.

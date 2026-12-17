@@ -152,7 +152,7 @@ export class AddressWorkspace extends Workspace {
         return;
       }
       this.focusFront();
-      this.record(true);
+      this.record(true, false); // away from the editor the next tab is remembered, not opened
     } else {
       this.record(false);
     }
@@ -255,13 +255,14 @@ export class AddressWorkspace extends Workspace {
     this.focusFront();
   }
 
-  private record(push: boolean): void {
+  private record(push: boolean, follow = true): void {
     const front = this.registry.findById(this.front);
     if (!front) return;
     const frontDoc = this.registry.docOf(front);
     const key = WorkspaceStorage.docKeyOf(frontDoc);
     this.addressSync.record({
       push,
+      follow, // false for a tab that closed in the background
       frontDoc,
       openDocs: this.registry.tabs.map((tab) => this.registry.docOf(tab)),
       treeWidth: this.treeWidths.get(key),

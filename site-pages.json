@@ -1,16 +1,16 @@
 {
   "format": 1,
   "palette": "@mosetta/editor",
-  "version": "0.0.155",
+  "version": "0.0.156",
   "entries": [
     {
       "kind": "pages",
       "name": "workbench",
       "document": {
         "id": "workbench",
-        "reference": "@mosetta/editor@0.0.155/page",
+        "reference": "@mosetta/editor@0.0.156/page",
         "pattern": "/workbench/{...rest}",
-        "fallback": "@mosetta/editor@0.0.155/hostFallback",
+        "fallback": "@mosetta/editor@0.0.156/hostFallback",
         "settings": {
           "versions": {
             "shared": {
@@ -39,7 +39,7 @@
             "children": [
               {
                 "id": "workbench-home",
-                "reference": "@mosetta/editor@0.0.155/workbenchHome",
+                "reference": "@mosetta/editor@0.0.156/workbenchHome",
                 "children": []
               }
             ]
@@ -52,9 +52,9 @@
       "name": "workbenchEditor",
       "document": {
         "id": "workbenchEditor",
-        "reference": "@mosetta/editor@0.0.155/page",
+        "reference": "@mosetta/editor@0.0.156/page",
         "pattern": "/workbench/{kind}/{name}",
-        "fallback": "@mosetta/editor@0.0.155/hostFallback",
+        "fallback": "@mosetta/editor@0.0.156/hostFallback",
         "settings": {
           "versions": {
             "shared": {
@@ -83,7 +83,7 @@
             "children": [
               {
                 "id": "workbench-editor",
-                "reference": "@mosetta/editor@0.0.155/workbenchEditor",
+                "reference": "@mosetta/editor@0.0.156/workbenchEditor",
                 "children": []
               }
             ]
@@ -96,9 +96,9 @@
       "name": "workbenchList",
       "document": {
         "id": "workbenchList",
-        "reference": "@mosetta/editor@0.0.155/page",
+        "reference": "@mosetta/editor@0.0.156/page",
         "pattern": "/workbench/{kind}",
-        "fallback": "@mosetta/editor@0.0.155/hostFallback",
+        "fallback": "@mosetta/editor@0.0.156/hostFallback",
         "settings": {
           "versions": {
             "shared": {
@@ -127,7 +127,7 @@
             "children": [
               {
                 "id": "workbench-list",
-                "reference": "@mosetta/editor@0.0.155/pagesPanel",
+                "reference": "@mosetta/editor@0.0.156/pagesPanel",
                 "settings": {
                   "kindParam": "kind"
                 },
@@ -143,9 +143,9 @@
       "name": "workbenchMedia",
       "document": {
         "id": "workbenchMedia",
-        "reference": "@mosetta/editor@0.0.155/page",
+        "reference": "@mosetta/editor@0.0.156/page",
         "pattern": "/workbench/media",
-        "fallback": "@mosetta/editor@0.0.155/hostFallback",
+        "fallback": "@mosetta/editor@0.0.156/hostFallback",
         "settings": {
           "versions": {
             "shared": {
@@ -174,7 +174,7 @@
             "children": [
               {
                 "id": "workbench-media",
-                "reference": "@mosetta/editor@0.0.155/media",
+                "reference": "@mosetta/editor@0.0.156/media",
                 "children": []
               }
             ]

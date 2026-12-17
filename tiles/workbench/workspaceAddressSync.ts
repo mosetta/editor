@@ -21,6 +21,11 @@ export interface IAddressRecordSnapshot {
   readonly treeWidth: number | undefined;
   readonly tool: IToolAddress | undefined;
   readonly nodeId?: string;
+  /**
+   * Whether the record takes the user into the editor when it is made away from it: an open or an
+   * activation does; a tab that closed in the background only changes what the next visit shows.
+   */
+  readonly follow: boolean;
 }
 
 /** The minimal query encoder of @mosetta/runtime: the address stays readable. */
@@ -94,7 +99,7 @@ export class WorkspaceAddressSync {
     });
   }
 
-  /** Mirrors current workspace state into the address bar (or navigates into the editor when outside it). */
+  /** Mirrors current workspace state into the address bar; made away from the editor, it follows an open or an activation into it. */
   record(snapshot: IAddressRecordSnapshot): void {
     const url = new this.host.URL(this.host.location.href);
     const params = new this.host.URLSearchParams(url.search);
@@ -127,9 +132,12 @@ export class WorkspaceAddressSync {
 
   private recordFromOutsideEditor(snapshot: IAddressRecordSnapshot): void {
     if (!snapshot.push) return;
+    this.storage.rememberTabs(WorkbenchAddress.serializeOpenDocs(snapshot.openDocs));
+    // A tab that closed in the background is remembered and leaves the user where they are: its
+    // record arrives when the server answers and would override the section they opened meanwhile.
+    if (!snapshot.follow) return;
     const { pathname, version } = WorkbenchAddress.pathOfView(this.base, { view: 'editor', ...snapshot.frontDoc });
     const query = new this.host.URLSearchParams(version).toString();
-    this.storage.rememberTabs(WorkbenchAddress.serializeOpenDocs(snapshot.openDocs));
     this.moveTo(query ? `${pathname}?${query}` : pathname);
   }
 
