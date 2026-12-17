@@ -1,0 +1,121 @@
+/* Active server versions panel on the palette detail page (PM-0089). Strictly NovaContour tokens. */
+.palette-sv {
+  max-width: none;
+}
+
+.palette-sv__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.palette-sv__row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--nc-border);
+  border-radius: 10px;
+  background: var(--nc-surface);
+}
+
+.palette-sv__row--retired {
+  border-color: var(--nc-danger-border);
+  background: var(--nc-danger-soft);
+}
+
+.palette-sv__row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.palette-sv__row-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+}
+
+.palette-sv__version {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--nc-ink);
+}
+
+.palette-sv__caption {
+  color: var(--nc-muted);
+  font-size: var(--mosetta-wb-font-sm, 13px);
+  line-height: 1.45;
+}
+
+.palette-sv__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.palette-sv__actions .wb-button {
+  padding: 5px 11px;
+  font-size: var(--mosetta-wb-font-xs, 12.5px);
+}
+
+.palette-sv__holders {
+  min-width: 0;
+}
+
+.palette-sv__holders summary {
+  color: var(--nc-muted);
+  font-size: var(--mosetta-wb-font-xs, 12.5px);
+  cursor: pointer;
+}
+
+.palette-sv__holders summary:focus-visible,
+.palette-sv__link:focus-visible,
+.palette-sv__actions .wb-button:focus-visible {
+  outline: none;
+  box-shadow: var(--nc-focus-shadow);
+}
+
+.palette-sv__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.palette-sv__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--nc-border);
+  border-radius: 7px;
+  background: var(--nc-surface-2);
+  color: var(--nc-ink);
+  font-size: var(--mosetta-wb-font-xs, 12.5px);
+  text-decoration: none;
+}
+
+.palette-sv__link:hover {
+  border-color: var(--nc-border-strong);
+  background: var(--nc-surface-hover);
+  color: var(--nc-accent);
+}
+
+.palette-sv__link-kind {
+  color: var(--nc-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}

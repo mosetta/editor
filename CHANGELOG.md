@@ -1,5 +1,9 @@
 # @mosetta/editor
 
+## 0.0.164
+
+- Show read-only extension version badges (`vX.Y.Z (latest)` or `vX.Y.Z (pinned)` for external palettes, dimmed with `Disabled` when unchecked) in palette Extensions settings, and add the `Active server versions` section showing active and page/endpoint/prefab-held legacy server versions with links, `Upgrade in project`, and `Retire now` / `Restore` controls.
+
 ## 0.0.163
 
 - Fix A/B modal overlay z-index so portalled `@mosetta/ui` `Select` menus stay clickable above modals, improve inspector variant badge contrast on dark/light themes, and anchor TreeView A/B branch badges beside slot names without clipping.

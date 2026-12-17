@@ -111,15 +111,60 @@ export interface IPaletteExtensionsSnapshot {
   readonly owner: boolean;
   readonly palette: string;
   readonly source: string;
+  readonly external?: boolean;
   readonly version: string;
   readonly slots: readonly IPaletteSlotExtensionItem[];
   readonly points: readonly IPalettePointExtensionItem[];
 }
 
-export function paletteExtensionsPath(palettes: string, selection: { palette: string; version: string; source?: string }): string {
+export interface ILegacyVersionPageRef {
+  readonly name: string;
+  readonly path: string;
+  readonly title?: string;
+}
+
+export interface ILegacyVersionEndpointRef {
+  readonly name: string;
+  readonly path: string;
+  readonly method?: string;
+}
+
+export interface ILegacyVersionPrefabRef {
+  readonly id: string;
+  readonly name: string;
+}
+
+export interface ILegacyServerVersionItem {
+  readonly version: string;
+  readonly pages: readonly ILegacyVersionPageRef[];
+  readonly endpoints: readonly ILegacyVersionEndpointRef[];
+  readonly prefabs: readonly ILegacyVersionPrefabRef[];
+  readonly retired: boolean;
+}
+
+export interface IPaletteServerVersionsSnapshot {
+  readonly owner: boolean;
+  readonly palette: string;
+  readonly source: string | null;
+  readonly external: boolean;
+  readonly activeVersion: string | null;
+  readonly hasServerActions: boolean;
+  readonly legacyVersions: readonly ILegacyServerVersionItem[];
+}
+
+export function paletteExtensionsPath(palettes: string, selection: { palette: string; version?: string; source?: string }): string {
   const { palette, version, source } = selection;
-  const query = new URLSearchParams({ palette, version, ...(source ? { source } : {}) });
+  const query = new URLSearchParams({ palette, ...(version ? { version } : {}), ...(source ? { source } : {}) });
   return `${palettes}/extensions?${query}`;
+}
+
+export function paletteServerVersionsPath(
+  palettes: string,
+  selection: { readonly palette: string; readonly version?: string; readonly source?: string },
+): string {
+  const { palette, version, source } = selection;
+  const query = new URLSearchParams({ palette, ...(version ? { version } : {}), ...(source ? { source } : {}) });
+  return `${palettes}/server-versions?${query}`;
 }
 
 export function paletteCapabilityPath(palettes: string, selection: { palette: string; version: string; source?: string }): string {

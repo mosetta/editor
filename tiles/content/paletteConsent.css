@@ -51,6 +51,19 @@
   font-weight: 600;
 }
 
+.palette-consent__version {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.palette-consent__version--disabled {
+  opacity: 0.6;
+  color: var(--nc-subtle);
+}
+
+.palette-consent__choice--disabled .palette-consent__label {
+  color: var(--nc-muted);
+}
+
 .palette-consent__hint {
   margin: 0;
   color: var(--nc-muted);

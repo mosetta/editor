@@ -78,6 +78,10 @@ describe('PaletteExtensionSettings', () => {
     expect(toggles).toHaveLength(2);
     expect(toggles[0]?.checked).toBe(true);
     expect(toggles[1]?.checked).toBe(true);
+    const versionBadges = [...document.querySelectorAll('[data-test-id="palette-extension-version"]')];
+    expect(versionBadges).toHaveLength(2);
+    expect(versionBadges[0]?.textContent).toBe('v1.0.0 (latest)');
+    expect(versionBadges[0]?.getAttribute('data-version-mode')).toBe('latest');
 
     await act(async () => {
       toggles[0]?.click();
@@ -92,7 +96,27 @@ describe('PaletteExtensionSettings', () => {
     });
     const updated = document.querySelector<HTMLInputElement>('[data-test-id="palette-extension-toggle"][data-extension-kind="slot"]');
     expect(updated?.checked).toBe(false);
+    expect(document.querySelector('[data-test-id="palette-extension-version"][data-disabled="true"]')).not.toBeNull();
+    expect(document.querySelector('[data-test-id="palette-extension-disabled-badge"]')?.textContent).toBe('Disabled');
     expect(document.querySelector('[data-test-id="palette-extension-status"]')?.textContent).toContain('Disabled workbench.home.banners.');
+  });
+
+  it('shows vX.Y.Z (pinned) badge for external palettes', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(Response.json({
+      ...baseSnapshot,
+      source: 'ext/host-1',
+      external: true,
+      version: '0.0.7',
+    }))));
+
+    mount(createElement(PaletteExtensionSettings, { palette: '@example/quality', version: '0.0.7' }));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    const badge = document.querySelector('[data-test-id="palette-extension-version"]');
+    expect(badge?.textContent).toBe('v0.0.7 (pinned)');
+    expect(badge?.getAttribute('data-version-mode')).toBe('pinned');
   });
 
   it('groups MCP tools under a single independent point and persists its checkbox', async () => {

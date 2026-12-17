@@ -62,6 +62,9 @@ function EditPaletteExtensions({ path, initial }: { readonly path: string; reado
   const [note, setNote] = useState<string | null>(null);
   const groups = groupExtensions(snapshot);
   const busy = busyKey !== null;
+  const isExternal = snapshot.external === true || snapshot.source.startsWith('ext/');
+  const versionMode = isExternal ? 'pinned' : 'latest';
+  const versionLabel = `v${snapshot.version} (${versionMode})`;
 
   const toggle = async (kind: TExtensionKind, name: string, enabled: boolean): Promise<void> => {
     if (busy || !snapshot.owner) return;
@@ -93,7 +96,7 @@ function EditPaletteExtensions({ path, initial }: { readonly path: string; reado
           data-test-id="palette-extension-list">
         {groups.map((item) => (
           <li key={`${item.kind}:${item.name}`}
-              className="palette-consent__choice"
+              className={`palette-consent__choice${item.enabled ? '' : ' palette-consent__choice--disabled'}`}
               data-test-id="palette-extension-row"
               data-extension-kind={item.kind}
               data-extension-name={item.name}>
@@ -106,7 +109,18 @@ function EditPaletteExtensions({ path, initial }: { readonly path: string; reado
                      disabled={busy || !snapshot.owner}
                      onChange={(event) => void toggle(item.kind, item.name, event.target.checked)} />
               <span className="palette-consent__label">{item.name}</span>
-              <span className="wb-pill">{item.kind === 'slot' ? 'UI slot' : item.name === 'mosetta.mcp-tools' ? 'MCP tools' : 'Data point'}</span>
+              <span className="wb-pill">{item.kind === 'slot' ? 'Slot extension' : item.name === 'mosetta.mcp-tools' ? 'MCP tools' : 'Data extension'}</span>
+              <span className={`wb-pill palette-consent__version${item.enabled ? '' : ' palette-consent__version--disabled'}`}
+                    data-test-id="palette-extension-version"
+                    data-version={snapshot.version}
+                    data-version-mode={versionMode}
+                    data-disabled={item.enabled ? undefined : 'true'}>
+                {versionLabel}
+              </span>
+              {item.enabled ? null : (
+                <span className="wb-pill palette-consent__version--disabled"
+                      data-test-id="palette-extension-disabled-badge">Disabled</span>
+              )}
             </label>
             <p className="palette-consent__hint">{item.hint}</p>
           </li>

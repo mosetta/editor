@@ -10,6 +10,7 @@ import { DistributionVersionControl } from './distributionVersionControl';
 import { hasPaletteServer, PaletteServer, servedFrom } from './paletteServer';
 import { PaletteCapabilitySettings } from './paletteCapabilitySettings';
 import { PaletteExtensionSettings } from './paletteExtensionSettings';
+import { PaletteServerVersions } from './paletteServerVersions';
 import type { IPaletteServers } from './paletteServer';
 import { PaletteToggle } from './palettesSwitch';
 import type { IPalettesSwitch } from './palettesSwitch';
@@ -157,13 +158,19 @@ export interface IDistributionDetailProps {
   readonly onOpenBlock: (blockName: string) => void;
 }
 
-function DistributionServer({ shown, servers }: { readonly shown: IDistributionEntry; readonly servers: IPaletteServers }): ReactElement {
+function DistributionServer({ shown, servers, deployed }: {
+  readonly shown: IDistributionEntry;
+  readonly servers: IPaletteServers;
+  readonly deployed: readonly string[];
+}): ReactElement {
+  const activeVersion = deployed[0] ?? shown.version;
   return (
     <section className="distributions__settings">
       <h2 className="distributions__section-title">Capabilities, Extensions &amp; Content</h2>
       <div className="distributions__panels">
         <PaletteCapabilitySettings palette={shown.namespace} version={shown.version} />
-        <PaletteExtensionSettings palette={shown.namespace} version={shown.version} />
+        <PaletteExtensionSettings palette={shown.namespace} version={activeVersion} />
+        <PaletteServerVersions palette={shown.namespace} versions={deployed} />
         <PaletteServer namespace={shown.namespace} servers={servers} roles={shown.workbench} />
         <PaletteOffers namespace={shown.namespace} />
       </div>
@@ -264,7 +271,7 @@ export function DistributionDetailView(props: IDistributionDetailProps): ReactEl
           </SpecimenGrid>
         )}
       </section>
-      {draft ? null : <DistributionServer key={shown.id} shown={shown} servers={servers} />}
+      {draft ? null : <DistributionServer key={shown.id} shown={shown} servers={servers} deployed={deployed} />}
       {zoomed ? (
         <PreviewZoomModal item={zoomed}
                           onClose={() => setZoomed(null)}
