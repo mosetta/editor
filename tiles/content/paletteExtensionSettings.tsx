@@ -1,13 +1,13 @@
 /** @ui-case workbench.distributions.extension-settings — Owners inspect a palette's UI slots and data extension points and toggle each on or off */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { TExtensionKind } from '@mosetta/core/internal';
 import { announceExtensionChange } from '../workbench/extensionChanges';
 import { useHostCapability } from '../workbench/projectInfo';
 import { paletteExtensionsPath, paletteRequest } from './paletteConsentClient';
-import type { IPaletteExtensionsSnapshot, TPaletteReply } from './paletteConsentClient';
+import type { IPaletteExtensionsSnapshot } from './paletteConsentClient';
 import './paletteConsent.css';
-import { HelpPoint } from './helpPoint';
+import { PaletteSettingsPanel, PaletteSettingsStatus, usePaletteSettings } from './paletteSettingsPanel';
 
 interface IGroupedExtension {
   readonly kind: TExtensionKind;
@@ -83,14 +83,7 @@ function EditPaletteExtensions({ path, initial }: { readonly path: string; reado
   };
 
   return (
-    <section className="wb-panel palette-consent"
-             data-test-id="palette-extension-settings"
-             aria-busy={busy || undefined}
-             data-frozen={busy || undefined}>
-      <div className="wb-heading-row">
-        <h2 className="wb-panel__title">Extensions</h2>
-        <HelpPoint topic="extensions" />
-      </div>
+    <PaletteSettingsPanel topic="extensions" busy={busy}>
       <p className="wb-panel__lead">
         {snapshot.owner
           ? 'Enabled by default when installed. Uncheck an extension to disable it on this site without removing the palette.'
@@ -125,44 +118,28 @@ function EditPaletteExtensions({ path, initial }: { readonly path: string; reado
       {note || busy ? <p className="wb-panel__lead"
                          role="status"
                          data-test-id="palette-extension-status">{busy ? 'Saving changes…' : note}</p> : null}
-    </section>
+    </PaletteSettingsPanel>
   );
 }
 
-export function PaletteExtensionSettings({ palette, version }: { readonly palette: string; readonly version: string }): ReactElement | null {
+export function PaletteExtensionSettings({ palette, version }: { readonly palette: string; readonly version: string }): ReactElement {
   const palettes = useHostCapability('palettes');
   const path = palettes ? paletteExtensionsPath(palettes, { palette, version }) : null;
-  const [loaded, setLoaded] = useState<TPaletteReply<IPaletteExtensionsSnapshot> | null>(null);
-  const [retry, setRetry] = useState(0);
-
-  useEffect(() => {
-    if (!path) return undefined;
-    const controller = new AbortController();
-    setLoaded(null);
-    void paletteRequest<IPaletteExtensionsSnapshot>(path, 'GET', { signal: controller.signal }).then((reply) => {
-      if (!controller.signal.aborted) setLoaded(reply);
-    });
-    return () => controller.abort();
-  }, [path, retry]);
-
-  if (!palettes || !path || !loaded) return null;
-  if (!loaded.ok) {
-    if ([404, 501].includes(loaded.status)) return null;
+  const { loaded, retry } = usePaletteSettings<IPaletteExtensionsSnapshot>(path);
+  if (!palettes || !path || !loaded?.ok) {
     return (
-      <section className="wb-panel palette-consent"
-               aria-label="Extensions">
-        <p className="wb-problem"
-           role="alert">{loaded.message}</p>
-        <div className="wb-actions">
-          <button type="button"
-                  className="wb-button"
-                  onClick={() => setRetry((count) => count + 1)}>Retry</button>
-        </div>
-      </section>
+      <PaletteSettingsPanel topic="extensions">
+        <PaletteSettingsStatus path={path} loaded={loaded} retry={retry} />
+      </PaletteSettingsPanel>
     );
   }
   const snapshot = loaded.value;
-  if (!snapshot.slots.length && !snapshot.points.length) return null;
-  return <EditPaletteExtensions path={path}
-                                initial={snapshot} />;
+  if (!snapshot.slots.length && !snapshot.points.length) {
+    return (
+      <PaletteSettingsPanel topic="extensions">
+        <p className="wb-panel__lead">No extension slots, data points, or MCP tools declared by this palette.</p>
+      </PaletteSettingsPanel>
+    );
+  }
+  return <EditPaletteExtensions path={path} initial={snapshot} />;
 }

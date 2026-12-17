@@ -133,7 +133,7 @@ describe('modular palette Workbench controls', () => {
       actions: [{ ...policy.actions[0], required: ['admin.api', 'content.read'] }],
       capabilities: [...policy.capabilities, { name: 'admin.api', required: true, granted: true, needsConsent: false }],
     };
-    const calls = mockPlatform(adminPolicy, {
+    const calls = mockPlatform(adminPolicy, { ok: true, pages: null }, {
       ...adminPolicy, revision: 2,
       capabilities: adminPolicy.capabilities.map((entry) => ({ ...entry, granted: entry.name !== 'admin.api' })),
     });
@@ -147,7 +147,7 @@ describe('modular palette Workbench controls', () => {
     act(() => byId('palette-capability-toggle', admin).click());
     expect(byId('palette-capability-affected', admin).textContent).toContain('list.load');
     await settle(() => byId('palette-capability-save').click());
-    expect(calls[1].body).toEqual({ revision: 1, granted: ['content.read', 'block.settings'] });
+    expect(calls[2].body).toEqual({ revision: 1, granted: ['content.read', 'block.settings'] });
   });
 
   it('@ui:workbench.distributions.capability-settings shows affected actions and uses the policy revision to revoke a required grant', async () => {
@@ -203,12 +203,24 @@ describe('modular palette Workbench controls', () => {
     expect(busyPanel.end).toHaveBeenNthCalledWith(2, true);
   });
 
-  it('@ui:workbench.distributions.native-managed-content reviews a native palette release and adds only checked items', async () => {
-    const calls = mockPlatform({ ok: true, pages: release.pages, serverAllowed: false }, { ok: true, managed: 1 });
+  it('explains empty grants and omits the review action when a release has no managed content', async () => {
+    mockPlatform({ ...policy, capabilities: [], actions: [] }, { ok: true, pages: null });
     const di = new DiContainer();
     di.registerValueOfToken(DI_CONTAINER_TOKEN, di);
-    mount(createElement(ProvideDi, { di }, createElement(NativePaletteContent, { palette: release.palette, version: release.version })));
-    expect(calls).toHaveLength(0);
+    await settle(() => mount(createElement(ProvideDi, { di }, createElement(PaletteCapabilitySettings, {
+      palette: release.palette, version: release.version,
+    }))));
+    expect(byId('palette-capability-settings').textContent).toContain('No server capabilities requested');
+    expect(document.querySelector('[data-test-id="native-palette-content-review"]')).toBeNull();
+  });
+
+  it('@ui:workbench.distributions.native-managed-content reviews a native palette release and adds only checked items', async () => {
+    const calls = mockPlatform({ ok: true, pages: release.pages, serverAllowed: false }, { ok: true, managed: 1 }, { ok: true, pages: release.pages });
+    const di = new DiContainer();
+    di.registerValueOfToken(DI_CONTAINER_TOKEN, di);
+    await settle(() => mount(createElement(ProvideDi, { di }, createElement(NativePaletteContent, { palette: release.palette, version: release.version }))));
+    expect(calls[0].body).toEqual({ action: 'managedReleaseOffer', input: { palette: release.palette, version: release.version } });
+    expect(byId('native-palette-content-review').closest('section')?.textContent).toContain('Pages & Prefabs');
     await settle(() => byId('native-palette-content-review').click());
     expect(byId<HTMLInputElement>('palette-install-content-include', document.querySelector<HTMLElement>('[data-name="account"]')!).disabled).toBe(true);
     await settle(() => byId('native-palette-content-install').click());

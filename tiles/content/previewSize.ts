@@ -24,7 +24,7 @@ export const MAX_STAGE_WIDTH = 1440;
 export const MIN_STAGE_HEIGHT = 120;
 export const MAX_STAGE_HEIGHT = 1200;
 
-/** Fixed viewport height of every preview card in the palette grid so layout never shifts (0 CLS). */
+/** Default viewport height outside the palette detail grid. */
 export const SPECIMEN_VIEWPORT_HEIGHT = 200;
 
 function clamp(value: number, min: number, max: number): number {
@@ -33,6 +33,13 @@ function clamp(value: number, min: number, max: number): number {
 
 /** Pure resolver turning a tile's optional `previewSize` hint into concrete stage dimensions. */
 export class PreviewSize {
+  // Reserve the entire viewport before mounting a tile. The frame adds 44px including borders.
+  static grid(size: IResolvedPreviewSize): { wide: boolean; viewportHeight: number } {
+    const wide = size.width >= 768;
+    const fallback = wide ? 276 : size.preset === 'compact' ? 112 : 172;
+    return { wide, viewportHeight: Math.min(size.height ?? fallback, 420) };
+  }
+
   static isPreset(raw: unknown): raw is TPreviewSizePreset {
     return raw === 'compact' || raw === 'card' || raw === 'wide';
   }

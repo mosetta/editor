@@ -1,5 +1,5 @@
 /** @ui-case workbench.distributions.capability-settings — Owners review grants, see actions affected by revocation, and save the new policy */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { useComponent } from '@mosetta/react';
 import { tileScopeClass } from '@mosetta/react/internal';
@@ -11,9 +11,9 @@ import { useHostCapability } from '../workbench/projectInfo';
 import { NativePaletteContent } from './nativePaletteContent';
 import { PaletteCapabilityFields } from './paletteCapabilitiesFields';
 import { consentSelection, paletteCapabilityPath, paletteRequest, savePaletteCapabilities } from './paletteConsentClient';
-import type { IExternalTileHostItem, IPaletteCapabilitySnapshot, TPaletteReply } from './paletteConsentClient';
+import type { IExternalTileHostItem, IPaletteCapabilitySnapshot } from './paletteConsentClient';
 import './paletteConsent.css';
-import { HelpPoint } from './helpPoint';
+import { PaletteSettingsPanel, PaletteSettingsStatus, usePaletteSettings } from './paletteSettingsPanel';
 
 interface IPaletteSettingsProps {
   readonly palettes: string;
@@ -152,14 +152,7 @@ function EditPaletteCapabilitySettings(props: IPaletteSettingsProps): ReactEleme
   const { snapshot, selected, busy, asking, error, note, toggle } = model;
   const server = snapshot.external;
   return (
-    <section className="wb-panel palette-consent"
-             data-test-id="palette-capability-settings"
-             aria-busy={busy || undefined}
-             data-frozen={busy || undefined}>
-      <div className="wb-heading-row">
-        <h2 className="wb-panel__title">Server capabilities</h2>
-        <HelpPoint topic="capabilities" />
-      </div>
+    <PaletteSettingsPanel topic="capabilities" busy={busy}>
       {server ? <p className="wb-panel__lead">{server.allowServerActions ? 'Server actions are enabled.' : 'This palette runs in client-only mode.'}</p> : null}
       {!snapshot.owner ? <p className="wb-panel__lead">A project owner manages these grants.</p> : null}
       <PaletteCapabilityFields offers={snapshot.capabilities}
@@ -173,52 +166,32 @@ function EditPaletteCapabilitySettings(props: IPaletteSettingsProps): ReactEleme
       {note || busy ? <p className="wb-panel__lead"
                          role="status">{busy ? 'Saving changes…' : note}</p> : null}
       <CapabilitySettingsControls model={model} />
-    </section>
+    </PaletteSettingsPanel>
   );
 }
 
-export function PaletteCapabilitySettings({ palette, version }: { readonly palette: string; readonly version: string }): ReactElement | null {
+export function PaletteCapabilitySettings({ palette, version }: { readonly palette: string; readonly version: string }): ReactElement {
   const palettes = useHostCapability('palettes');
   const path = palettes ? paletteCapabilityPath(palettes, { palette, version }) : null;
-  const [loaded, setLoaded] = useState<TPaletteReply<IPaletteCapabilitySnapshot> | null>(null);
-  const [retry, setRetry] = useState(0);
-
-  useEffect(() => {
-    if (!path) return undefined;
-    const request = new AbortController();
-    setLoaded(null);
-    void paletteRequest<IPaletteCapabilitySnapshot>(path, 'GET', { signal: request.signal }).then((reply) => {
-      if (!request.signal.aborted) setLoaded(reply);
-    });
-    return () => request.abort();
-  }, [path, retry]);
-
-  if (!palettes || !path || !loaded) return null;
-  if (!loaded.ok) {
-    if ([404, 501].includes(loaded.status)) return null;
+  const { loaded, retry } = usePaletteSettings<IPaletteCapabilitySnapshot>(path);
+  if (!palettes || !path || !loaded?.ok) {
     return (
-      <section className="wb-panel palette-consent"
-               aria-label="Server capabilities">
-        <p className="wb-problem"
-           role="alert">{loaded.message}</p>
-        <div className="wb-actions">
-          <button type="button"
-                  className="wb-button"
-                  onClick={() => setRetry((count) => count + 1)}>Retry</button>
-        </div>
-      </section>
+      <PaletteSettingsPanel topic="capabilities">
+        <PaletteSettingsStatus path={path} loaded={loaded} retry={retry} />
+      </PaletteSettingsPanel>
     );
   }
   const settings = loaded.value;
   return (
     <>
-      {settings.external || settings.actions.length ? (
-        <EditPaletteCapabilitySettings palettes={palettes}
-                                       path={path}
-                                       initial={settings} />
-      ) : null}
-      {settings.external ? null : <NativePaletteContent palette={palette}
-                                                        version={version} />}
+      {settings.external || settings.capabilities.length ? (
+        <EditPaletteCapabilitySettings palettes={palettes} path={path} initial={settings} />
+      ) : (
+        <PaletteSettingsPanel topic="capabilities">
+          <p className="wb-panel__lead">No server capabilities requested — blocks in this palette run without extra host permissions.</p>
+        </PaletteSettingsPanel>
+      )}
+      {settings.external ? null : <NativePaletteContent palette={palette} version={version} />}
     </>
   );
 }

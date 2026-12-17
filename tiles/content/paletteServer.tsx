@@ -45,15 +45,13 @@ export function PaletteServer({ namespace, servers, roles }: { namespace: string
                        path={servers.path} />
     );
   }
-  const own = servers.modules?.some((m) => ApiOffersModel.moduleParts(m.module).palette === namespace);
-  return own ? (
-    <>
-      <p className="palette-server__here"
-         data-test-id="palette-server"
-         data-server="here">Its server runs on this site, as the site's own code.</p>
-      <RoleChips roles={roles} />
-    </>
-  ) : null;
+  return hasPaletteServer(servers, namespace) ? <RoleChips roles={roles} /> : null;
+}
+
+export function hasPaletteServer(servers: IPaletteServers, namespace: string): boolean {
+  return Boolean(servedFrom(servers, namespace)
+    || servers.offered.some((offer) => offer.brand === namespace)
+    || servers.modules?.some((m) => ApiOffersModel.moduleParts(m.module).palette === namespace));
 }
 
 /** the palettes the host gives every site that this one does not have — its owner adds them again */

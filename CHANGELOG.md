@@ -1,5 +1,9 @@
 # @mosetta/editor
 
+## 0.0.157
+
+- Group palette actions and settings and reserve preview sizes from the manifest.
+
 ## 0.0.156
 
 - Keep the user where they are when a tab of the editor closes in the background. Discarding a draft or deleting a prefab from a list used to record the next tab as the front one and, away from the editor, to navigate into it as well; the record arrives when the server answers, so on a slow network it overrode the section opened in the meantime and the Workbench showed its navigation skeleton over it. An open or an activation still takes the user into the editor.

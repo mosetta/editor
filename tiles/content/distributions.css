@@ -3,6 +3,7 @@
    (0 layout shifts), soft bottom fade for tall blocks, and full-width zoom modal. */
 .distributions {
   /* the workbench's main area is a frame of the window's height: the view scrolls inside it */
+  container: palettes / inline-size;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -36,7 +37,7 @@
 
 .distributions__cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 20px;
 }
 
@@ -63,11 +64,13 @@
 /* the cover keeps its own proportions: a landscape picture, 16:9 */
 .distributions__cover {
   display: block;
+  position: relative;
+  width: 100%;
   aspect-ratio: 16 / 9;
   background: linear-gradient(135deg, var(--nc-surface-2), var(--nc-surface-hover));
 }
 
-.distributions__cover img {
+.distributions__cover > img {
   display: block;
   width: 100%;
   height: 100%;
@@ -94,10 +97,50 @@
   border-radius: 6px;
 }
 
-.distributions__icon--large {
-  width: 44px;
-  height: 44px;
-  border-radius: 11px;
+/* A mid-tone surface keeps both light and dark transparent artwork legible. */
+.distributions .distributions__icon {
+  display: inline-grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--nc-ink) 50%, var(--nc-surface));
+  font-weight: 650;
+}
+
+.distributions__icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+}
+
+.distributions__identity .distributions__icon,
+.distributions__placeholder .distributions__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  font-size: 22px;
+}
+
+.distributions__placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background:
+    linear-gradient(var(--nc-border) 1px, transparent 1px) center / 28px 28px,
+    linear-gradient(90deg, var(--nc-border) 1px, transparent 1px) center / 28px 28px,
+    radial-gradient(ellipse, var(--nc-accent-soft), var(--nc-surface-2));
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.distributions__placeholder > span:last-child {
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .distributions__title {
@@ -159,9 +202,113 @@
 }
 
 .distributions__header-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 20px;
+}
+
+.distributions__identity {
+  position: relative;
+  padding-left: 64px;
+  overflow-wrap: anywhere;
+}
+
+.distributions__identity .distributions__icon {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.distributions__title-row,
+.distributions__section-title {
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  align-items: center;
+  gap: 10px;
+}
+
+.distributions__identity .distributions__meta {
+  gap: 6px;
+  padding-top: 10px;
+  color: var(--nc-muted);
+}
+
+.distributions__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-height: 108px;
+  gap: 10px;
+}
+
+.distributions__identity .wb-pill {
+  min-width: 10ch;
+  text-align: center;
+  font-size: var(--mosetta-wb-font-xs);
+}
+
+.distributions__repository {
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 560;
+}
+
+.distributions__blocks,
+.distributions__settings {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--nc-border);
+}
+
+.distributions__section-title {
+  margin: 0 0 16px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.distributions__panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.distributions__panels > .wb-panel,
+.distributions__panels > .api-offers {
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.distributions__panels > :not(.palette-consent) {
+  grid-column: 1 / -1;
+}
+
+.distributions__panels > .distributions__pages {
+  order: 1;
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@container palettes (max-width: 760px) {
+  .distributions__panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container palettes (max-width: 540px) {
+  .distributions__header-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .distributions__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
 }
 
 /* the wall: stable CSS Grid with fixed preview viewport height (0 CLS) */
@@ -170,6 +317,17 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
   gap: 16px;
   align-items: start;
+}
+
+/* Two minimum tracks plus their gap. Never create an implicit track on narrow screens. */
+.distributions__blocks .distributions__wall {
+  grid-auto-flow: dense;
+}
+
+@container palettes (min-width: 596px) {
+  .distributions__specimen[data-wide] {
+    grid-column: span 2;
+  }
 }
 
 .distributions__specimen {
@@ -214,7 +372,6 @@
   flex: none;
   width: 26px;
   height: 26px;
-  margin-left: auto;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -230,26 +387,20 @@
   color: var(--nc-ink);
 }
 
+.distributions__specimen-zoom:disabled {
+  visibility: hidden;
+}
+
 .distributions__specimen-open {
   flex: none;
-  margin-left: 6px;
-  color: var(--nc-subtle);
-  font-size: var(--mosetta-wb-font-xs);
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.distributions__specimen-head > .distributions__specimen-open:first-of-type {
   margin-left: auto;
-}
-
-.distributions__specimen-zoom + .distributions__specimen-open {
-  margin-left: 4px;
+  color: var(--nc-muted);
+  font-size: var(--mosetta-wb-font-xs);
 }
 
 .distributions__specimen:hover .distributions__specimen-open,
 .distributions__specimen:focus-visible .distributions__specimen-open {
-  opacity: 1;
+  color: var(--nc-accent);
 }
 
 .distributions__specimen-head {
@@ -258,7 +409,7 @@
   gap: 8px;
   min-height: 42px;
   box-sizing: border-box;
-  padding: 8px 12px;
+  padding: 7px 8px 7px 12px;
   border-bottom: 1px solid var(--nc-border);
 }
 
@@ -591,10 +742,6 @@
     padding: 18px 16px 32px;
   }
 
-  .distributions__header-main {
-    flex-wrap: wrap;
-  }
-
   .preview-zoom__overlay {
     padding: 10px;
   }
@@ -716,11 +863,6 @@
 }
 
 /* on or off for this site: a toggle on the right of the palette's header */
-.distributions__header-main > div:not(.palette-toggle) {
-  flex: 1;
-  min-width: 0;
-}
-
 .palette-toggle {
   display: flex;
   flex: none;
@@ -1082,16 +1224,6 @@
 }
 
 /* where an opened palette's server runs (paletteServer.tsx) */
-.distributions__server {
-  max-width: 860px;
-  margin: 0 0 22px;
-}
-
-.palette-server__here {
-  margin: 0;
-  color: var(--nc-muted);
-}
-
 .palette-server__grant summary {
   cursor: pointer;
   font-weight: 550;

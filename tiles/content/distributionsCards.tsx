@@ -7,7 +7,7 @@ import type { TLatestOf } from './blockVariants';
 import type { IPaletteDraft } from './contentCommon';
 import { DraftVersion } from './drafts';
 import { DistributionVersionControl } from './distributionVersionControl';
-import { PaletteServer } from './paletteServer';
+import { hasPaletteServer, PaletteServer, servedFrom } from './paletteServer';
 import { PaletteCapabilitySettings } from './paletteCapabilitySettings';
 import { PaletteExtensionSettings } from './paletteExtensionSettings';
 import type { IPaletteServers } from './paletteServer';
@@ -53,14 +53,46 @@ export function useOpenedDistribution(): [IOpenedDistribution, (next: IOpenedDis
   return [opened, open];
 }
 
-function SourceLink({ href }: { href: string }): ReactElement {
+function PaletteIcon({ palette }: { palette: IDistributionEntry }): ReactElement {
   return (
-    <a className="distributions__source"
+    <span className="distributions__icon" aria-hidden="true">
+      {palette.iconUrl ? <img src={palette.iconUrl} alt="" draggable={false} /> : palette.title.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+function PaletteCover({ palette }: { palette: IDistributionEntry }): ReactElement {
+  const [failed, setFailed] = useState<string>();
+  return (
+    <span className="distributions__cover">
+      {palette.coverUrl && failed !== palette.coverUrl ? (
+        <img src={palette.coverUrl} alt="" draggable={false} onError={() => setFailed(palette.coverUrl)} />
+      ) : (
+        <span className="distributions__placeholder" aria-hidden="true">
+          <PaletteIcon palette={palette} />
+          <span>{palette.title}</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
+function SourceLink({ href, button }: { href: string; button?: boolean }): ReactElement {
+  return (
+    <a className={button ? 'wb-button distributions__repository' : 'distributions__source'}
        href={href}
        target="_blank"
        rel="noreferrer"
        data-test-id="distribution-source"
-       onClick={(e) => e.stopPropagation()}>Repository&nbsp;↗</a>
+       onClick={(e) => e.stopPropagation()}>
+      {button ? (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+             strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 12V3a1.5 1.5 0 0 1 1.5-1.5H13V14H4.5a1.75 1.75 0 0 1 0-3.5H13M6 4v4" />
+        </svg>
+      ) : null}
+      Repository&nbsp;↗
+    </a>
   );
 }
 
@@ -79,21 +111,10 @@ export function DistributionCard({ distribution, blocks, drafts, off, servedBy, 
             data-distribution={distribution.namespace}
             data-off={off || undefined}
             onClick={onOpen}>
-      <span className="distributions__cover">
-        {distribution.coverUrl ? (
-          <img src={distribution.coverUrl}
-               alt=""
-               draggable={false} />
-        ) : null}
-      </span>
+      <PaletteCover palette={distribution} />
       <span className="distributions__card-body">
         <span className="distributions__card-head">
-          {distribution.iconUrl ? (
-            <img className="distributions__icon"
-                 src={distribution.iconUrl}
-                 alt=""
-                 draggable={false} />
-          ) : null}
+          <PaletteIcon palette={distribution} />
           <span className="distributions__title">{distribution.title}</span>
           <EntityBadge target={{ kind: 'palette', id: distribution.namespace, version: distribution.version }}
                        passive
@@ -138,20 +159,15 @@ export interface IDistributionDetailProps {
 
 function DistributionServer({ shown, servers }: { readonly shown: IDistributionEntry; readonly servers: IPaletteServers }): ReactElement {
   return (
-    <>
-      <div className="distributions__server">
-        <PaletteServer namespace={shown.namespace}
-                       servers={servers}
-                       roles={shown.workbench} />
+    <section className="distributions__settings">
+      <h2 className="distributions__section-title">Capabilities, Extensions &amp; Content</h2>
+      <div className="distributions__panels">
+        <PaletteCapabilitySettings palette={shown.namespace} version={shown.version} />
+        <PaletteExtensionSettings palette={shown.namespace} version={shown.version} />
+        <PaletteServer namespace={shown.namespace} servers={servers} roles={shown.workbench} />
+        <PaletteOffers namespace={shown.namespace} />
       </div>
-      <PaletteOffers namespace={shown.namespace} />
-      <PaletteCapabilitySettings key={`${shown.namespace}@${shown.version}`}
-                                 palette={shown.namespace}
-                                 version={shown.version} />
-      <PaletteExtensionSettings key={`ext:${shown.namespace}@${shown.version}`}
-                                palette={shown.namespace}
-                                version={shown.version} />
-    </>
+    </section>
   );
 }
 
@@ -160,6 +176,10 @@ export function DistributionDetailView(props: IDistributionDetailProps): ReactEl
     shown, blocks, deployed, drafts, draft, off, switches,
     servers, libraryRoot, latest, onSetSwitch, onBack, onSelectVersion, onOpenBlock,
   } = props;
+  const count = draft ? draft.blocks.length : blocks.length;
+  const blockCount = `${count} ${count === 1 ? 'block' : 'blocks'}`;
+  const server = hasPaletteServer(servers, shown.namespace);
+  const publisher = servedFrom(servers, shown.namespace);
   const [zoomed, setZoomed] = useState<IZoomedSpecimen | null>(null);
 
   useEffect(() => {
@@ -176,24 +196,29 @@ export function DistributionDetailView(props: IDistributionDetailProps): ReactEl
                 data-test-id="distributions-back"
                 onClick={onBack}>← All tile palettes</button>
         <div className="distributions__header-main">
-          {shown.iconUrl ? (
-            <img className="distributions__icon distributions__icon--large"
-                 src={shown.iconUrl}
-                 alt=""
-                 draggable={false} />
-          ) : null}
-          <div>
-            <h1 className="distributions__heading">{shown.title}</h1>
+          <div className="distributions__identity">
+            <PaletteIcon palette={shown} />
+            <div className="distributions__title-row">
+              <h1 className="distributions__heading">{shown.title}</h1>
+              {draft ? null : <EntityBadge target={{ kind: 'palette', id: shown.namespace, version: shown.version }}
+                                           testId="palette-entity-badge" />}
+            </div>
             {shown.description ? <p className="distributions__lead">{shown.description}</p> : null}
-            <p className="distributions__meta">
-              <span>{`${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}\u00A0· ${shown.namespace}`}</span>
+            <div className="distributions__meta">
+              <span>{blockCount}</span>
+              <span>· {shown.namespace}</span>
+              <span>·</span>
               <DistributionVersionControl shown={shown}
                                           deployed={deployed}
                                           drafts={drafts}
                                           draft={draft}
                                           onSelectVersion={onSelectVersion} />
-              {shown.source ? <SourceLink href={shown.source} /> : null}
-            </p>
+              <span className="wb-pill"
+                    data-test-id="palette-server-mode"
+                    data-tooltip={publisher ? `Server at ${publisher}` : server ? 'Server code runs on this site' : undefined}>
+                {server ? 'Server code' : servers.modules ? 'Client only' : 'Checking…'}
+              </span>
+            </div>
             {shown.changes ? (
               <details className="distributions__changes"
                        data-test-id="distribution-changes">
@@ -202,21 +227,18 @@ export function DistributionDetailView(props: IDistributionDetailProps): ReactEl
               </details>
             ) : null}
           </div>
-          {draft ? null : (
-            <>
-              <EntityBadge target={{ kind: 'palette', id: shown.namespace, version: shown.version }}
-                           testId="palette-entity-badge" />
-              <PaletteUpgradeTrigger palette={shown.namespace}
-                                     version={shown.version}
-                                     versions={deployed} />
-            </>
-          )}
-          {switches ? (
-            <PaletteToggle namespace={shown.namespace}
-                           title={shown.title}
-                           switches={switches}
-                           onSet={onSetSwitch} />
-          ) : null}
+          <div className="distributions__actions">
+            {shown.source ? <SourceLink href={shown.source} button /> : null}
+            {draft ? null : <PaletteUpgradeTrigger palette={shown.namespace}
+                                                   version={shown.version}
+                                                   versions={deployed} />}
+            {switches ? (
+              <PaletteToggle namespace={shown.namespace}
+                             title={shown.title}
+                             switches={switches}
+                             onSet={onSetSwitch} />
+            ) : null}
+          </div>
         </div>
         {off ? (
           <p className="distributions__off-note"
@@ -225,24 +247,24 @@ export function DistributionDetailView(props: IDistributionDetailProps): ReactEl
           </p>
         ) : null}
       </div>
-      {draft ? (
-        <DraftVersion palette={shown.namespace}
-                      draft={draft} />
-      ) : null}
-      {draft ? null : <DistributionServer shown={shown}
-                                          servers={servers} />}
-      <SpecimenGrid key={shown.id} hidden={draft !== null}>
-        {(mountQueue) => blocks.map((c, index) => (
-          <SpecimenCard key={c.id}
-                        component={c}
-                        order={index}
-                        queue={mountQueue}
-                        libraryRoot={libraryRoot}
-                        latest={latest}
-                        onOpen={() => onOpenBlock(c.reference.name)}
-                        onZoom={setZoomed} />
-        ))}
-      </SpecimenGrid>
+      <section className="distributions__blocks">
+        <h2 className="distributions__section-title">Blocks <span className="wb-pill">{blockCount}</span></h2>
+        {draft ? <DraftVersion palette={shown.namespace} draft={draft} /> : (
+          <SpecimenGrid key={shown.id}>
+            {(mountQueue) => blocks.map((c, index) => (
+              <SpecimenCard key={c.id}
+                            component={c}
+                            order={index}
+                            queue={mountQueue}
+                            libraryRoot={libraryRoot}
+                            latest={latest}
+                            onOpen={() => onOpenBlock(c.reference.name)}
+                            onZoom={setZoomed} />
+            ))}
+          </SpecimenGrid>
+        )}
+      </section>
+      {draft ? null : <DistributionServer key={shown.id} shown={shown} servers={servers} />}
       {zoomed ? (
         <PreviewZoomModal item={zoomed}
                           onClose={() => setZoomed(null)}

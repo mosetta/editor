@@ -91,6 +91,17 @@ function mountInEditorDi(holder: ITilesHolder, element: React.ReactElement): HTM
 }
 
 describe('PM-0010 PreviewSize resolution', () => {
+  it('reserves grid space from the manifest, including the custom width boundary and height cap', () => {
+    const grid = (hint: unknown) => PreviewSize.grid(PreviewSize.resolve(hint));
+    expect(grid('compact')).toEqual({ wide: false, viewportHeight: 112 });
+    expect(grid(undefined)).toEqual({ wide: false, viewportHeight: 172 });
+    expect(grid('wide')).toEqual({ wide: true, viewportHeight: 276 });
+    expect(grid({ width: 767 })).toEqual(grid('card'));
+    expect(grid({ width: 768 })).toEqual(grid('wide'));
+    expect(grid({ width: 900, height: 900 }).viewportHeight).toBe(420);
+    expect(grid({ width: 600, height: 250 }).viewportHeight).toBe(250);
+  });
+
   it('resolves presets, custom dimensions, and defaults to card (520px)', () => {
     expect(PreviewSize.resolve(undefined)).toMatchObject({ width: 520, preset: 'card' });
     expect(PreviewSize.resolve('compact')).toMatchObject({ width: 320, preset: 'compact' });
@@ -318,12 +329,17 @@ describe('PM-0010 SpecimenCard & PreviewZoomModal UI resilience', () => {
       ),
     );
 
+    const frames = () => [...host.querySelectorAll<HTMLElement>('.distributions__specimen-view')].map((el) => el.style.height);
+    expect(frames()).toEqual(['276px', '112px']);
+    expect(host.querySelectorAll('[data-wide]')).toHaveLength(1);
     await act(async () => {
       await new Promise((r) => setTimeout(r, 30));
     });
 
     const heroEl = host.querySelector('[data-component="@mosetta/ui-kit-react@0.0.15/hero/component"]');
     const brokenEl = host.querySelector('[data-component="@mosetta/ui-kit-react@0.0.15/broken/component"]');
+    expect(frames()).toEqual(['276px', '112px']);
+    expect(heroEl?.querySelector('.distributions__specimen-head')?.lastElementChild?.previousElementSibling?.textContent).toBe('Open ›');
     expect(heroEl?.getAttribute('data-stage-width')).toBe('1024');
     expect(heroEl?.getAttribute('data-preview-size')).toBe('wide');
     expect(heroEl?.getAttribute('data-specimen')).toBe('ready');

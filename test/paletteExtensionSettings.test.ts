@@ -117,7 +117,7 @@ describe('PaletteExtensionSettings', () => {
     expect(document.querySelector<HTMLInputElement>('input[data-extension-name="mosetta.entity-badges"]')?.checked).toBe(true);
   });
 
-  it('hides the panel when a palette declares no extensions and disables toggles for non-owners', async () => {
+  it('explains when a palette declares no extensions and disables toggles for non-owners', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(Response.json({
       ...baseSnapshot,
       owner: false,
@@ -145,6 +145,7 @@ describe('PaletteExtensionSettings', () => {
       await Promise.resolve();
       await Promise.resolve();
     });
-    expect(document.querySelector('[data-test-id="palette-extension-settings"]')).toBeNull();
+    expect(document.querySelector('[data-test-id="palette-extension-settings"]')?.textContent).toContain('No extension slots, data points, or MCP tools');
+    expect(document.querySelector('h3')?.textContent).toBe('Extensions & MCP');
   });
 });

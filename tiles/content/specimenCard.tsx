@@ -94,7 +94,6 @@ function useSpecimen(props: TCardProps) {
   const { component, order, queue, libraryRoot, latest } = props;
   const insert = 'insert' in props ? props.insert : undefined;
   const id = 'insert' in props ? props.insert.id : props.component.id;
-  const viewportHeight = insert?.compact ? 112 : SPECIMEN_VIEWPORT_HEIGHT;
   const self = useComponent().reference;
   const cardRef = useRef<HTMLDivElement>(null);
   const { seen, visible } = useViewportVisibility(cardRef);
@@ -103,6 +102,10 @@ function useSpecimen(props: TCardProps) {
 
   const hint = component?.previewSize ?? (insert?.compact ? 'compact' : undefined);
   const previewSize = useMemo(() => PreviewSize.resolve(hint), [hint]);
+
+  const { wide, viewportHeight } = insert
+    ? { wide: false, viewportHeight: insert.compact ? 112 : SPECIMEN_VIEWPORT_HEIGHT }
+    : PreviewSize.grid(previewSize);
 
   // Request a bounded mount slot once the card enters the near-viewport margin.
   useEffect(() => {
@@ -156,7 +159,7 @@ function useSpecimen(props: TCardProps) {
   }
 
   return { cardRef, id, previewSize, activeSpec, isReady, isNone, isFailed, settled, specimenState,
-    stage, scale, overflows, viewportHeight, handleRetry };
+    stage, scale, overflows, viewportHeight, wide, handleRetry };
 }
 
 export function SpecimenCard(props: TCardProps): ReactElement {
@@ -164,7 +167,7 @@ export function SpecimenCard(props: TCardProps): ReactElement {
   const insert = 'insert' in props ? props.insert : undefined;
   const name = 'insert' in props ? props.insert.label : props.component.reference.name;
   const { cardRef, id, previewSize, activeSpec, isReady, isNone, isFailed, settled, specimenState,
-    stage, scale, overflows, viewportHeight, handleRetry } = useSpecimen(props);
+    stage, scale, overflows, viewportHeight, wide, handleRetry } = useSpecimen(props);
   const handleZoom = (event: MouseEvent<HTMLButtonElement>): void => {
     event.stopPropagation();
     if (!activeSpec || !('onZoom' in props)) return;
@@ -180,6 +183,7 @@ export function SpecimenCard(props: TCardProps): ReactElement {
          data-test-id="distribution-block"
          data-component={id}
          data-specimen={specimenState}
+         data-wide={wide || undefined}
          data-preview-size={previewSize.preset}
          data-stage-width={previewSize.width}
          data-overflow={overflows ? 'true' : undefined}
@@ -198,18 +202,19 @@ export function SpecimenCard(props: TCardProps): ReactElement {
                draggable={false} />
         ) : null}
         <span className="distributions__block-name" title={name}>{name}</span>
-        {!insert && isReady && activeSpec ? (
+        {insert ? <span className="tile-insert__badge" title={insert.badge}>{insert.badge}</span>
+          : <span className="distributions__specimen-open" aria-hidden="true">Open ›</span>}
+        {!insert ? (
           <button type="button"
                   className="distributions__specimen-zoom"
                   aria-label={`Inspect ${name} full-width preview`}
                   data-tooltip="Inspect full-width preview"
                   data-test-id="specimen-zoom-button"
+                  disabled={!isReady || !activeSpec}
                   onClick={handleZoom}>
             <ZoomIcon />
           </button>
         ) : null}
-        {insert ? <span className="tile-insert__badge" title={insert.badge}>{insert.badge}</span>
-          : <span className="distributions__specimen-open" aria-hidden="true">Open ›</span>}
       </div>
       <div className="distributions__specimen-view" style={{ height: viewportHeight }}>
         {!settled ? <SpecimenSkeleton /> : null}

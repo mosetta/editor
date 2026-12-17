@@ -1,5 +1,5 @@
 /** @ui-case workbench.distributions.native-managed-content — Review offered managed pages and prefabs of a palette already in the project catalog */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { CONTENT_COMMAND_PATH } from '@mosetta/content';
 import { DI_CONTAINER_TOKEN } from '@mosetta/di';
@@ -41,24 +41,40 @@ function useNativePaletteContent(selection: INativeContentSelection) {
   const [choices, setChoices] = useState<IChosenPaletteContent[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const review = async (): Promise<void> => {
-    if (busy) return;
+  const { palette, version } = selection;
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    void paletteRequest<INativeOfferReply>(CONTENT_COMMAND_PATH, 'POST', {
+      body: { action: 'managedReleaseOffer', input: { palette, version } },
+      signal: controller.signal,
+    }).then((reply) => {
+      if (controller.signal.aborted) return;
+      if (!reply.ok) {
+        if (![403, 404, 501].includes(reply.status)) setError(reply.message);
+        return;
+      }
+      if (!reply.value.ok) {
+        if (!['NOT_FOUND', 'FORBIDDEN'].includes(reply.value.code ?? '')) setError(nativeContentProblem(reply.value));
+        return;
+      }
+      setLoaded(reply.value);
+    });
+    return () => controller.abort();
+  }, [palette, version, revision]);
+
+  const review = (): void => {
+    if (busy || !loaded) return;
     setOpen(true);
-    setBusy(true);
     setError(null);
+    setChoices(choosePaletteContent(loaded.pages?.entries ?? [], true, loaded.serverAllowed));
+  };
+
+  const refresh = (): void => {
+    setOpen(false);
     setLoaded(null);
-    const reply = await paletteRequest<INativeOfferReply>(CONTENT_COMMAND_PATH, 'POST', { body: { action: 'managedReleaseOffer', input: selection } });
-    setBusy(false);
-    if (!reply.ok) {
-      setError(reply.status === 403 ? 'You need publish access to add pages and prefabs to this project.' : reply.message);
-      return;
-    }
-    if (!reply.value.ok) {
-      setError(nativeContentProblem(reply.value));
-      return;
-    }
-    setLoaded(reply.value);
-    setChoices(choosePaletteContent(reply.value.pages?.entries ?? [], true, reply.value.serverAllowed));
+    setError(null);
+    setRevision((n) => n + 1);
   };
 
   const install = async (): Promise<void> => {
@@ -77,24 +93,33 @@ function useNativePaletteContent(selection: INativeContentSelection) {
     }
     if (di.hasByToken(SERVER_DATA_MANAGER)) di.getByToken(SERVER_DATA_MANAGER).invalidate(['pages']);
     if (selected.some((entry) => entry.kind === 'pages')) ProjectInfoStore.pagesChanged();
-    setOpen(false);
+    refresh();
   };
 
-  return { open, busy, loaded, error, choices, setChoices, review, install, close: (): void => setOpen(false) };
+  return { open, busy, loaded, error, choices, setChoices, review, install, refresh, close: () => error ? refresh() : setOpen(false) };
 }
 
-export function NativePaletteContent({ palette, version }: INativeContentSelection): ReactElement {
+export function NativePaletteContent({ palette, version }: INativeContentSelection): ReactElement | null {
   const self = useComponent().reference;
   const model = useNativePaletteContent({ palette, version });
   const { open, busy, loaded, error, choices } = model;
+  if (!loaded?.pages?.entries.length) {
+    return error ? (
+      <div className="wb-actions">
+        <span className="wb-problem" role="alert">{error}</span>
+        <button type="button" className="wb-button" onClick={model.refresh}>Retry</button>
+      </div>
+    ) : null;
+  }
   const selected = paletteContentChoiceOf(choices);
   return (
-    <div className="wb-actions">
+    <section className="wb-panel distributions__pages">
+      <h3 className="wb-panel__title">Pages &amp; Prefabs</h3>
       <button type="button"
               className="wb-button"
               data-test-id="native-palette-content-review"
               disabled={busy}
-              onClick={() => void model.review()}>Review pages and prefabs</button>
+              onClick={model.review}>Review pages and prefabs</button>
       <Modal open={open}
              scopeClassName={tileScopeClass(self)}
              title="Managed pages and prefabs"
@@ -117,17 +142,12 @@ export function NativePaletteContent({ palette, version }: INativeContentSelecti
              )}>
         {error ? <p className="nc-dialog__error"
                     role="alert">{error}</p> : null}
-        {!loaded && busy ? <p className="wb-note"
-                              role="status">Reading offered items…</p> : null}
-        {loaded && choices.length === 0 ? <p className="wb-note">This release offers no pages or prefabs.</p> : null}
-        {loaded && choices.length > 0 ? (
-          <PaletteContentChoices choices={choices}
-                                 busy={busy}
-                                 publish
-                                 server={loaded.serverAllowed === true}
-                                 onChange={(i, patch) => model.setChoices((items) => items.map((item, index) => index === i ? { ...item, ...patch } : item))} />
-        ) : null}
+        <PaletteContentChoices choices={choices}
+                               busy={busy}
+                               publish
+                               server={loaded.serverAllowed === true}
+                               onChange={(i, patch) => model.setChoices((items) => items.map((item, index) => index === i ? { ...item, ...patch } : item))} />
       </Modal>
-    </div>
+    </section>
   );
 }
