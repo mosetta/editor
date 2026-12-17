@@ -3,8 +3,7 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SafeMarkdown } from '../src/markdown/safeMarkdown';
-import { SafeMarkdownView } from '../src/markdown/safeMarkdownView';
+import { SafeMarkdown, SafeMarkdownView } from '@mosetta/app-kit/markdown';
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 

@@ -1,7 +1,7 @@
 import { mediaKindOf } from '@mosetta/content/media';
 import type { IMediaListItem, IMediaResourceTarget } from '@mosetta/content/media';
 import { EditorConflictError, EditorRequestError } from '../../src/errors';
-import { matchFuzzy } from '../content/fuzzySearch';
+import { matchFuzzy } from '@mosetta/app-kit/search';
 
 export const DEFAULT_MEDIA_PAGE_SIZE = 48;
 export const MEDIA_DESCRIBE_PATH = '/__mosetta__/media/describe';

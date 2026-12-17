@@ -1,7 +1,8 @@
 // Detail transcript view for a selected personal assistant conversation.
 import type { ReactElement } from 'react';
 import { Link } from '@mosetta/react';
-import { SafeMarkdownView } from '../../src/markdown/safeMarkdownView';
+import { SafeMarkdownView } from '@mosetta/app-kit/markdown';
+import '@mosetta/app-kit/markdown.css';
 import { WorkbenchSkeleton } from '../content/workbenchSkeleton';
 import type { IConversationHead, IKeptConversation } from './memoryCommon';
 import { MemoryModel } from './memoryModel';

@@ -5,7 +5,7 @@ import { NOTES_MAX } from '@mosetta/content';
 import type { IManagedProjectNotes, IProjectHomeMemory } from '@mosetta/content';
 import { Link } from '@mosetta/react';
 import { useServerActionCall } from '@mosetta/react/server-action';
-import { SafeMarkdown } from '../../src/markdown/safeMarkdown';
+import { SafeMarkdown } from '@mosetta/app-kit/markdown/parser';
 import { readNotesToken, writeNotesToken } from '../memory/memoryCommon';
 import { MemoryModel } from '../memory/memoryModel';
 import type { IHomeMemorySummaryItem } from '../memory/memoryModel';

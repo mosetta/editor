@@ -2,7 +2,8 @@
 import type { ReactElement } from 'react';
 import { NOTES_MAX } from '@mosetta/content';
 import type { IManagedProjectNotes } from '@mosetta/content';
-import { SafeMarkdownView } from '../../src/markdown/safeMarkdownView';
+import { SafeMarkdownView } from '@mosetta/app-kit/markdown';
+import '@mosetta/app-kit/markdown.css';
 import { MemoryModel } from './memoryModel';
 
 export function NotesMetadata({ notes, selectedScope }: {

@@ -8,7 +8,7 @@ import { Modal } from '@mosetta/ui';
 import '@mosetta/ui/dialog.css';
 import { BlockPickerModel } from '../content/blockPickerModel';
 import type { IPickItem } from '../content/blockPickerModel';
-import { rankFuzzy } from '../content/fuzzySearch';
+import { rankFuzzy } from '@mosetta/app-kit/search';
 import { usePickerFocus } from '../content/usePickerFocus';
 import { SearchField } from '../content/searchField';
 import { useInsertCatalog } from '../content/usePickerCatalog';

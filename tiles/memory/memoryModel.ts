@@ -6,7 +6,7 @@ import type {
   IProjectJournalEntry,
   IProjectResource,
 } from '@mosetta/content';
-import { SafeMarkdown } from '../../src/markdown/safeMarkdown';
+import { SafeMarkdown } from '@mosetta/app-kit/markdown/parser';
 import type { IProjectInfo } from '../workbench/projectInfo';
 import type { IConversationHead, IKeptConversation } from './memoryCommon';
 

@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@mosetta/app-kit':
+        specifier: 0.0.1-stage.20261217204730
+        version: 0.0.1-stage.20261217204730(react@19.2.0)
       '@mosetta/browser-forge':
         specifier: 0.0.21-stage.20261217121546
         version: 0.0.21-stage.20261217121546
@@ -525,6 +528,14 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@mosetta/app-kit@0.0.1-stage.20261217204730':
+    resolution: {integrity: sha512-fXZxzo/KJqGpBJtR3i1pCV4OUarkYk7ixLb3tZyioSNjZSIkkV8xwQT8BlQDjxjQlOel3kW0AV53QbcLiuGQfQ==}
+    peerDependencies:
+      react: '>=19.0.0'
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   '@mosetta/browser-forge@0.0.21-stage.20261217121546':
     resolution: {integrity: sha512-Nxdo9WpqkoAvjgStffyNKd/cpw92aOspcbi9COztVh/lBoNKeBOATcS7NU1s7oZMoG4vO4c0h2MMjrvBccA4GA==}
@@ -1670,6 +1681,10 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@mosetta/app-kit@0.0.1-stage.20261217204730(react@19.2.0)':
+    optionalDependencies:
+      react: 19.2.0
 
   '@mosetta/browser-forge@0.0.21-stage.20261217121546':
     dependencies:

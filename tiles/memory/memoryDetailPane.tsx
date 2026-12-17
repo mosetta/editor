@@ -2,8 +2,8 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { IManagedProjectNotes, IProjectJournalEntry, IProjectResource } from '@mosetta/content';
-import { SafeMarkdown } from '../../src/markdown/safeMarkdown';
-import { SafeMarkdownView } from '../../src/markdown/safeMarkdownView';
+import { SafeMarkdown, SafeMarkdownView } from '@mosetta/app-kit/markdown';
+import '@mosetta/app-kit/markdown.css';
 import { RepositoryIcon, SiteIcon } from '../workbenchHome/repositoryPicker';
 import { MemoryNotesEditor } from './memoryNotesEditor';
 import { MemoryModel } from './memoryModel';

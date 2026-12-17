@@ -1,5 +1,9 @@
 # @mosetta/editor
 
+## 0.0.165
+
+- Migrate `fuzzySearch` and `SafeMarkdown`/`SafeMarkdownView` (with granular `@mosetta/app-kit/markdown.css` slice) to `@mosetta/app-kit`, removing duplicated local search and markdown implementations (`-647 LOC`, `-114 LOC CSS`).
+
 ## 0.0.164
 
 - Show read-only extension version badges (`vX.Y.Z (latest)` or `vX.Y.Z (pinned)` for external palettes, dimmed with `Disabled` when unchecked) in palette Extensions settings, and add the `Active server versions` section showing active and page/endpoint/prefab-held legacy server versions with links, `Upgrade in project`, and `Retire now` / `Restore` controls.
