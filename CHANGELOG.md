@@ -1,5 +1,9 @@
 # @mosetta/editor
 
+## 0.0.159
+
+- Update the page renderer and browser runtime so variant switches load only the selected slots.
+
 ## 0.0.157
 
 - Group palette actions and settings and reserve preview sizes from the manifest.
