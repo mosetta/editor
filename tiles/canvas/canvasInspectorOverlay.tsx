@@ -9,6 +9,7 @@ import type { IAddPoint, IGhost } from './canvasOverlayModel';
 import { GhostTab, LandingFrame, Outline, SlotArea, TargetFrame } from './canvasInspectorBox';
 import { RevealPing } from './revealPing';
 import { EntityBadge } from '../workbench/entityBadge';
+import type { ICanvasAbControls } from './useCanvasAbTesting';
 
 export interface ICanvasInspectorOverlayProps {
   readonly doc: IPageDoc;
@@ -38,6 +39,7 @@ export interface ICanvasInspectorOverlayProps {
   readonly gluedGhosts: readonly IGhost[];
   readonly ghostOnSeam: IGhost | undefined;
   readonly freeGhosts: readonly IGhost[];
+  readonly ab?: ICanvasAbControls;
   readonly onToggleSettings: () => void;
   readonly onPickPlace: (at: IInsertionPoint) => void;
   readonly onHoverAdd: (point: IAddPoint | null) => void;
@@ -61,15 +63,18 @@ function SelectedSlotFrame({ state, slots, byId, stageSize }: {
 }
 
 function SelectedBoxOutline({ props }: { readonly props: ICanvasInspectorOverlayProps }): ReactElement | null {
-  const { doc, state, session, stageSize, pickedBoxes, selectedBox, selectedNode, settingsShown, showSettings, settingsLoading, gluedGhosts, ghostOnSeam, onToggleSettings, onPickPlace, onHoverAdd } = props;
+  const { doc, state, session, stageSize, pickedBoxes, selectedBox, selectedNode, settingsShown, showSettings, settingsLoading, gluedGhosts, ghostOnSeam, ab, onToggleSettings, onPickPlace, onHoverAdd } = props;
   if (!selectedBox) return null;
   const canOpenSettings = selectedBox.id !== doc.id && selectedNode !== null;
   const canRemove = selectedBox.id !== doc.id && state.revision == null && !isPartId(selectedBox.id);
+  const canWrapSelected = Boolean(ab?.canCreateAb && ab.wrapTarget?.kind === 'node' && ab.wrapTarget.nodeId === selectedBox.id);
+  const variantBadge = ab?.enclosingBranch ? { branch: ab.enclosingBranch.branch, label: ab.enclosingBranch.label } : undefined;
   return (
     <Outline box={selectedBox}
              kind="select"
              within={stageSize}
              label={CanvasOverlayModel.tileLabel(selectedNode?.reference ?? selectedBox.reference)}
+             variantBadge={variantBadge}
              accessory={state.kind === 'pages' ? (
                <EntityBadge target={{ kind: 'block', id: selectedBox.id, page: state.pageName, pattern: doc.pattern }}
                             testId="inspector-entity-badge" />
@@ -77,6 +82,7 @@ function SelectedBoxOutline({ props }: { readonly props: ICanvasInspectorOverlay
              onSettings={canOpenSettings ? onToggleSettings : undefined}
              settingsOpen={settingsShown}
              settingsLoading={showSettings && settingsLoading}
+             onCreateAb={canWrapSelected ? () => ab?.createAbTest(selectedBox.id) : undefined}
              ghosts={pickedBoxes.length === 0 && gluedGhosts.filter((ghost) => ghost !== ghostOnSeam).map((ghost) => (
                <GhostTab key={ghost.place}
                          ghost={ghost}

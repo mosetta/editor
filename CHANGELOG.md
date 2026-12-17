@@ -1,5 +1,9 @@
 # @mosetta/editor
 
+## 0.0.162
+
+- Add visual A/B testing controls in Canvas and TreeView: 1-click "Create A/B" wrapping any selected block, section or page content into `VariantSwitch` (or any connected `variantSlotSwitch` tile) with branch A (original) and branch B (deep copy with fresh IDs), experiment linking and 50/50 quick-creation, instant A/B branch switching in the Canvas toolbar without reloading the preview iframe, A/B branch badges on Canvas and TreeView, and safe "Roll out winner" unwrapping with draft revision-conflict and permission checks.
+
 ## 0.0.159
 
 - Update the page renderer and browser runtime so variant switches load only the selected slots.

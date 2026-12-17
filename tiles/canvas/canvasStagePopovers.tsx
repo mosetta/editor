@@ -20,6 +20,9 @@ import type { IPopoverSize } from './popoverSize';
 import { CanvasOverlayModel } from './canvasOverlayModel';
 import type { IAddPoint, IGhost } from './canvasOverlayModel';
 import { GhostTab } from './canvasInspectorBox';
+import { AbExperimentLinkModal } from './canvasAbLinkModal';
+import { AbRolloutWinnerModal } from './canvasAbRolloutModal';
+import type { ICanvasAbControls } from './useCanvasAbTesting';
 
 export interface ICanvasStagePopoversProps {
   readonly preview: boolean;
@@ -48,6 +51,7 @@ export interface ICanvasStagePopoversProps {
   readonly publishError: string | null;
   readonly onCancelPublish: () => void;
   readonly onConfirmPublish: (title: string, expectedDraftSeq?: number) => void;
+  readonly ab: ICanvasAbControls;
   readonly showSettings: boolean;
   readonly selectedNode: IBlueprintNodeDoc | null;
   readonly settingsAway: boolean;
@@ -69,10 +73,11 @@ export interface ICanvasStagePopoversProps {
 }
 
 function StageModals({ props }: { readonly props: ICanvasStagePopoversProps }): ReactElement | null {
-  const { state, pattern, updatesOpen, upgradeGroups, updating, onCancelUpdates, onConfirmUpdates, publishAsk, liveOfPage, publishingBusy, publishError, onCancelPublish, onConfirmPublish } = props;
+  const { state, pattern, updatesOpen, upgradeGroups, updating, onCancelUpdates, onConfirmUpdates, publishAsk, liveOfPage, publishingBusy, publishError, onCancelPublish, onConfirmPublish, ab } = props;
   if (typeof document === 'undefined') return null;
   const { draftId, pageName, target } = state;
   const showPublish = publishAsk && draftId !== null && pageName !== null && target !== null;
+  const rolloutInitialBranch = ab.rolloutSwitch ? (ab.activeSwitch?.nodeId === ab.rolloutSwitch.nodeId && ab.activeBranch ? ab.activeBranch : ab.rolloutSwitch.defaultBranch) : 'A';
   return (
     <>
       {updatesOpen && upgradeGroups.length > 0 ? (
@@ -94,6 +99,29 @@ function StageModals({ props }: { readonly props: ICanvasStagePopoversProps }): 
                       error={publishError}
                       onCancel={onCancelPublish}
                       onConfirm={onConfirmPublish} />
+      ) : null}
+      {ab.linkSwitch ? (
+        <AbExperimentLinkModal key={ab.linkSwitch.nodeId}
+                               host={document}
+                               pageName={pageName}
+                               sw={ab.linkSwitch}
+                               experimentsVersion={ab.experimentsVersion}
+                               onLink={(experimentId) => ab.applyExperimentId(ab.linkSwitch!, experimentId)}
+                               onOpenSettings={() => ab.openSwitchSettings(ab.linkSwitch!)}
+                               onClose={ab.closeLink} />
+      ) : null}
+      {ab.rolloutSwitch ? (
+        <AbRolloutWinnerModal key={ab.rolloutSwitch.nodeId}
+                              host={document}
+                              sw={ab.rolloutSwitch}
+                              initialBranch={rolloutInitialBranch}
+                              fromRevision={state.revision}
+                              hasConflict={state.saveFailure === 'CONFLICT'}
+                              busy={ab.rolloutBusy}
+                              error={ab.rolloutError}
+                              canPublishAfter={target !== null && pageName !== null}
+                              onCancel={ab.closeRollout}
+                              onConfirm={(winner, openPublish) => void ab.confirmRollout(winner, openPublish)} />
       ) : null}
     </>
   );

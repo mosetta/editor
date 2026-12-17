@@ -10,7 +10,7 @@ import type { ICanvasViewportProps } from './canvasViewport';
 
 /** what the popovers take, gathered from the canvas's parts */
 function popoverPropsOf(props: ICanvasViewportProps): ICanvasStagePopoversProps {
-  const { preview, fullscreen, inspecting, session, state, pattern, bridgeId, previewHref, link, openChromeNode, chromeRootOf, toolCtrl, overlay, up, pub, takesDrafts, paletteDrafts, pageOverrides, pop } = props;
+  const { preview, fullscreen, inspecting, session, state, pattern, bridgeId, previewHref, link, openChromeNode, chromeRootOf, toolCtrl, overlay, up, pub, ab, takesDrafts, paletteDrafts, pageOverrides, pop } = props;
   return {
     preview, fullscreen, inspecting, session, state, pattern, bridgeId, previewHref,
     frameRef: link.frameRef, openChromeNode, chromeRootOf,
@@ -20,6 +20,7 @@ function popoverPropsOf(props: ICanvasViewportProps): ICanvasStagePopoversProps 
     onCancelUpdates: () => up.setOpen(false), onConfirmUpdates: (selected) => void up.runUpdates(selected),
     publishAsk: pub.publishAsk, liveOfPage: pub.liveOfPage, publishingBusy: pub.publishingBusy, publishError: pub.publishError,
     onCancelPublish: () => pub.setPublishAsk(false), onConfirmPublish: pub.confirmPublish,
+    ab,
     showSettings: overlay.showSettings, selectedNode: overlay.selectedNode, settingsAway: overlay.settingsAway, settingsPlacement: overlay.settingsPlacement,
     popoverSize: pop.popoverSize, onResizePopover: pop.resizePopover, onPopoverContent: pop.tellPopoverContent, onSettingsLoading: pop.tellSettingsLoading,
     onCloseSettings: overlay.isRootSelected ? () => pop.setPageSettingsFor(null) : () => pop.setSettingsShown(false),
@@ -98,6 +99,7 @@ export function CanvasStageBody({ props }: { readonly props: ICanvasViewportProp
                                   gluedGhosts={overlay.gluedGhosts}
                                   ghostOnSeam={overlay.ghostOnSeam}
                                   freeGhosts={overlay.freeGhosts}
+                                  ab={props.ab}
                                   onToggleSettings={() => pop.setSettingsShown((shown) => !shown)}
                                   onPickPlace={overlay.pickPlace}
                                   onHoverAdd={overlay.setHoveredAdd} />

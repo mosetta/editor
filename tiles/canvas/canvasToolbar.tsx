@@ -11,6 +11,8 @@ import { ViewportSwitch } from './canvasViewportSwitch';
 import type { TCanvasViewport } from './useCanvasViewportPreset';
 import { ResponsiveSize } from './canvasScreenControls';
 import { HelpPoint } from '../content/helpPoint';
+import { CanvasAbControls } from './canvasAbControls';
+import type { ICanvasAbControls } from './useCanvasAbTesting';
 
 const noSubscription = (): (() => void) => () => undefined;
 const noState = (): null => null;
@@ -39,6 +41,7 @@ export interface IActionBarProps {
   readonly onRestart: () => void;
   readonly onFullscreen: () => void;
   readonly viewport: TCanvasViewport;
+  readonly ab?: ICanvasAbControls;
   readonly onInspecting: (on: boolean) => void;
   readonly onCut: () => void;
   readonly onCopy: () => void;
@@ -186,6 +189,7 @@ export function ActionBar(props: IActionBarProps): ReactElement {
                              pageSettingsOpen={props.pageSettingsOpen}
                              onPageSettings={props.onPageSettings} />
       <HelpPoint topic="canvas" />
+      {props.ab ? <CanvasAbControls ab={props.ab} /> : null}
       <div className="canvas-view__group">
         <ToolbarStatusAndPublish version={props.version}
                                  newDraft={props.newDraft}

@@ -1,10 +1,13 @@
 // Recursive tree node row for TreeView; top-level so React preserves row identity and scroll.
 import { Fragment, ReactElement, ReactNode, useMemo } from 'react';
-import { EditingSession, IBlueprintNodeDoc, IEditingState } from '@mosetta/content';
+import { EditingSession, IBlueprintNodeDoc, ICatalogEntry, IEditingState, IPageDoc } from '@mosetta/content';
 import { EditingNotices } from '../content/editingNotices';
 import { disconnectedOf } from '../content/disconnected';
 import type { IUpgrade } from '../content/catalogVersions';
 import type { IPrefabTree } from '../content/contentCommon';
+import { AbTestingModel } from '../canvas/abTestingModel';
+import type { IVariantSwitchInfo } from '../canvas/abTestingModel';
+import { AbTestingOps } from '../canvas/abTestingOps';
 import { TreeIcon, TreeGuides, type TreeIconResolver } from './treeViewIcons';
 import { TreeViewModel } from './treeViewModel';
 import { NodeRowBadges, PrefabRows, TreeMoveZone, TreeSlotRow } from './treeViewParts';
@@ -26,6 +29,9 @@ export interface INodeRowProps {
   readonly onFold: (nodeId: string) => void;
   readonly off: readonly string[];
   readonly upgrades: ReadonlyMap<string, IUpgrade>;
+  readonly components?: readonly ICatalogEntry[];
+  readonly switchesById?: ReadonlyMap<string, IVariantSwitchInfo>;
+  readonly switchEntry?: ICatalogEntry | null;
 }
 
 interface IBranchProps extends INodeRowProps {
@@ -93,13 +99,25 @@ function NodeRowHeader({ props, foldable, isFolded, disconnected }: {
   readonly isFolded: boolean;
   readonly disconnected: string | null;
 }): ReactElement {
-  const { node, depth, doc, state, session, movingFamily, readOnly, onFold, upgrades } = props;
+  const { node, depth, doc, state, session, notices, movingFamily, readOnly, onFold, upgrades, components, switchesById, switchEntry } = props;
   const movingId = state.movingNodeId;
   const inMulti = state.multiSelectedIds.includes(node.id);
   const isSelected = state.selectedNodeId === node.id;
   const isHovered = state.hoveredNodeId === node.id && !isSelected;
   const isMoving = movingFamily.has(node.id);
   const isRoot = node.id === doc.id;
+  const variantSwitch = switchesById?.get(node.id);
+  const activeVariantBranch = variantSwitch ? AbTestingModel.activeBranchOf(variantSwitch, state.views) : null;
+  const wrapTarget = !movingId && !readOnly && switchEntry && components
+    ? AbTestingModel.canWrapTarget(doc as IPageDoc, node.id, components)
+    : null;
+  const onCreateAb = wrapTarget && switchEntry
+    ? () => {
+      if (AbTestingOps.wrapInSession(session, switchEntry, wrapTarget)) {
+        notices?.show('publish', 'Created A/B test — editing Variant B');
+      }
+    }
+    : undefined;
   const label = TreeViewModel.shortName(node.reference);
   const rowClass = rowClassName({
     selected: isSelected,
@@ -147,6 +165,8 @@ function NodeRowHeader({ props, foldable, isFolded, disconnected }: {
       <NodeRowBadges nodeId={node.id}
                      upgrade={upgrades.get(node.id)}
                      disconnected={disconnected}
+                     variantSwitch={variantSwitch && activeVariantBranch ? { info: variantSwitch, activeBranch: activeVariantBranch } : undefined}
+                     onCreateAb={onCreateAb}
                      showActions={!isRoot && !movingId && !readOnly}
                      session={session} />
     </div>
@@ -165,13 +185,14 @@ export function NodeRow(props: INodeRowProps): ReactElement {
 
 function NodeBranch(props: IBranchProps): ReactElement {
   if (props.dragId === props.node.id) return <div data-tree-origin aria-hidden="true" />;
-  const { node, depth, doc, state, session, notices, movingFamily, prefabTreeOf, folded, off } = props;
+  const { node, depth, doc, state, session, notices, movingFamily, prefabTreeOf, folded, off, switchesById } = props;
   const sections = TreeViewModel.slotSectionsOf(node, state);
   const prefab = prefabTreeOf(node.reference);
   const isRoot = node.id === doc.id;
   const foldable = !isRoot && (sections.size > 0 || prefab !== null);
   const isFolded = foldable && folded.has(node.id);
   const disconnected = isRoot ? null : disconnectedOf(node.reference, off);
+  const nodeSwitch = switchesById?.get(node.id);
 
   const renderBody = (base: number): ReactNode => [...sections].map(([slot, slotChildren]) => {
     const moving = state.movingNodeId;
@@ -184,7 +205,8 @@ function NodeBranch(props: IBranchProps): ReactElement {
                      active={slotChildren.some((kid) => props.activeBranch.has(kid.id))}
                      base={base}
                      state={state}
-                     session={session} />
+                     session={session}
+                     variantSwitch={nodeSwitch} />
         {slotChildren.map((child, index) => (
           <Fragment key={child.id}>
             <TreeMoveZone ownerId={node.id}

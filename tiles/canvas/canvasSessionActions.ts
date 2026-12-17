@@ -7,7 +7,8 @@ import { DI_CONTAINER_TOKEN } from '@mosetta/di';
 import { TILES_HOLDER_TOKEN } from '@mosetta/runtime/client';
 import { EServerActionStart } from '@mosetta/server-action/client';
 import { editingSessionHubOf } from '@mosetta/content';
-import type { TContentKind, EditingSession, IEditingState, IPageDoc } from '@mosetta/content';
+import type { TContentKind, EditingSession, ICatalogEntry, IEditingState, IPageDoc } from '@mosetta/content';
+import { AbTestingModel } from './abTestingModel';
 import { createPageDraftToken, listPagesToken, loadPageDraftToken, publishPageToken } from '../content/contentCommon';
 import { upgradeKey } from '../content/updatesModal';
 import { upgradeChanges, upgradeGroups, useUpgrades, withLatestTools } from '../content/blockUpgrades';
@@ -192,16 +193,20 @@ export function useCanvasRealmSync(options: {
   readonly connected: boolean;
   readonly units: ReadonlySet<string> | null;
   readonly previewHost: IPreviewFrameHost | null;
+  readonly components: readonly ICatalogEntry[];
   readonly catalogKnown: boolean;
   readonly versions: ReturnType<typeof useUpgrades>['versions'];
   readonly pageOverrides: string | undefined;
   readonly command: (cmd: TPreviewCommand) => void;
   readonly onNeedRebuild: () => void;
 }): void {
-  const { session, state, frameKey, connected, units, previewHost, catalogKnown, versions, pageOverrides, command, onNeedRebuild } = options;
+  const { session, state, frameKey, connected, units, previewHost, components, catalogKnown, versions, pageOverrides, command, onNeedRebuild } = options;
   const bootedRefs = useRef<Set<string>>(new Set());
+  const bootedUnits = useRef<Set<string>>(new Set());
   useEffect(() => {
-    bootedRefs.current = new Set(CanvasOverlayModel.referencesOf(session.snapshot().doc));
+    const initialDoc = session.snapshot().doc;
+    bootedRefs.current = new Set(CanvasOverlayModel.referencesOf(initialDoc));
+    bootedUnits.current = new Set(initialDoc ? CanvasOverlayModel.unitNodeIds(initialDoc) : []);
   }, [frameKey, session]);
 
   const docRefs = useMemo(() => CanvasOverlayModel.referencesOf(state.doc), [state.doc]);
@@ -210,9 +215,12 @@ export function useCanvasRealmSync(options: {
   const unitsKey = docUnits.join('|');
   const unitsRef = useRef(units);
   unitsRef.current = units;
+  if (units) {
+    for (const id of units) bootedUnits.current.add(id);
+  }
   const fitsRealm = (): boolean => Boolean(previewHost)
     || (docRefs.every((reference) => bootedRefs.current.has(reference))
-      && (unitsRef.current === null || docUnits.every((id) => unitsRef.current!.has(id))));
+      && (unitsRef.current === null || docUnits.every((id) => bootedUnits.current.has(id) || unitsRef.current!.has(id))));
 
   const landingPoint = state.insertionPoint;
   useEffect(() => {
@@ -220,7 +228,11 @@ export function useCanvasRealmSync(options: {
     command({ t: 'landing', at: landingPoint ? { parentId: landingPoint.parentId, slot: landingPoint.slot, index: landingPoint.index } : null });
   }, [connected, landingPoint?.parentId, landingPoint?.slot, landingPoint?.index, command]);
 
-  const realmDoc = useMemo(() => (state.doc && catalogKnown ? withLatestTools(state.doc, versions) : null), [state.doc, catalogKnown, versions]);
+  const realmDoc = useMemo(() => {
+    if (!state.doc || !catalogKnown) return null;
+    const latest = withLatestTools(state.doc, versions);
+    return AbTestingModel.pruneDocumentForPreview(latest, components, state.views);
+  }, [state.doc, catalogKnown, versions, components, state.views]);
   useEffect(() => {
     if (!connected || !realmDoc || !fitsRealm()) return;
     command({ t: 'page', page: realmDoc });

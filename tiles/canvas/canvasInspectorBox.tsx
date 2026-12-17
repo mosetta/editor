@@ -8,6 +8,7 @@ import type { IRect } from './popoverPlacement';
 import type { IAddPoint, IGhost } from './canvasOverlayModel';
 import { CanvasOverlayModel } from './canvasOverlayModel';
 import { CanvasSelectionLayout } from './canvasSelectionLayout';
+import { AB_SPLIT_ICON } from './canvasAbControls';
 
 const SETTINGS_ICON = (
   <svg viewBox="0 0 24 24"
@@ -35,6 +36,7 @@ const REMOVE_ICON = (
 
 export interface IOutlineProps {
   readonly accessory?: ReactNode;
+  readonly variantBadge?: { readonly branch: string; readonly label: string };
   readonly box: INodeBox;
   readonly kind: 'hover' | 'select' | 'hover-pick' | 'pick' | 'pick-covered';
   readonly label?: ReturnType<typeof CanvasOverlayModel.tileLabel>;
@@ -43,10 +45,11 @@ export interface IOutlineProps {
   readonly onSettings?: () => void;
   readonly settingsOpen?: boolean;
   readonly settingsLoading?: boolean;
+  readonly onCreateAb?: () => void;
   readonly onRemove?: () => void;
 }
 
-function OutlineCornerChip({ box, label, accessory, within }: IOutlineProps): ReactElement {
+function OutlineCornerChip({ box, label, accessory, variantBadge, within }: IOutlineProps): ReactElement {
   const scale = within?.scale ?? 1;
   return (
     <div className="canvas-view__corner"
@@ -57,6 +60,14 @@ function OutlineCornerChip({ box, label, accessory, within }: IOutlineProps): Re
         <span>{label?.name}</span>
         {label?.version && <span>{` · ${label.version}`}</span>}
       </span>
+      {variantBadge ? (
+        <span className="canvas-view__variant-badge"
+              data-test-id="inspector-variant-badge"
+              data-variant-branch={variantBadge.branch}
+              data-tooltip={`Inside A/B test (${variantBadge.label}) — active branch ${variantBadge.branch}`}>
+          {`Variant ${variantBadge.branch}`}
+        </span>
+      ) : null}
       {accessory}
       <span className="canvas-view__tag canvas-view__tag--size"
             data-test-id="inspector-size-tip"
@@ -65,7 +76,7 @@ function OutlineCornerChip({ box, label, accessory, within }: IOutlineProps): Re
   );
 }
 
-function OutlineActions({ onSettings, settingsOpen, settingsLoading, onRemove }: IOutlineProps): ReactElement {
+function OutlineActions({ onSettings, settingsOpen, settingsLoading, onCreateAb, onRemove }: IOutlineProps): ReactElement {
   const settingsTooltip = settingsLoading
     ? 'Loading the block’s settings…'
     : settingsOpen ? 'Hide the block’s settings' : 'The block’s settings';
@@ -82,6 +93,17 @@ function OutlineActions({ onSettings, settingsOpen, settingsLoading, onRemove }:
                 aria-pressed={settingsOpen ?? false}
                 onClick={onSettings}>
           {settingsLoading ? <span className="canvas-view__settings-spinner" aria-hidden="true" /> : SETTINGS_ICON}
+        </button>
+      ) : null}
+      {onCreateAb ? (
+        <button type="button"
+                className="canvas-view__tag-action canvas-view__tag-action--ab"
+                data-test-id="inspector-ab-create-button"
+                data-action="create-ab"
+                data-tooltip="Create A/B test — wrap this block in VariantSwitch with branches A and B"
+                aria-label="Create A/B test"
+                onClick={onCreateAb}>
+          {AB_SPLIT_ICON}
         </button>
       ) : null}
       {onRemove ? (
@@ -127,7 +149,7 @@ function positionSelection(node: HTMLElement, box: INodeBox, within: IScreenView
 
 export function Outline(props: IOutlineProps): ReactElement {
   const { box, kind, within, ghosts } = props;
-  const actions = Number(Boolean(props.onSettings)) + Number(Boolean(props.onRemove));
+  const actions = Number(Boolean(props.onSettings)) + Number(Boolean(props.onCreateAb)) + Number(Boolean(props.onRemove));
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const node = ref.current;

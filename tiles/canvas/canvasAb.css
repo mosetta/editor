@@ -1,0 +1,295 @@
+/* A/B testing toolbar controls, inspector branch badges, and portalled modals.
+ * Uses strictly NovaContour semantic tokens (--nc-*) with zero raw colors. */
+
+.canvas-view__ab-group {
+  gap: 6px;
+}
+
+.canvas-view__ab-select.nc-select {
+  min-width: 132px;
+  max-width: 196px;
+  min-height: 28px;
+  padding: 3px 8px;
+  font-size: var(--mosetta-wb-font-xs);
+}
+
+.canvas-view__ab-select--exp.nc-select {
+  min-width: 112px;
+  max-width: 164px;
+}
+
+.canvas-view__ab-create,
+.canvas-view__ab-rollout,
+.canvas-view__ab-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 6px;
+  background: var(--nc-surface-2);
+  color: var(--nc-ink);
+  font: 500 var(--mosetta-wb-font-xs)/1 ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.canvas-view__ab-create svg,
+.canvas-view__ab-rollout svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.canvas-view__ab-create:hover,
+.canvas-view__ab-chip:hover {
+  background: var(--nc-surface-hover);
+  border-color: var(--nc-accent-border);
+}
+
+.canvas-view__ab-chip--unlinked {
+  border-color: var(--nc-warning-border);
+  background: var(--nc-warning-soft);
+  color: var(--nc-warning);
+}
+
+.canvas-view__ab-chip--unlinked:hover {
+  border-color: var(--nc-warning);
+  background: var(--nc-warning-soft);
+}
+
+.canvas-view__ab-rollout {
+  border-color: var(--nc-success-border);
+  background: var(--nc-success-soft);
+  color: var(--nc-success);
+}
+
+.canvas-view__ab-rollout:hover {
+  border-color: var(--nc-success);
+  background: var(--nc-success-soft);
+}
+
+.canvas-view__ab-create:focus-visible,
+.canvas-view__ab-rollout:focus-visible,
+.canvas-view__ab-chip:focus-visible {
+  outline: none;
+  box-shadow: var(--nc-focus-shadow);
+}
+
+/* Inspector branch badge next to the selected block name tag. */
+.canvas-view__variant-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font: 600 var(--mosetta-wb-font-xs)/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  background: var(--nc-info-soft);
+  color: var(--nc-info);
+  border: 1px solid var(--nc-info-border);
+}
+
+.canvas-view__variant-badge[data-variant-branch="B"] {
+  background: var(--nc-purple-soft);
+  color: var(--nc-purple);
+  border-color: var(--nc-purple-border);
+}
+
+.canvas-view__variant-badge[data-variant-branch="C"] {
+  background: var(--nc-warning-soft);
+  color: var(--nc-warning);
+  border-color: var(--nc-warning-border);
+}
+
+.canvas-view__tag-action--ab {
+  background: var(--nc-purple);
+  color: var(--nc-accent-ink);
+}
+
+.canvas-view__tag-action--ab:hover {
+  background: color-mix(in srgb, var(--nc-purple) 85%, var(--nc-ink));
+}
+
+/* Portalled A/B experiment link and winner rollout modals. */
+.canvas-ab-modal__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483080;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--nc-backdrop);
+}
+
+.canvas-ab-modal {
+  width: 440px;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 10px;
+  background: var(--nc-surface);
+  color: var(--nc-ink);
+  box-shadow: var(--nc-shadow-lg);
+  font: var(--mosetta-wb-font)/1.45 ui-sans-serif, system-ui, sans-serif;
+}
+
+.canvas-ab-modal[data-frozen] {
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.canvas-ab-modal__title {
+  font-size: var(--mosetta-wb-font-lg, 15px);
+  font-weight: 600;
+  color: var(--nc-ink);
+}
+
+.canvas-ab-modal__text {
+  margin: 0;
+  font-size: var(--mosetta-wb-font-sm);
+  color: var(--nc-muted);
+}
+
+.canvas-ab-modal__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.canvas-ab-modal__label {
+  font-size: var(--mosetta-wb-font-xs);
+  font-weight: 600;
+  color: var(--nc-muted);
+}
+
+.canvas-ab-modal__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--nc-border);
+}
+
+.canvas-ab-modal__section-head {
+  font-size: var(--mosetta-wb-font-xs);
+  font-weight: 600;
+  color: var(--nc-ink);
+}
+
+.canvas-ab-modal__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.canvas-ab-modal__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 6px;
+  background: var(--nc-surface-2);
+  color: var(--nc-ink);
+  font: inherit;
+  font-size: var(--mosetta-wb-font-sm);
+}
+
+.canvas-ab-modal__input:focus {
+  outline: none;
+  border-color: var(--nc-accent);
+  box-shadow: var(--nc-focus-shadow);
+}
+
+.canvas-ab-modal__status-select.nc-select {
+  flex: 0 0 156px;
+  min-height: 32px;
+}
+
+.canvas-ab-modal__inline-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.canvas-ab-modal__link {
+  font-size: var(--mosetta-wb-font-xs);
+  color: var(--nc-info);
+  text-decoration: none;
+}
+
+.canvas-ab-modal__link:hover {
+  text-decoration: underline;
+}
+
+.canvas-ab-modal__summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--nc-border);
+  border-radius: 8px;
+  background: var(--nc-surface-2);
+  color: var(--nc-muted);
+  font-size: var(--mosetta-wb-font-xs);
+}
+
+.canvas-ab-modal__summary strong {
+  color: var(--nc-ink);
+}
+
+.canvas-ab-modal__error {
+  padding: 8px 10px;
+  border: 1px solid var(--nc-danger-border);
+  border-radius: 6px;
+  background: var(--nc-danger-soft);
+  color: var(--nc-danger);
+  font-size: var(--mosetta-wb-font-xs);
+}
+
+.canvas-ab-modal__buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.canvas-ab-modal__button {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 6px;
+  background: var(--nc-surface-2);
+  color: var(--nc-ink);
+  font: 500 var(--mosetta-wb-font-sm)/1 ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.canvas-ab-modal__button:hover:enabled {
+  background: var(--nc-surface-hover);
+}
+
+.canvas-ab-modal__button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.canvas-ab-modal__button--primary {
+  border-color: var(--nc-accent);
+  background: var(--nc-accent);
+  color: var(--nc-accent-ink);
+}
+
+.canvas-ab-modal__button--primary:hover:enabled {
+  background: var(--nc-accent-hover);
+}

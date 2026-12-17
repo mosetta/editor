@@ -1,6 +1,7 @@
 /**
  * @ui-surface workbench.tree — Page tree with slots, icons, guides and canvas selection
  * @ui-case workbench.tree.slots-and-reorder — Fit levels to the panel, follow canvas selection, pin branches, drag a block or subtree into a valid slot, cancel with Escape, reorder by keyboard and undo
+ * @ui-case workbench.tree.ab-badges — Show VariantSwitch and A/B branch badges in the tree, switch active branch, and create A/B tests from tree rows
  */
 import { defineComponentSide, useDi, useDiOptional, useIsPreviewMode } from '@mosetta/react';
 import { markInternalTile } from '@mosetta/react/internal';
@@ -22,6 +23,7 @@ import { NodeRow } from './treeViewNodeRow';
 import { useTreeFoldAndFollow } from './useTreeFoldAndFollow';
 import { TreeIconResolver, TreeIcon, TreeGuides } from './treeViewIcons';
 import { TreeDragPreview, useTreeMove } from './treeViewMove';
+import { AbTestingModel } from '../canvas/abTestingModel';
 
 const PREVIEW_TREE_ROWS = [
   { id: 'root', label: 'page', depth: 0, selected: false },
@@ -59,6 +61,11 @@ function TreeViewLive(): ReactElement {
   const { outdated, components, versions } = useUpgrades(state.doc, true);
   const icons = useMemo(() => new TreeIconResolver(components, versions), [components, versions]);
   const upgrades = useMemo(() => new Map(outdated.map((node) => [node.nodeId, node.upgrade])), [outdated]);
+  const switchesById = useMemo(
+    () => new Map(AbTestingModel.collectSwitches(state.doc, components).map((sw) => [sw.nodeId, sw])),
+    [state.doc, components],
+  );
+  const switchEntry = useMemo(() => AbTestingModel.findSwitchEntry(components), [components]);
   const dockTab = useDiOptional(DOCK_TAB_TOKEN);
   const project = useProjectPrefabs(true);
 
@@ -145,7 +152,10 @@ function TreeViewLive(): ReactElement {
                  folded={foldedHere}
                  onFold={toggleFold}
                  off={off}
-                 upgrades={upgrades} />
+                 upgrades={upgrades}
+                 components={components}
+                 switchesById={switchesById}
+                 switchEntry={switchEntry} />
         {drag && <TreeDragPreview drag={drag} icons={icons} />}
       </div>
     </TooltipHost>

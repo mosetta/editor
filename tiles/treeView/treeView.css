@@ -416,3 +416,88 @@
     transition: none;
   }
 }
+
+/* A/B VariantSwitch badges, branch pills, and quick-create row action (strictly NovaContour tokens). */
+.tree-view__ab-badge {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 3px;
+  border: 1px solid var(--nc-info-border);
+  background: var(--nc-info-soft);
+  color: var(--nc-info);
+  font-size: var(--mosetta-wb-font-xs);
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.tree-view__ab-badge[data-variant-branch="B"] {
+  border-color: var(--nc-purple-border);
+  background: var(--nc-purple-soft);
+  color: var(--nc-purple);
+}
+
+.tree-view__ab-badge[data-variant-branch="C"] {
+  border-color: var(--nc-warning-border);
+  background: var(--nc-warning-soft);
+  color: var(--nc-warning);
+}
+
+.tree-view__slot--inactive-branch {
+  opacity: 0.72;
+}
+
+.tree-view__ab-branch {
+  flex: none;
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 9px;
+  background: var(--nc-surface-2);
+  color: var(--nc-muted);
+  font: 600 var(--mosetta-wb-font-xs)/16px ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.tree-view__ab-branch:hover {
+  border-color: var(--nc-accent-border);
+  color: var(--nc-ink);
+}
+
+.tree-view__ab-branch--active {
+  border-color: var(--nc-info-border);
+  background: var(--nc-info-soft);
+  color: var(--nc-info);
+}
+
+.tree-view__ab-branch--active[data-variant-branch="B"] {
+  border-color: var(--nc-purple-border);
+  background: var(--nc-purple-soft);
+  color: var(--nc-purple);
+}
+
+.tree-view__ab-branch--active[data-variant-branch="C"] {
+  border-color: var(--nc-warning-border);
+  background: var(--nc-warning-soft);
+  color: var(--nc-warning);
+}
+
+.tree-view__ab-create {
+  display: flex;
+  align-items: center;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  cursor: pointer;
+  color: var(--nc-subtle);
+  padding: 1px;
+}
+
+.tree-view__ab-create svg {
+  width: var(--mosetta-wb-icon-sm);
+  height: var(--mosetta-wb-icon-sm);
+}
+
+.tree-view__ab-create:hover,
+.tree-view__ab-create:focus-visible {
+  color: var(--nc-purple);
+}

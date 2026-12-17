@@ -10,6 +10,7 @@
  * @ui-case workbench.canvas.action-bar-and-preview-links — Action bar restarts preview, toggles fullscreen, publishes to read-only revision, and opens or shares preview links
  * @ui-case workbench.canvas.kits-and-media [browser] — Kits blocks, custom palettes, media upload publish gate, and translation tool work end-to-end
  * @ui-case workbench.canvas.viewport-presets — Viewport switch draws the preview at Desktop, Tablet, Mobile or Responsive size, remembers the choice, keeps the inspector on the blocks
+ * @ui-case workbench.canvas.ab-testing — Create an A/B test in 1 click, link or create an experiment, switch active branch without iframe reload, show A/B badges, and safely roll out the winner
  */
 // Smart widget: the PREVIEW — an iframe onto the page's real path + ?previewToken, and the
 // selection/insertion overlay drawn on top of it.
@@ -25,6 +26,7 @@ import { DOCK_TAB_TOKEN } from '@mosetta/ui';
 import '@mosetta/ui/platform-theme.css';
 import '../content/workbenchScale.css';
 import './canvas.css';
+import './canvasAb.css';
 import { paletteDraftsToken } from '../content/contentCommon';
 import type { IPaletteDrafts } from '../content/contentCommon';
 import { useCanvasEditingSession } from '../content/useEditingSession';
@@ -45,6 +47,7 @@ import { useCanvasPublishAndDrafts, useCanvasRealmSync, useCanvasUpgrades } from
 import { useCanvasOverlayState, useCanvasSettingsPopoverState, useCanvasToolSelection } from './canvasOverlayController';
 import { CanvasViewport } from './canvasViewport';
 import { useCanvasViewportPreset } from './useCanvasViewportPreset';
+import { useCanvasAbTesting } from './useCanvasAbTesting';
 
 const NO_PALETTE_DRAFTS: readonly IPaletteDrafts[] = [];
 
@@ -175,6 +178,7 @@ function CanvasLive(): ReactElement {
 
   useCanvasRealmSync({
     session, state, frameKey: urls.frameKey, connected: link.connected, units: link.units, previewHost,
+    components: up.upgrades.components,
     catalogKnown: up.upgrades.components.length > 0, versions: up.upgrades.versions,
     pageOverrides, command: link.command, onNeedRebuild: () => setRebuilds((count) => count + 1),
   });
@@ -184,6 +188,16 @@ function CanvasLive(): ReactElement {
 
   const docKey = `${state.kind}:${state.pageName}:${state.draftId ?? `r${state.revision}`}`;
   const pop = useCanvasSettingsPopoverState(state.selectedNodeId, state.doc?.id, docKey);
+  const ab = useCanvasAbTesting({
+    session,
+    state,
+    components: up.upgrades.components,
+    pub,
+    onOpenSettingsForNode: (nodeId) => {
+      session.selectNode(nodeId);
+      pop.setSettingsShown(true);
+    },
+  });
   const { chromes, rootOf } = useChromeNodes(state.doc);
   const openChromeNode = chromes.find((node) => node.id === openChrome) ?? null;
   const toolCtrl = useCanvasToolSelection(preview, dockTabId);
@@ -225,6 +239,7 @@ function CanvasLive(): ReactElement {
                     pop={pop}
                     up={up}
                     pub={pub}
+                    ab={ab}
                     overlay={overlay}
                     takesDrafts={takesDrafts}
                     paletteDrafts={paletteDrafts}

@@ -6,6 +6,9 @@ import { blocksLabel, EditingNotices } from '../content/editingNotices';
 import type { IUpgrade } from '../content/catalogVersions';
 import { TreeIcon, TreeGuides, type TreeIconResolver } from './treeViewIcons';
 import { TreeViewModel } from './treeViewModel';
+import { AbTestingModel } from '../canvas/abTestingModel';
+import type { IVariantSwitchInfo } from '../canvas/abTestingModel';
+import { AB_SPLIT_ICON } from '../canvas/canvasAbControls';
 
 const MOVE_ICON = (
   <svg viewBox="0 0 16 16"
@@ -71,7 +74,7 @@ export function PrefabRows({ nodes, depth, owner, state, session, body, icons }:
   );
 }
 
-export function TreeSlotRow({ ownerId, slotName, kids, base, state, session, active }: {
+export function TreeSlotRow({ ownerId, slotName, kids, base, state, session, active, variantSwitch }: {
   readonly active: boolean;
   readonly ownerId: string;
   readonly slotName: string;
@@ -79,19 +82,27 @@ export function TreeSlotRow({ ownerId, slotName, kids, base, state, session, act
   readonly base: number;
   readonly state: IEditingState;
   readonly session: EditingSession;
+  readonly variantSwitch?: IVariantSwitchInfo;
 }): ReactElement {
   const allPicked = kids.length > 0 && kids.every((kid) => state.multiSelectedIds.includes(kid.id));
   const isSelected = state.selectedSlot?.parentId === ownerId && state.selectedSlot.slot === slotName;
-  const rowClass = `tree-view__slot${allPicked ? ' tree-view__slot--multi' : ''}${isSelected ? ' tree-view__slot--selected' : ''}`;
+  const activeBranch = variantSwitch ? AbTestingModel.activeBranchOf(variantSwitch, state.views) : null;
+  const isVariantBranch = Boolean(variantSwitch && variantSwitch.branches.includes(slotName));
+  const isBranchActive = isVariantBranch && activeBranch === slotName;
+  const rowClass = `tree-view__slot${allPicked ? ' tree-view__slot--multi' : ''}${isSelected ? ' tree-view__slot--selected' : ''}${isVariantBranch && !isBranchActive ? ' tree-view__slot--inactive-branch' : ''}`;
   return (
     <div className={rowClass}
          data-test-id="tree-slot-row"
-         data-tooltip={'Select this slot — a paste lands inside it\u00A0· Ctrl+click picks every block in it'}
+         data-tooltip={isVariantBranch
+           ? `Variant ${slotName} (${isBranchActive ? 'shown on canvas' : 'click badge to preview on canvas'})`
+           : 'Select this slot — a paste lands inside it\u00A0· Ctrl+click picks every block in it'}
          data-slot={slotName}
          data-depth={base + 1}
          data-slot-of={ownerId}
          data-selected={isSelected || undefined}
          data-multi-selected={allPicked || undefined}
+         data-variant-branch={isVariantBranch ? slotName : undefined}
+         data-variant-active={isBranchActive || undefined}
          style={{ paddingLeft: `${8 + (base + 1) * 14}px` }}
          onClick={(e) => {
            e.stopPropagation();
@@ -100,11 +111,29 @@ export function TreeSlotRow({ ownerId, slotName, kids, base, state, session, act
              return;
            }
            if (e.ctrlKey || e.metaKey) session.toggleMultiSelectSlot(ownerId, slotName);
-           else session.selectSlot(ownerId, slotName);
+           else {
+             if (variantSwitch && isVariantBranch) AbTestingModel.setActiveBranch(session, variantSwitch, slotName);
+             session.selectSlot(ownerId, slotName);
+           }
          }}>
       <TreeGuides depth={base + 1} active={isSelected || active} />
       <TreeIcon slot />
-      #{slotName}
+      <span>#{slotName}</span>
+      {variantSwitch && isVariantBranch ? (
+        <button type="button"
+                className={`tree-view__ab-branch${isBranchActive ? ' tree-view__ab-branch--active' : ''}`}
+                data-test-id="tree-variant-branch-badge"
+                data-variant-branch={slotName}
+                data-variant-active={isBranchActive || undefined}
+                aria-label={`Preview Variant ${slotName}`}
+                data-tooltip={isBranchActive ? `Variant ${slotName} is currently previewed on Canvas` : `Switch Canvas preview to Variant ${slotName}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  AbTestingModel.setActiveBranch(session, variantSwitch, slotName);
+                }}>
+          {isBranchActive ? `${slotName} · active` : slotName}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -146,15 +175,25 @@ export function TreeMoveZone({ ownerId, slotName, index, zoneDepth, kids, moving
   );
 }
 
-export function NodeRowBadges({ nodeId, upgrade, disconnected, showActions, session }: {
+export function NodeRowBadges({ nodeId, upgrade, disconnected, variantSwitch, onCreateAb, showActions, session }: {
   readonly nodeId: string;
   readonly upgrade: IUpgrade | undefined;
   readonly disconnected: string | null;
+  readonly variantSwitch?: { readonly info: IVariantSwitchInfo; readonly activeBranch: string };
+  readonly onCreateAb?: () => void;
   readonly showActions: boolean;
   readonly session: EditingSession;
 }): ReactElement {
   return (
     <>
+      {variantSwitch ? (
+        <span className="tree-view__ab-badge"
+              data-test-id="tree-variant-switch-badge"
+              data-variant-branch={variantSwitch.activeBranch}
+              data-tooltip={`A/B test (${variantSwitch.info.label}) — previewing Variant ${variantSwitch.activeBranch}`}>
+          {`A/B · ${variantSwitch.activeBranch}`}
+        </span>
+      ) : null}
       {upgrade ? (
         <span className="tree-view__up"
               data-test-id="tree-outdated"
@@ -170,31 +209,49 @@ export function NodeRowBadges({ nodeId, upgrade, disconnected, showActions, sess
           off
         </span>
       ) : null}
-      {showActions && (
+      {(showActions || onCreateAb) && (
         <span className="tree-view__row-actions">
-          <button type="button"
-                  className="tree-view__move"
-                  data-test-id="tree-move-button"
-                  data-action="move"
-                  aria-label="Move block"
-                  data-tooltip="Drag to move. With the keyboard, press Enter, choose a position with the arrows and press Enter again. Escape cancels."
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (e.detail === 0) session.startMove(nodeId);
-                  }}>
-            {MOVE_ICON}
-          </button>
-          <button type="button"
-                  className="tree-view__remove"
-                  data-test-id="tree-remove-button"
-                  data-action="remove"
-                  data-tooltip="Remove this block with everything inside it (undo brings it back)"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    session.removeNode(nodeId);
-                  }}>
-            ✕
-          </button>
+          {onCreateAb ? (
+            <button type="button"
+                    className="tree-view__ab-create"
+                    data-test-id="tree-ab-create-button"
+                    data-action="create-ab"
+                    aria-label="Create A/B test"
+                    data-tooltip="Create A/B test — wrap in VariantSwitch with branches A and B"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onCreateAb();
+                    }}>
+              {AB_SPLIT_ICON}
+            </button>
+          ) : null}
+          {showActions ? (
+            <>
+              <button type="button"
+                      className="tree-view__move"
+                      data-test-id="tree-move-button"
+                      data-action="move"
+                      aria-label="Move block"
+                      data-tooltip="Drag to move. With the keyboard, press Enter, choose a position with the arrows and press Enter again. Escape cancels."
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (e.detail === 0) session.startMove(nodeId);
+                      }}>
+                {MOVE_ICON}
+              </button>
+              <button type="button"
+                      className="tree-view__remove"
+                      data-test-id="tree-remove-button"
+                      data-action="remove"
+                      data-tooltip="Remove this block with everything inside it (undo brings it back)"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        session.removeNode(nodeId);
+                      }}>
+                ✕
+              </button>
+            </>
+          ) : null}
         </span>
       )}
     </>

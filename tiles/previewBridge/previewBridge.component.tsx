@@ -46,15 +46,17 @@ function BridgeLive({ disconnected }: { disconnected: readonly string[] }) {
   const landing = useRef<ILandingPlace | null>(null);
 
   useEffect(() => {
+    // Retain the initial unpruned boot page so switching A/B branches can always re-expand prefabs
+    // from any branch without reloading the iframe.
+    const bootPage = pageManager.getCurrentPage();
     const agent = new PreviewAgent({
       // the editor's tree names a disconnected distribution's blocks as they are: here they stand
       // in, as in the server's first render (standIn.ts)
       // in a look with draft blocks, the tree the editor holds names the blocks as released: led
       // to their drafts here as the page the realm was born with was (its envelope's leads)
       applyPage: (page) => {
-        const current = pageManager.getCurrentPage();
-        const overridden = withOverrides(page, (current as { overrides?: TOverrides }).overrides);
-        const merged = PreviewDomInspector.withAgentNode(current, overridden, self);
+        const overridden = withOverrides(page, (bootPage as { overrides?: TOverrides }).overrides);
+        const merged = PreviewDomInspector.withAgentNode(bootPage, overridden, self);
         const withPlaceholders = PreviewStandInTree.withStandIns(merged, disconnected, self);
         pageManager.setCurrentPage(PreviewLandingTree.withLanding(withPlaceholders, landing.current, self));
       },

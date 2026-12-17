@@ -13,6 +13,7 @@ import { CanvasClipboardController } from './canvasClipboard';
 import type { IPreviewLink } from './canvasPreviewLink';
 import { ActionBar } from './canvasToolbar';
 import type { ICanvasPublishControls, ICanvasUpgradesControls } from './canvasSessionActions';
+import type { ICanvasAbControls } from './useCanvasAbTesting';
 import type { ICanvasOverlayState, ICanvasSettingsPopoverControls, ICanvasToolSelection } from './canvasOverlayController';
 import { CanvasStageBody } from './canvasStage';
 import type { TCanvasViewport } from './useCanvasViewportPreset';
@@ -46,6 +47,7 @@ export interface ICanvasViewportProps {
   readonly pop: ICanvasSettingsPopoverControls;
   readonly up: ICanvasUpgradesControls;
   readonly pub: ICanvasPublishControls;
+  readonly ab: ICanvasAbControls;
   readonly overlay: ICanvasOverlayState;
   readonly takesDrafts: boolean;
   readonly paletteDrafts: readonly IPaletteDrafts[];
@@ -142,6 +144,7 @@ function CanvasActionBar({ props }: { readonly props: ICanvasViewportProps }): R
                onRestart={onRestart}
                onFullscreen={() => onFullscreen(true)}
                viewport={props.viewport}
+               ab={props.ab}
                onInspecting={(on) => session.setInspecting(on)}
                onCut={() => CanvasClipboardController.cutSelection(session, notices)}
                onCopy={() => CanvasClipboardController.copySelection(session, notices)}
