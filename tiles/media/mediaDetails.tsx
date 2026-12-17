@@ -8,10 +8,10 @@ import '@mosetta/ui/composer.css';
 import '@mosetta/ui/dialog.css';
 import { EditorConflictError } from '../../src/errors';
 import { WorkbenchSkeleton } from '../content/workbenchSkeleton';
-import { MediaPreview, MediaProblem } from './mediaBrowser';
 import { MediaCatalog, MediaLibraryClient } from './mediaModel';
 import type { IMediaItem, IMediaUsage } from './mediaModel';
-import { useMediaLinks, useMediaList } from './useMedia';
+import { MediaPreview, MediaProblem } from './mediaPreview';
+import { useMediaItem, useMediaLinks } from './useMedia';
 
 function UsageList({ item }: { item: IMediaItem }): ReactElement {
   const links = useMediaLinks();
@@ -44,6 +44,7 @@ function MediaForm({ initial, back }: { initial: IMediaItem; back: string }): Re
   const [problem, setProblem] = useState('');
   const [saved, setSaved] = useState(false);
   const dirty = title.trim() !== item.title || description !== item.description;
+  const dimensions = MediaCatalog.dimensionsLabel(item);
   async function submit(action: 'edit' | 'delete'): Promise<void> {
     if (busy || (action === 'delete' && item.inUse)) return;
     setBusy(true);
@@ -81,6 +82,7 @@ function MediaForm({ initial, back }: { initial: IMediaItem; back: string }): Re
         <h1 className="wb-panel__title wb-media__filename">{item.originalName}</h1>
         <div className="wb-actions">
           <span className="wb-note">{MediaCatalog.summary(item)}</span>
+          {dimensions && <span className="wb-pill">{dimensions}</span>}
           <span className="wb-pill">{item.published ? 'Published' : 'Private'}</span>
         </div>
         <label className="wb-media__field">
@@ -116,10 +118,11 @@ function MediaForm({ initial, back }: { initial: IMediaItem; back: string }): Re
   );
 }
 
+/** Legacy direct route `/workbench/media/:resourceId` — loads a single item without scanning the catalog. */
 export function MediaDetails({ resourceId }: { resourceId: string }): ReactElement {
-  const { load, refresh } = useMediaList();
+  const { load, refresh } = useMediaItem(resourceId);
   const back = useMediaLinks().media();
-  const item = load.state === 'ready' && load.items.find((row) => row.resourceId === resourceId);
+  const item = load.state === 'ready' ? load.item : null;
   return (
     <section className="wb-page wb-page--narrow" data-test-id="media-details">
       <Link className="wb-back" href={back}>Media</Link>

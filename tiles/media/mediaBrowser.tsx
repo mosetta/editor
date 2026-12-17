@@ -1,18 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement, RefObject } from 'react';
-import { acceptedTypes, mediaKindOf } from '@mosetta/content/media';
 import type { TMediaKind } from '@mosetta/content/media';
-import { Errors } from '@mosetta/core';
-import { Link } from '@mosetta/react';
 import type { IMediaUpload } from '@mosetta/react/editor';
 import { Select } from '@mosetta/ui';
 import '@mosetta/ui/select.css';
 import '../content/workbenchScale.css';
 import { WorkbenchSkeleton } from '../content/workbenchSkeleton';
+import { MediaDetailModal } from './mediaDetailModal';
 import type { IMediaItem } from './mediaModel';
-import { MediaCatalog } from './mediaModel';
-import { useMediaList } from './useMedia';
+import { MediaCatalog, MediaLibraryClient } from './mediaModel';
+import { MediaPreview, MediaProblem } from './mediaPreview';
+import { MediaUploadModal } from './mediaUploadModal';
+import { MediaVirtualGrid } from './mediaVirtualGrid';
+import { readItemQueryParam, syncItemQueryParam, useMediaPages } from './useMedia';
 import './media.css';
+
+export { MediaPreview, MediaProblem } from './mediaPreview';
 
 interface IBrowserProps {
   readonly search?: RefObject<HTMLInputElement | null>;
@@ -23,140 +26,210 @@ interface IBrowserProps {
   readonly onBusy?: (busy: boolean) => void;
 }
 
-// Avoid opening an authenticated stream for every video in a large project on the first paint.
-function VideoPreview({ item, large, className }: { item: IMediaItem; large: boolean; className: string }): ReactElement {
-  const video = useRef<HTMLVideoElement>(null);
-  const [visible, setVisible] = useState(large || typeof IntersectionObserver === 'undefined');
-  useEffect(() => {
-    if (visible || !video.current) return undefined;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) setVisible(true);
-    }, { rootMargin: '200px' });
-    observer.observe(video.current);
-    return () => observer.disconnect();
-  }, [visible]);
-  return <video ref={video} className={className} src={visible ? item.reference : undefined}
-                preload="metadata" playsInline muted={!large} controls={large} aria-label={item.title} />;
-}
-
-export function MediaPreview({ item, large = false }: { item: IMediaItem; large?: boolean }): ReactElement {
-  const className = large ? 'wb-media__preview wb-media__preview--large' : 'wb-media__preview';
-  return mediaKindOf(item.type) === 'video'
-    ? <VideoPreview className={className} item={item} large={large} />
-    : <img className={className} src={item.reference} loading="lazy" alt={large ? item.title : ''} />;
-}
-
-export function MediaProblem({ message, retry }: { message: string; retry: () => void }): ReactElement {
+function MediaTile({
+  item,
+  onSelect,
+}: {
+  readonly item: IMediaItem;
+  readonly onSelect: (item: IMediaItem) => void;
+}): ReactElement {
   return (
-    <div className="wb-problem wb-actions" role="alert">
-      {message}
-      <button type="button" className="wb-button" onClick={retry}>Try again</button>
-    </div>
-  );
-}
-
-function MediaTile({ item, href, onPick }: Pick<IBrowserProps, 'href' | 'onPick'> & { item: IMediaItem }): ReactElement {
-  const content = (
-    <>
+    <button
+      type="button"
+      className="wb-media__tile"
+      data-test-id="media-item"
+      data-resource-id={item.resourceId}
+      onClick={() => onSelect(item)}
+    >
       <MediaPreview item={item} />
       <span className="wb-media__caption">
         <strong className="wb-media__title">{item.title}</strong>
-        <span className="wb-card__meta">{item.originalName}</span>
+        <span className="wb-card__meta wb-media__name">{item.originalName}</span>
         <span className="wb-card__meta">{MediaCatalog.summary(item)}</span>
         <span className="wb-media__badges">
-          <span className={item.published ? 'wb-pill wb-pill--on' : 'wb-pill'}>{item.published ? 'Published' : 'Private'}</span>
+          <span className={item.published ? 'wb-pill wb-pill--on' : 'wb-pill'}>
+            {item.published ? 'Published' : 'Private'}
+          </span>
           <span className="wb-card__meta">{MediaCatalog.usageLabel(item)}</span>
         </span>
       </span>
-    </>
-  );
-  const attributes = { className: 'wb-media__tile', 'data-test-id': 'media-item', 'data-resource-id': item.resourceId };
-  return href ? <Link {...attributes} href={href(item.resourceId)}>{content}</Link>
-    : <button {...attributes} type="button" onClick={() => onPick?.(item.reference)}>{content}</button>;
-}
-
-function MediaUpload({ uploader, kind, onPick, onBusy, refresh }: IBrowserProps & { refresh: () => void }): ReactElement | null {
-  const input = useRef<HTMLInputElement>(null);
-  const [problem, setProblem] = useState('');
-  const [progress, setProgress] = useState<number | null>(null);
-  const busy = progress !== null;
-  async function upload(file?: File): Promise<void> {
-    if (!uploader || !file || busy) return;
-    if (input.current) input.current.value = '';
-    if (kind && mediaKindOf(file.type) !== kind) {
-      setProblem(`Choose a file of type ${kind}.`);
-      return;
-    }
-    setProblem('');
-    setProgress(0);
-    onBusy?.(true);
-    try {
-      const reference = await uploader.upload(file, setProgress);
-      if (!input.current) return;
-      if (onPick) onPick(reference);
-      else refresh();
-    } catch (error) {
-      setProblem(Errors.toError(error).message);
-    } finally {
-      setProgress(null);
-      onBusy?.(false);
-    }
-  }
-  if (!uploader) return null;
-  return (
-    <>
-      <input hidden ref={input} type="file" data-test-id="media-file"
-             accept={kind ? acceptedTypes(kind) : [acceptedTypes('image'), acceptedTypes('video')].join(',')}
-             onChange={(event) => void upload(event.target.files?.[0])} />
-      <button type="button" className="wb-button wb-button--main" data-test-id="media-upload"
-              disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? `Uploading… ${Math.round(progress * 100)}%` : 'Upload file'}
-      </button>
-      {problem && <span className="wb-problem" role="alert">{problem}</span>}
-    </>
+    </button>
   );
 }
 
-/** One list request per browser. The picker restricts both uploads and choices to its field type. */
+/** Cursor-paginated, virtualized media browser with detail & upload modals (preserves scroll & filters). */
 export function MediaBrowser(props: IBrowserProps): ReactElement {
-  const { load, refresh } = useMediaList();
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<string>(props.kind ?? '');
   const [publication, setPublication] = useState('');
   const [unused, setUnused] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const items = useMemo(() => MediaCatalog.filter(load.state === 'ready' ? load.items : [], {
-    query, kind, publication, unused,
-  }), [load, query, kind, publication, unused]);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<IMediaItem | null>(null);
+  const restoreFocusId = useRef<string | null>(null);
+
+  const filter = useMemo(() => ({ query, kind, publication, unused }), [query, kind, publication, unused]);
+  const { state, loadMore, refresh, patchItem, removeItem } = useMediaPages(filter);
+  const isLibraryMode = !props.onPick;
+
+  // Support deep link /workbench/media?item=<resourceId> directly into the detail modal.
+  useEffect(() => {
+    if (!isLibraryMode) return undefined;
+    const paramId = readItemQueryParam();
+    if (!paramId) return undefined;
+    const fromLoaded = state.items.find((item) => item.resourceId === paramId);
+    if (fromLoaded) {
+      setSelectedItem((current) => current ?? fromLoaded);
+      return undefined;
+    }
+    const controller = new AbortController();
+    void MediaLibraryClient.get(paramId, controller.signal).then((fetched) => {
+      if (!controller.signal.aborted && fetched) setSelectedItem((current) => current ?? fetched);
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, [isLibraryMode, state.items]);
+
+  const openDetails = useCallback((item: IMediaItem): void => {
+    restoreFocusId.current = item.resourceId;
+    setSelectedItem(item);
+    syncItemQueryParam(item.resourceId);
+  }, []);
+
+  const closeDetails = useCallback((): void => {
+    setSelectedItem(null);
+    syncItemQueryParam(null);
+    const id = restoreFocusId.current;
+    if (id) {
+      window.requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLElement>(`[data-test-id="media-item"][data-resource-id="${id}"]`);
+        el?.focus({ preventScroll: true });
+      });
+    }
+  }, []);
+
+  const items = useMemo(() => MediaCatalog.filter(state.items, filter), [state.items, filter]);
+
+  const handleSelect = useCallback((item: IMediaItem): void => {
+    if (props.onPick) props.onPick(item.reference);
+    else openDetails(item);
+  }, [props.onPick, openDetails]);
+
+  const hasFilters = Boolean(query.trim() || (!props.kind && kind) || publication || unused);
+
   return (
     <div className="wb-media">
       <div className="wb-media__toolbar">
-        <input ref={props.search} type="search" className="wb-input" data-test-id="media-search" value={query} aria-label="Search media"
-               placeholder="Search by name, title or description" onChange={(event) => setQuery(event.target.value)} />
+        <input
+          ref={props.search}
+          type="search"
+          className="wb-input"
+          data-test-id="media-search"
+          value={query}
+          aria-label="Search media"
+          placeholder="Search by name, title or description"
+          onChange={(event) => setQuery(event.target.value)}
+        />
         {!props.kind && (
-          <Select ariaLabel="Media type" testId="media-type" value={kind} onChange={setKind}
-                  options={[{ value: '', label: 'All types' }, { value: 'image', label: 'Images' }, { value: 'video', label: 'Videos' }]} />
+          <Select
+            ariaLabel="Media type"
+            testId="media-type"
+            value={kind}
+            onChange={setKind}
+            options={[{ value: '', label: 'All types' }, { value: 'image', label: 'Images' }, { value: 'video', label: 'Videos' }]}
+          />
         )}
-        <Select ariaLabel="Publication" testId="media-publication" value={publication} onChange={setPublication}
-                options={[{ value: '', label: 'All statuses' }, { value: 'published', label: 'Published' }, { value: 'private', label: 'Private' }]} />
+        <Select
+          ariaLabel="Publication"
+          testId="media-publication"
+          value={publication}
+          onChange={setPublication}
+          options={[{ value: '', label: 'All statuses' }, { value: 'published', label: 'Published' }, { value: 'private', label: 'Private' }]}
+        />
         <label className="wb-media__unused">
-          <input type="checkbox" checked={unused} data-test-id="media-unused"
-                 onChange={(event) => setUnused(event.target.checked)} />
+          <input
+            type="checkbox"
+            checked={unused}
+            data-test-id="media-unused"
+            onChange={(event) => setUnused(event.target.checked)}
+          />
           Unused only
         </label>
-        <MediaUpload {...props} refresh={refresh} onBusy={(next) => {
-          setBusy(next);
-          props.onBusy?.(next);
-        }} />
+        {props.uploader && (
+          <button
+            type="button"
+            className="wb-button wb-button--main"
+            data-test-id="media-upload"
+            onClick={() => setUploadOpen(true)}
+          >
+            Upload file
+          </button>
+        )}
       </div>
-      {load.state === 'failed' && <MediaProblem message={load.message} retry={refresh} />}
-      {load.state === 'loading' && <WorkbenchSkeleton variant="cards" label="Loading project media" />}
-      {load.state === 'ready' && !items.length && (
-        <p className="wb-empty" role="status">{load.items.length ? 'No files match your filters.' : 'No files yet. Upload an image or video to get started.'}</p>
+
+      {state.status === 'ready' && state.totalCount > 0 && (
+        <p className="wb-card__meta wb-media__count" data-test-id="media-count">
+          {items.length < state.totalCount
+            ? `Showing ${items.length} of ${state.totalCount} files`
+            : `${state.totalCount} ${state.totalCount === 1 ? 'file' : 'files'}`}
+        </p>
       )}
-      <div className="wb-media__grid" aria-busy={busy} inert={busy}>
-        {items.map((item) => <MediaTile key={item.reference} item={item} onPick={props.onPick} href={props.href} />)}
-      </div>
+
+      {state.status === 'failed' && <MediaProblem message={state.message} retry={refresh} />}
+      {state.status === 'loading' && state.items.length === 0 && (
+        <WorkbenchSkeleton variant="cards" label="Loading project media" />
+      )}
+      {state.status === 'ready' && items.length === 0 && (
+        <p className="wb-empty" role="status">
+          {hasFilters ? 'No files match your filters.' : 'No files yet. Upload an image or video to get started.'}
+        </p>
+      )}
+
+      {items.length > 0 && (
+        <MediaVirtualGrid
+          items={items}
+          keyOf={(item) => item.reference}
+          renderItem={(item) => <MediaTile item={item} onSelect={handleSelect} />}
+          hasMore={state.nextCursor !== null}
+          loadingMore={state.loadingMore}
+          onLoadMore={loadMore}
+          busy={uploadOpen}
+        />
+      )}
+
+      {isLibraryMode && selectedItem && (
+        <MediaDetailModal
+          item={selectedItem}
+          onClose={closeDetails}
+          onUpdated={(next) => {
+            setSelectedItem(next);
+            patchItem(next);
+          }}
+          onDeleted={(resourceId) => {
+            removeItem(resourceId);
+          }}
+        />
+      )}
+
+      {props.uploader && (
+        <MediaUploadModal
+          open={uploadOpen}
+          uploader={props.uploader}
+          kind={props.kind}
+          onClose={() => {
+            setUploadOpen(false);
+            props.onBusy?.(false);
+          }}
+          onUseExisting={(existing) => {
+            setUploadOpen(false);
+            if (props.onPick) props.onPick(existing.reference);
+            else openDetails(existing);
+          }}
+          onUploaded={(reference) => {
+            setUploadOpen(false);
+            if (props.onPick) props.onPick(reference);
+            else refresh();
+          }}
+        />
+      )}
     </div>
   );
 }

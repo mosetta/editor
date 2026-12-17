@@ -1,7 +1,9 @@
 /**
  * @ui-surface workbench.media — Project media library
- * @ui-case workbench.media.search — Search, filter and inspect a file reused on two pages
- * @ui-case workbench.media.protection — Block deletion for active references and warn about historical revisions and public links
+ * @ui-case workbench.media.search — Search with typos/wrong layout, filter and inspect a file reused on two pages in detail modal without losing scroll
+ * @ui-case workbench.media.protection — Block deletion for active references (including publicUrl/Markdown links) and warn about historical revisions and public links
+ * @ui-case workbench.media.upload — Upload via modal with drop/paste, crop presets, sha256 duplicate prompt, dimensions/WebP thumbnail, and optional AI describe
+ * @ui-case workbench.media.scale — Windowed virtualized grid renders only visible window at 1,000+ files with cursor pagination and queued thumbnails
  * @ui-case workbench.media.theme-layout [browser] — Browse media in light and dark themes at 1440 and 900 pixels
  */
 import type { ReactElement } from 'react';
@@ -22,7 +24,7 @@ export function MediaLibrary({ preview }: { preview?: boolean }): ReactElement {
       <header className="wb-page__header">
         <div>
           <h1 className="wb-page__heading">Media</h1>
-          <p className="wb-page__intro">Reuse project images and videos. Open a file to edit its details and see where it appears.</p>
+          <p className="wb-page__intro">Reuse project images and videos. Click any file to inspect details, edit metadata, or see where it appears.</p>
         </div>
       </header>
       {preview ? <p className="wb-empty">Project files appear here.</p> : <MediaBrowser uploader={uploader} href={links.media} />}

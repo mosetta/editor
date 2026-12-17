@@ -17,7 +17,7 @@ export function PublishFiles({ media }: { readonly media: ReturnType<typeof useM
               <li key={file.reference} className="publish-modal__file" data-test-id="publish-modal-file">
                 {file.type.startsWith('video/')
                   ? <video className="publish-modal__thumb" src={file.reference} preload="metadata" muted playsInline />
-                  : <img className="publish-modal__thumb" src={file.reference} alt="" loading="lazy" />}
+                  : <img className="publish-modal__thumb" src={file.reference} alt="" loading="lazy" decoding="async" />}
                 <span>
                   {file.title}
                   {media.statuses.length > 0 && <strong data-test-id="publish-modal-status"> · Private</strong>}
