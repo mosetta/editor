@@ -16,6 +16,31 @@ const box = (id: string, reference: string, x: number, y: number, width = 200, h
   id, reference, depth: 1, x, y, width, height,
 });
 
+type TSelection = NonNullable<ReturnType<typeof CanvasOverlayModel.selectionLayout>>;
+interface IControlBox { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+
+/** What the stylesheet draws for a selection layout, in canvas pixels: the four insertion tabs and the two buttons. */
+function controlBoxes(layout: TSelection): Record<'top' | 'bottom' | 'left' | 'right' | 'settings' | 'remove', IControlBox> {
+  const pair = layout.actionsBelow
+    ? { settings: { x: layout.actionX, y: layout.actionY - 1, w: layout.actionLength, h: layout.actionDepth },
+      remove: { x: layout.actionX + layout.actionLength - 1, y: layout.actionY - 1, w: layout.actionLength + 1, h: layout.actionDepth } }
+    : { settings: { x: layout.actionsInside ? layout.actionX : layout.actionX - 1, y: layout.actionY, w: layout.actionDepth, h: layout.actionLength },
+      remove: { x: layout.actionsInside ? layout.actionX : layout.actionX - 1, y: layout.actionY + layout.actionLength - 1, w: layout.actionDepth, h: layout.actionLength + 1 } };
+  return {
+    top: { x: layout.aboveX, y: layout.aboveInside ? layout.above : layout.above + 1, w: layout.tabLength, h: layout.tabDepth },
+    bottom: { x: layout.belowX, y: layout.belowInside ? layout.below : layout.below - 1, w: layout.tabLength, h: layout.tabDepth },
+    left: { x: layout.leftX, y: layout.leftY, w: layout.tabDepth, h: layout.tabLength },
+    right: { x: layout.rightX, y: layout.rightY, w: layout.tabDepth, h: layout.tabLength },
+    ...pair,
+  };
+}
+
+const sharedArea = (a: IControlBox, b: IControlBox): number =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+const TABS = ['top', 'bottom', 'left', 'right'] as const;
+const BUTTONS = ['settings', 'remove'] as const;
+
 describe('CanvasOverlayModel', () => {
   it('collects references, prefab node ids, and parent links across a blueprint tree', () => {
     const doc: IPageDoc = {
@@ -210,6 +235,52 @@ describe('CanvasOverlayModel', () => {
       const layout = CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 0, 100, 150, 106), { width, height: 600 })!;
       expect(layout.right + layout.tabDepth).toBeLessThanOrEqual(layout.actionX);
     }
+  });
+
+  it('keeps the insertion tabs off the action buttons of a block collapsed to a point', () => {
+    // A 1×1 picture in a desktop preview shown at half scale: the block a media upload leaves on the page.
+    const collapsed = CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 0, 176, 0.5, 0.5), { width: 718, height: 449 }, 2, 117)!;
+    expect(collapsed).toMatchObject({ small: true, actionsBelow: true, aboveInside: true, belowInside: true });
+    const drawn = controlBoxes(collapsed);
+    // `Math.max` leaves a negative zero at the canvas edge; the stylesheet draws it as zero
+    const drawnAtZero = Object.fromEntries(Object.entries(drawn).map(([name, rect]) => [name, { ...rect, x: rect.x || 0, y: rect.y || 0 }]));
+    expect(drawnAtZero.settings).toEqual({ x: 0, y: -0.5, w: 26, h: 22 });
+    expect(drawnAtZero.remove).toEqual({ x: 25, y: -0.5, w: 27, h: 22 });
+    // Nothing fits to the left of the canvas edge, so both tabs take the place after the buttons.
+    expect(drawnAtZero.top).toEqual({ x: 56, y: 0, w: 22, h: 20 });
+    expect(drawn.bottom.x).toBe(56);
+    for (const tab of TABS) for (const button of BUTTONS) expect(sharedArea(drawn[tab], drawn[button]), `${tab} over ${button}`).toBe(0);
+    // The same block away from the canvas edge: the buttons centre under it and the upper tab fits before them.
+    const indented = controlBoxes(CanvasOverlayModel.selectionLayout(box('a', REF_CARD, 300, 176, 0.5, 0.5), { width: 718, height: 449 }, 2, 117)!);
+    expect(indented.settings.x).toBe(-9.75);
+    expect(indented.top.x).toBe(indented.settings.x - collapsed.tabTail - collapsed.tabLength);
+    for (const tab of TABS) for (const button of BUTTONS) expect(sharedArea(indented[tab], indented[button]), `${tab} over ${button}`).toBe(0);
+  });
+
+  it('lays no insertion tab over an action button anywhere on the screen', () => {
+    const widths = [0.5, 1, 8, 20, 24, 40, 60, 90, 119, 120, 150, 200, 400];
+    const heights = [0.5, 1, 8, 20, 30, 60, 99, 100, 150, 300];
+    let checked = 0;
+    const covered: string[] = [];
+    for (const [screenWidth, screenHeight] of [[390, 400], [827, 600]] as const) {
+      for (const width of widths) for (const height of heights) for (const x of [0, 100]) {
+        // every edge of the block against every edge of the screen
+        const rows = [-height - 40, -20, -1, 0, 10, 19, 20, 25, 26, 50, 100, screenHeight - height - 30, screenHeight - height - 22,
+          screenHeight - height - 21, screenHeight - height - 1, screenHeight - 30, screenHeight - 5, screenHeight + 10];
+        for (const y of rows) for (const stickyTopInset of [0, 74]) for (const rightRoom of [0, 200]) for (const labelWidth of [60, 176]) {
+          const layout = CanvasOverlayModel.selectionLayout(
+            box('a', REF_CARD, x, y, width, height), { width: screenWidth, height: screenHeight, stickyTopInset, rightRoom }, 2, labelWidth);
+          if (!layout) continue;
+          checked += 1;
+          const drawn = controlBoxes(layout);
+          for (const tab of TABS) for (const button of BUTTONS) {
+            if (sharedArea(drawn[tab], drawn[button]) > 0) covered.push(`${width}×${height} at ${x},${y} in ${screenWidth}×${screenHeight}: ${tab} over ${button}`);
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(50_000);
+    expect(covered).toEqual([]);
   });
 
   it('offers both sibling directions for a lone child according to the containing slot', () => {

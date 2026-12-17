@@ -759,22 +759,15 @@ a.canvas-view__action {
   border-radius: 0 0 6px 6px;
 }
 
+/* The side tabs stand where the layout last left them: beside the outline, or clear of the action buttons. */
 .canvas-view__outline .canvas-view__ghost--left {
-  right: calc(100% - 1px);
+  left: var(--canvas-leftX);
+  top: var(--canvas-leftY);
 }
 
 .canvas-view__outline .canvas-view__ghost--right {
-  left: calc(var(--canvas-right) - 1px);
-}
-
-.canvas-view__outline[data-left-inside="true"] .canvas-view__ghost--left {
-  right: auto;
-  left: 0;
-}
-
-.canvas-view__outline[data-right-inside="true"] .canvas-view__ghost--right {
-  left: auto;
-  right: calc(100% - var(--canvas-right) - var(--canvas-tabDepth));
+  left: var(--canvas-rightX);
+  top: var(--canvas-rightY);
 }
 
 .canvas-view__outline[data-left-inside="true"] .canvas-view__ghost--left,

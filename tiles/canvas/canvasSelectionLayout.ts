@@ -9,6 +9,21 @@ const compact = { tabLength: 22, tabDepth: 20, tabTail: 4, actionLength: 26, act
 
 export const TOP_TAB_HEIGHT = regular.tabDepth;
 
+/** whether two boxes share any area */
+const shares = (a: IRect, b: IRect): boolean =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+
+/**
+ * The nearest place of `length` along one axis that keeps `gap` from an obstacle lying inside
+ * `[min, max]`: before it, else after it, else where it already is.
+ */
+const aside = (obstacleAt: number, obstacleLength: number, length: number, gap: number, min: number, max: number, current: number): number => {
+  const before = obstacleAt - gap - length;
+  if (before >= min) return before;
+  const after = obstacleAt + obstacleLength + gap;
+  return after + length <= max ? after : current;
+};
+
 export class CanvasSelectionLayout {
   /** Keep a slot's caption on a free edge, preferring the outside of its frame. */
   static captionTop(area: IRect, screen: IRect, height: number, controls: readonly IRect[]): number | null {
@@ -81,6 +96,7 @@ export class CanvasSelectionLayout {
     const belowInside = spaceBelow < tabDepth || (actionsBelow && belowLimit - tabLength - tabTail < -x);
     const belowX = Math.max(-x, Math.min(center, belowLimit - tabLength - tabTail));
     const below = Math.min(last, Math.max(height - (belowInside ? tabDepth : 0), above + tabDepth));
+    const aboveInside = above >= 0;
 
     const middle = Math.min(view.height - y - tabLength, Math.max(row, (height - tabLength) / 2));
     const leftInside = x < tabDepth;
@@ -88,10 +104,39 @@ export class CanvasSelectionLayout {
     const overlaps = !actionsBelow && actions > 0 && middle - tabTail < actionY + group + actionTail
       && edge < actionX + actionDepth && edge + tabDepth > actionX;
     const right = Math.max(-x, overlaps ? actionX - tabDepth : edge);
+
+    // An insertion tab never covers the action buttons: a control is reachable only where nothing
+    // lies over it. A tab on the outline's edge steps along that edge; a tab on a side slides down
+    // it and, where the screen leaves no room, takes the place beyond the buttons.
+    const tools = actions > 0 && {
+      x: actionsBelow ? actionX : actionsInside ? actionX : actionX - 1,
+      y: actionsBelow ? actionY - 1 : actionY,
+      width: actionsBelow ? group : actionDepth,
+      height: actionsBelow ? actionDepth : group,
+    };
+    const bottom = view.height - y;
+    const rightInside = right < width;
+    // where the stylesheet puts each tab: the upper and lower ones join the stroke by a pixel
+    const upper = { x: aboveX, y: aboveInside ? above : above + 1, width: tabLength, height: tabDepth };
+    const lower = { x: belowX, y: belowInside ? below : below - 1, width: tabLength, height: tabDepth };
+    const left = { x: leftInside ? 0 : 1 - tabDepth, y: middle, width: tabDepth, height: tabLength };
+    const rightTab = { x: rightInside ? right : right - 1, y: middle, width: tabDepth, height: tabLength };
+    const step = (tab: IRect): number => {
+      if (!tools || !shares(tab, tools)) return tab.x;
+      return aside(tools.x, tools.width, tab.width, tabTail, -x, tabLimit, tab.x);
+    };
+    const slide = (tab: IRect): IRect => {
+      if (!tools || !shares(tab, tools)) return tab;
+      const moved = { ...tab, y: aside(tools.y, tools.height, tab.height, tabTail, 0, bottom, tab.y) };
+      return moved.y !== tab.y || !shares(moved, tools) ? moved : { ...tab, x: step(tab) };
+    };
+    const tabLeft = slide(left);
+    const tabRight = slide(rightTab);
     return {
       x, y, width, height, inside, ...sizes, small, actionsBelow, actionsInside, actionX, actionY,
-      stripRight, stripWidth, above, aboveX, below, belowX, right, middle,
-      aboveInside: above >= 0, belowInside, leftInside, rightInside: right < width,
+      stripRight, stripWidth, above, aboveX: step(upper), below, belowX: step(lower), right, middle,
+      leftX: tabLeft.x, leftY: tabLeft.y, rightX: tabRight.x, rightY: tabRight.y,
+      aboveInside, belowInside, leftInside, rightInside,
     };
   }
 }

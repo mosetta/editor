@@ -38,6 +38,9 @@ it('offers both insertion points immediately and tracks the visible selection be
     expect(outline.dataset.inside).toBe('false');
     expect(outline.querySelector('[data-outline-size]')?.textContent).toBe('900×900');
     expect(outline.querySelector('[data-test-id="inspector-name-tip"]')?.textContent).toBe('heading · 1.2.3');
+    // the side tabs read their place from the outline, as the upper and lower ones do
+    expect(['--canvas-leftX', '--canvas-leftY', '--canvas-rightX', '--canvas-rightY'].map((name) => outline.style.getPropertyValue(name)))
+      .toEqual(['0px', '220px', '774px', '220px']);
     const tabs = Array.from(outline.querySelectorAll<HTMLButtonElement>('[data-add-place]'));
     expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual(['Add above', 'Add below']);
     for (const tab of tabs) tab.click();

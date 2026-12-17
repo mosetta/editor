@@ -1,5 +1,10 @@
 # @mosetta/editor
 
+## 0.0.155
+
+- Keep every insertion tab of a Canvas selection off the settings and delete buttons. A block that collapses to a point, such as a 1×1 picture in a scaled preview, used to draw the upper `+` tab over the gear.
+- The side tabs take their place from the selection layout (`--canvas-leftX`, `--canvas-leftY`, `--canvas-rightX`, `--canvas-rightY`) instead of the edge attributes.
+
 ## 0.0.153
 
 - Put a `?` help point on the headings and key concepts of the Workbench: Pages, Prefabs, the Canvas, Tile palettes, managed pages, capabilities, extensions, upgrades, Secrets, Domains, Scopes, Roles, and API with the MCP connector. Two lines and a `Read guide →` link come from one help manifest (`tiles/content/helpManifest.ts`), and the link leads to the documentation of the stage the Workbench is served from.
