@@ -27,7 +27,8 @@ if (phase === 'prepare') {
 }
 const manifest = await read(pub + '/manifest.json');
 assert.equal(manifest.release, pkg.version);
-execFileSync(process.execPath, ['test/verifyBuild.mjs', 'dist'], { stdio: 'inherit' });
+// The build leaves to the catalog every dependency the stage already holds; the verification reads them from there.
+execFileSync(process.execPath, ['test/verifyBuild.mjs', 'dist', base + 'deps/index.json'], { stdio: 'inherit' });
 
 if (phase === 'publish') {
   if (process.env.CI) assert.ok(process.env.MOSETTA_TOKEN, 'Provide a staging operator credential');

@@ -6,6 +6,12 @@ import { pathToFileURL } from 'node:url';
 const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const palette = pkg.name + '@' + pkg.version;
 const dist = process.argv[2];
+// A dependency the target catalog already holds is not built again. The release script names the
+// catalog's dependency index so that the checks read such entities from there.
+const releasedIndex = process.argv[3];
+const released = releasedIndex
+  ? Object.keys((await (await fetch(releasedIndex, { signal: AbortSignal.timeout(30000) })).json()).entries ?? {})
+  : [];
 const read = async (...path) => JSON.parse(await readFile(join(dist, ...path), 'utf8'));
 const pages = await read('public', palette, 'site-pages.json');
 const client = await read('public', palette, 'manifest.json');
@@ -22,7 +28,9 @@ const routes = new Map([
 assert.equal(pages.entries.length, routes.size);
 // The "?" help points open a panel of @mosetta/ui: its stylesheet travels with the palette, or the
 // panel arrives at the end of the document with no styles at all.
-assert(client.entities.some(({ id }) => /^deps\/(@mosetta\/ui@[^/]+\/css\/help-popover\.css)$/.test(id)), 'the help popover stylesheet of @mosetta/ui is missing from the client manifest');
+const isHelpPopover = (id) => /^deps\/(@mosetta\/ui@[^/]+\/css\/help-popover\.css)$/.test(id);
+assert(client.entities.some(({ id }) => isHelpPopover(id)) || released.some(isHelpPopover),
+  'the help popover stylesheet of @mosetta/ui is in neither the client manifest nor the target catalog');
 for (const { kind, name, document } of pages.entries) {
   const [pattern, tile] = routes.get(name);
   assert.equal(kind, 'pages');
