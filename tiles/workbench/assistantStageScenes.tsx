@@ -13,6 +13,12 @@ const DESKTOP_HEIGHT = 900;
 const shownPath = (pattern: string): string => pattern || '/';
 const charsOf = (n: number): string => (n < 1000 ? `${n}` : `${Math.round(n / 1000)}k`);
 
+/** Builds a workbench preview URL for a page or draft, forwarding any active palette draft override. */
+export function pagePreviewHref(entity: string, draftId: string | null, pattern: string, override?: string | null): string {
+  if (draftId) return previewOpenHref(`${entity}.${draftId}`, pattern, override ? { previewOverride: override } : undefined);
+  return override ? lookOpenHref(pattern, override) : pattern;
+}
+
 /** A page in a frame: a new address (or a new look at the same one) fades in over the old once loaded. */
 export function StageFrame({ src, version, title }: { src: string; version: number; title: string }): ReactElement {
   const [frames, setFrames] = useState<{ id: number; src: string; version: number; loaded: boolean }[]>([{ id: 0, src, version, loaded: false }]);
@@ -104,8 +110,8 @@ function ScaledFrame({ src, title }: { src: string; title: string }): ReactEleme
   );
 }
 
-function OptionCard({ option, at, contentId, state, onPick }: {
-  option: IStepOption; at: number; contentId: string; state: 'open' | 'picked' | 'passed' | 'busy'; onPick: () => void;
+function OptionCard({ option, at, contentId, override, state, onPick }: {
+  option: IStepOption; at: number; contentId: string; override?: string | null; state: 'open' | 'picked' | 'passed' | 'busy'; onPick: () => void;
 }): ReactElement {
   const page = useMemo(() => ({ kind: option.doc.kind, name: option.doc.name, draftId: option.doc.draftId, edits: 0 }), [option.doc]);
   const pattern = useStagePattern(contentId, page);
@@ -114,7 +120,7 @@ function OptionCard({ option, at, contentId, state, onPick }: {
     <article className={`stage__option stage__option--${state}`}
              data-test-id="assistant-option"
              data-state={state}>
-      {typeof pattern === 'string' ? <ScaledFrame src={previewOpenHref(`${entity}.${option.doc.draftId}`, pattern)}
+      {typeof pattern === 'string' ? <ScaledFrame src={pagePreviewHref(entity, option.doc.draftId, pattern, override)}
                                                   title={option.label} />
         : <div className="stage__scaled stage__scaled--empty">{pattern === null ? 'Cannot be shown here' : <span className="assistant__spinner" />}</div>}
       <div className="stage__option-words">
@@ -135,8 +141,8 @@ function OptionCard({ option, at, contentId, state, onPick }: {
   );
 }
 
-export function OptionsScene({ options, contentId, working, onPick }: {
-  options: IStageOptions; contentId: string; working: boolean; onPick: (text: string) => void;
+export function OptionsScene({ options, contentId, override, working, onPick }: {
+  options: IStageOptions; contentId: string; override?: string | null; working: boolean; onPick: (text: string) => void;
 }): ReactElement {
   return (
     <div className="stage__options"
@@ -148,6 +154,7 @@ export function OptionsScene({ options, contentId, working, onPick }: {
                       option={option}
                       at={at}
                       contentId={contentId}
+                      override={override}
                       state={options.picked === at ? 'picked' : options.picked !== null ? 'passed' : working ? 'busy' : 'open'}
                       onPick={() => onPick(AssistantChatModel.pickMessage(at, option.label))} />
         ))}
@@ -156,18 +163,19 @@ export function OptionsScene({ options, contentId, working, onPick }: {
   );
 }
 
-export function PageScene({ page, pattern, onOpen }: {
-  page: IStagePage; pattern: string | null | undefined; onOpen: (doc: IOpenDoc) => void;
+export function PageScene({ page, pattern, override, onOpen }: {
+  page: IStagePage; pattern: string | null | undefined; override?: string | null; onOpen: (doc: IOpenDoc) => void;
 }): ReactElement {
   if (pattern === undefined) return <div className="stage__loading"><span className="assistant__spinner" /></div>;
   if (pattern === null) return <p className="stage__note">This page cannot be shown here — open it in the editor.</p>;
   const entity = page.kind === 'prefabs' ? `prefab.${page.name}` : page.name;
-  const src = page.draftId ? previewOpenHref(`${entity}.${page.draftId}`, pattern) : pattern;
+  const src = pagePreviewHref(entity, page.draftId, pattern, override);
   return (
     <div className="stage__browser">
       <div className="stage__bar">
         <span className="stage__address">{page.kind === 'prefabs' ? `prefab ${page.name}` : shownPath(pattern)}</span>
         <span className={`stage__badge${page.draftId ? '' : ' stage__badge--live'}`}>{page.draftId ? 'draft' : 'published'}</span>
+        {override ? <span className="stage__badge">with draft blocks</span> : null}
         <button type="button"
                 className="stage__action"
                 data-test-id="assistant-stage-open"

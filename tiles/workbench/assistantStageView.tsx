@@ -38,12 +38,14 @@ function StageSceneBody({ shown, stage, pattern, contentId, working, onOpen, onP
   if (shown === 'options' && stage.options) {
     return <OptionsScene options={stage.options}
                          contentId={contentId}
+                         override={stage.override}
                          working={working}
                          onPick={onPick} />;
   }
   if (shown === 'page' && stage.page) {
     return <PageScene page={stage.page}
                       pattern={pattern}
+                      override={stage.override}
                       onOpen={onOpen} />;
   }
   if (shown === 'code' && stage.code) {

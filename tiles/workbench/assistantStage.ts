@@ -35,6 +35,8 @@ export interface IStageCode {
 export interface IStage {
   readonly page: IStagePage | null;
   readonly code: IStageCode | null;
+  /** the newest draft palette override in effect across page and options previews; null — none */
+  readonly override: string | null;
   /** the newest screenshots */
   readonly look: readonly IPicture[];
   /** every picture copied in, in order */
@@ -91,6 +93,9 @@ function applyToolItem(acc: IStageAccumulator, item: TToolItem): void {
     acc.coded = true;
     acc.latest = 'code';
   }
+  if ((item.name === 'release_code' || item.name === 'discard_code') && item.status === 'ok') {
+    acc.override = null;
+  }
   if (item.override) acc.override = item.override;
   if (item.pictures?.length) {
     acc.look = item.pictures;
@@ -130,6 +135,7 @@ export class AssistantStageModel {
     return {
       page: acc.page,
       code: acc.coded ? { files: acc.files, writing: writingCode, override: acc.override } : null,
+      override: acc.override,
       look: acc.look,
       pictures: acc.pictures,
       options: acc.options,

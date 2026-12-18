@@ -87,4 +87,55 @@ describe('AssistantFeedModel', () => {
     expect(card3?.page).toMatchObject({ stepId: 'call-3', name: 'home', draftId: null, revision: 4, label: 'published r4', hasNewer: false });
     expect(AssistantFeedModel.lastUserPrompt({ items, history: [], cost: 0 })).toBe('Publish it');
   });
+
+  it('forwards the active draft palette override from an earlier build_draft step onto later feed page cards until released', () => {
+    const build: Extract<TChatItem, { kind: 'tool' }> = {
+      kind: 'tool',
+      id: 'call-build',
+      name: 'build_draft',
+      summary: 'build draft',
+      status: 'ok',
+      override: 'docs:agent-v1',
+    };
+    const edit: Extract<TChatItem, { kind: 'tool' }> = {
+      kind: 'tool',
+      id: 'call-edit',
+      name: 'edit_draft',
+      summary: 'edit draft home',
+      status: 'ok',
+      doc: { kind: 'pages', name: 'home', draftId: 'draft-1' },
+    };
+    const release: Extract<TChatItem, { kind: 'tool' }> = {
+      kind: 'tool',
+      id: 'call-release',
+      name: 'release_code',
+      summary: 'release code',
+      status: 'ok',
+    };
+    const editAfterRelease: Extract<TChatItem, { kind: 'tool' }> = {
+      kind: 'tool',
+      id: 'call-edit-2',
+      name: 'edit_draft',
+      summary: 'edit draft home',
+      status: 'ok',
+      doc: { kind: 'pages', name: 'home', draftId: 'draft-2' },
+    };
+    const items: TChatItem[] = [
+      { kind: 'user', text: 'Add interactive block' },
+      build,
+      { kind: 'assistant', text: 'Built draft palette.' },
+      edit,
+      { kind: 'assistant', text: 'Added block to home draft.' },
+      release,
+      editAfterRelease,
+    ];
+
+    const editCard = AssistantFeedModel.cardOfSegment([edit], items, 3);
+    expect(editCard?.page?.override).toBe('docs:agent-v1');
+    expect(editCard?.override).toBe('docs:agent-v1');
+
+    const postReleaseCard = AssistantFeedModel.cardOfSegment([editAfterRelease], items, 6);
+    expect(postReleaseCard?.page?.override).toBeUndefined();
+    expect(postReleaseCard?.override).toBeUndefined();
+  });
 });

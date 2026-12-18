@@ -10,7 +10,7 @@ import { announceExtensionChange } from '../workbench/extensionChanges';
 import { useHostCapability } from '../workbench/projectInfo';
 import { NativePaletteContent } from './nativePaletteContent';
 import { PaletteCapabilityFields } from './paletteCapabilitiesFields';
-import { consentSelection, paletteCapabilityPath, paletteRequest, savePaletteCapabilities } from './paletteConsentClient';
+import { paletteCapabilityPath, paletteRequest, savePaletteCapabilities } from './paletteConsentClient';
 import type { IExternalTileHostItem, IPaletteCapabilitySnapshot } from './paletteConsentClient';
 import './paletteConsent.css';
 import { PaletteSettingsPanel, PaletteSettingsStatus, usePaletteSettings } from './paletteSettingsPanel';
@@ -22,8 +22,7 @@ interface IPaletteSettingsProps {
 }
 
 function choicesOf(snapshot: IPaletteCapabilitySnapshot): Set<TActionCapability> {
-  return snapshot.owner ? consentSelection(snapshot)
-    : new Set(snapshot.capabilities.filter((offer) => offer.granted).map((offer) => offer.name));
+  return new Set(snapshot.capabilities.filter((offer) => offer.granted).map((offer) => offer.name));
 }
 
 function useCapabilitySettings({ palettes, path, initial }: IPaletteSettingsProps) {
@@ -34,6 +33,8 @@ function useCapabilitySettings({ palettes, path, initial }: IPaletteSettingsProp
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const changed = snapshot.capabilities.some((offer) => offer.granted !== selected.has(offer.name));
+  const pendingConsent = snapshot.capabilities.some((offer) => offer.needsConsent);
+  const approving = snapshot.capabilities.some((offer) => offer.needsConsent && selected.has(offer.name));
   const canSave = changed || snapshot.reviewedVersion !== snapshot.version;
 
   const save = async (): Promise<IPaletteCapabilitySnapshot | null> => {
@@ -103,12 +104,12 @@ function useCapabilitySettings({ palettes, path, initial }: IPaletteSettingsProp
     });
   };
 
-  return { snapshot, selected, busy, asking, error, note, canSave, apply, toggle, ask, cancel: () => setAsking(false) };
+  return { snapshot, selected, busy, asking, error, note, pendingConsent, approving, canSave, apply, toggle, ask, cancel: () => setAsking(false) };
 }
 
 function CapabilitySettingsControls({ model }: { readonly model: ReturnType<typeof useCapabilitySettings> }): ReactElement | null {
   const self = useComponent().reference;
-  const { snapshot, busy, asking, error, canSave, apply } = model;
+  const { snapshot, busy, asking, error, approving, canSave, apply } = model;
   const server = snapshot.external;
   if (!snapshot.owner) return null;
   return (
@@ -125,7 +126,7 @@ function CapabilitySettingsControls({ model }: { readonly model: ReturnType<type
                 className="wb-button wb-button--main wb-form-footer__primary"
                 data-test-id="palette-capability-save"
                 disabled={busy || !canSave}
-                onClick={() => void apply()}>Save capabilities</button>
+                onClick={() => void apply()}>{approving ? 'Approve & save' : 'Save capabilities'}</button>
       </div>
       {asking && server ? (
         <ConfirmDialog open
@@ -149,12 +150,20 @@ function CapabilitySettingsControls({ model }: { readonly model: ReturnType<type
 
 function EditPaletteCapabilitySettings(props: IPaletteSettingsProps): ReactElement {
   const model = useCapabilitySettings(props);
-  const { snapshot, selected, busy, asking, error, note, toggle } = model;
+  const { snapshot, selected, busy, asking, error, note, pendingConsent, toggle } = model;
   const server = snapshot.external;
   return (
     <PaletteSettingsPanel topic="capabilities" busy={busy}>
       {server ? <p className="wb-panel__lead">{server.allowServerActions ? 'Server actions are enabled.' : 'This palette runs in client-only mode.'}</p> : null}
       {!snapshot.owner ? <p className="wb-panel__lead">A project owner manages these grants.</p> : null}
+      {pendingConsent ? (
+        <p className="wb-panel__lead"
+           data-test-id="palette-capability-pending">
+          {snapshot.owner
+            ? 'Capabilities marked Approval required are not active yet. Check the ones you allow and save.'
+            : 'Capabilities marked Approval required are not active yet until a project owner approves them.'}
+        </p>
+      ) : null}
       <PaletteCapabilityFields offers={snapshot.capabilities}
                                actions={snapshot.actions}
                                selected={selected}

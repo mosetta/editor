@@ -162,6 +162,46 @@ describe('modular palette Workbench controls', () => {
     expect(byId<HTMLInputElement>('palette-capability-toggle', required).checked).toBe(false);
   });
 
+  it('shows unapproved needsConsent capabilities as unchecked with unavailable actions until the owner explicitly checks and approves them', async () => {
+    const pending: IPaletteCapabilitySnapshot = {
+      owner: true, palette: '@mosetta/forge', version: '0.0.4', source: 'platform', revision: 0,
+      reviewedVersion: null,
+      actions: [
+        { moduleId: '@mosetta/forge@0.0.4/sandbox/server', name: 'checkCode', required: ['host.outbound'], optional: [] },
+        { moduleId: '@mosetta/forge@0.0.4/sandbox/server', name: 'buildDraft', required: ['host.outbound'], optional: [] },
+      ],
+      capabilities: [
+        { name: 'host.outbound', required: true, granted: false, needsConsent: true },
+      ],
+    };
+    const approved: IPaletteCapabilitySnapshot = {
+      ...pending,
+      revision: 1,
+      reviewedVersion: '0.0.4',
+      capabilities: [{ name: 'host.outbound', required: true, granted: true, needsConsent: false }],
+    };
+    const calls = mockPlatform(pending, { ok: true, pages: null }, approved);
+    const di = new DiContainer();
+    di.registerValueOfToken(DI_CONTAINER_TOKEN, di);
+    await settle(() => mount(createElement(ProvideDi, { di }, createElement(PaletteCapabilitySettings, {
+      palette: '@mosetta/forge', version: '0.0.4',
+    }))));
+    const outbound = document.querySelector<HTMLElement>('[data-capability="host.outbound"]')!;
+    expect(byId<HTMLInputElement>('palette-capability-toggle', outbound).checked).toBe(false);
+    expect(byId('palette-capability-pending').textContent).toContain('not active yet');
+    expect(byId('palette-capability-affected', outbound).textContent).toContain('sandbox.checkCode, sandbox.buildDraft');
+    expect(byId('palette-capability-save').textContent).toBe('Save capabilities');
+
+    act(() => byId('palette-capability-toggle', outbound).click());
+    expect(byId<HTMLInputElement>('palette-capability-toggle', outbound).checked).toBe(true);
+    expect(byId('palette-capability-save').textContent).toBe('Approve & save');
+
+    await settle(() => byId('palette-capability-save').click());
+    expect(calls[2].body).toEqual({ revision: 0, granted: ['host.outbound'] });
+    expect(byId<HTMLInputElement>('palette-capability-toggle', outbound).checked).toBe(true);
+    expect(document.querySelector('[data-test-id="palette-capability-pending"]')).toBeNull();
+  });
+
   it('@ui:workbench.distributions.upgrade-capability-consent offers separate owner confirmation before an upgrade can use a new required capability', () => {
     const approve = vi.fn(() => Promise.resolve());
     const snapshot = {

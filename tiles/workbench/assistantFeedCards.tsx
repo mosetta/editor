@@ -1,10 +1,10 @@
 // Step-pinned inline interactive preview cards rendered inside fullscreen Feed messages.
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
-import { lookOpenHref, previewOpenHref } from '@mosetta/content/preview';
+import { lookOpenHref } from '@mosetta/content/preview';
 import type { IOpenDoc } from './workbenchAddress';
 import type { IFeedPinnedCode, IFeedPinnedPage, IFeedStepCard } from './assistantFeedModel';
-import { OptionsScene, StageFrame, useStagePattern } from './assistantStageScenes';
+import { OptionsScene, pagePreviewHref, StageFrame, useStagePattern } from './assistantStageScenes';
 
 function FeedPageCard({ page, contentId, onOpen }: {
   readonly page: IFeedPinnedPage;
@@ -20,7 +20,7 @@ function FeedPageCard({ page, contentId, onOpen }: {
   const pattern = useStagePattern(contentId, stagePage);
   const entity = page.kind === 'prefabs' ? `prefab.${page.name}` : page.name;
   const src = typeof pattern === 'string'
-    ? (page.draftId ? previewOpenHref(`${entity}.${page.draftId}`, pattern) : pattern)
+    ? pagePreviewHref(entity, page.draftId, pattern, page.override)
     : null;
 
   return (
@@ -35,6 +35,7 @@ function FeedPageCard({ page, contentId, onOpen }: {
           {page.kind === 'prefabs' ? `prefab ${page.name}` : (typeof pattern === 'string' ? pattern : page.name)}
         </span>
         <span className={`stage__badge${page.draftId ? '' : ' stage__badge--live'}`}>{page.label}</span>
+        {page.override ? <span className="stage__badge">with draft blocks</span> : null}
         <div className="assistant__inline-actions">
           <button type="button"
                   className="stage__action"
@@ -108,6 +109,7 @@ export function AssistantFeedStepCards({ card, contentId, working, onOpen, onPic
              data-test-id="assistant-feed-options">
           <OptionsScene options={card.options}
                         contentId={contentId}
+                        override={card.override}
                         working={working}
                         onPick={onPick} />
         </div>

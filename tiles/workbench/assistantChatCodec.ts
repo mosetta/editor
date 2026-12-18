@@ -50,6 +50,7 @@ export class AssistantChatCodec {
     }
     if (name === 'show_options') return parseOptionsArg(a);
     if (name === 'edit_code') return parseEditCodePaths(a);
+    if (name === 'share_preview' && typeof a.override === 'string' && a.override) return { override: a.override };
     return {};
   }
 

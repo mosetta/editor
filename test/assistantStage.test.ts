@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { AssistantChatModel, EMPTY_CHAT } from '../tiles/workbench/assistantChat';
 import type { IChatState, TChatEvent } from '../tiles/workbench/assistantChat';
 import { AssistantStageModel } from '../tiles/workbench/assistantStage';
+import { pagePreviewHref } from '../tiles/workbench/assistantStageScenes';
 
 const run = (events: readonly TChatEvent[], from: IChatState = AssistantChatModel.withUserMessage(EMPTY_CHAT, 'go')): IChatState => events.reduce<IChatState>(AssistantChatModel.reduce, from);
 
@@ -107,5 +108,37 @@ describe('the assistant\'s stage', () => {
     expect(AssistantChatModel.pickMessage(1, 'Bold')).toBe('I pick option 2: Bold');
     expect(stage.options?.picked).toBe(1);
     expect(AssistantStageModel.scenesOf(stage)).toEqual(['options']);
+  });
+
+  it('carries draft palette override into page preview URLs until released', () => {
+    let chat = run([
+      { type: 'tool', id: 'b', name: 'build_draft', args: {} },
+      { type: 'tool_result', id: 'b', name: 'build_draft', ok: true, text: '{"ok":true,"draft":"agent-v1","override":"docs:agent-v1"}' },
+      { type: 'tool', id: 'e', name: 'edit_draft', args: { name: 'home', draftId: 'd-home-1', seq: 1, ops: [{}] } },
+      { type: 'tool_result', id: 'e', name: 'edit_draft', ok: true, text: '{"seq":2}' },
+    ]);
+    let stage = AssistantStageModel.fromItems(chat.items);
+    expect(stage.latest).toBe('page');
+    expect(stage.override).toBe('docs:agent-v1');
+    const draftUrl = new URL(pagePreviewHref('home', stage.page!.draftId, '/', stage.override), 'https://docs.mosetta.link');
+    expect(draftUrl.pathname).toBe('/__mosetta__/preview/open');
+    expect(draftUrl.searchParams.get('previewToken')).toBe('home.d-home-1');
+    expect(draftUrl.searchParams.get('previewOverride')).toBe('docs:agent-v1');
+    const publishedUrl = new URL(pagePreviewHref('home', null, '/', stage.override), 'https://docs.mosetta.link');
+    expect(publishedUrl.searchParams.get('previewOverride')).toBe('docs:agent-v1');
+
+    chat = run([
+      { type: 'tool', id: 'r', name: 'release_code', args: {} },
+      { type: 'tool_result', id: 'r', name: 'release_code', ok: true, text: '{"ok":true,"version":"0.0.1"}' },
+    ], chat);
+    stage = AssistantStageModel.fromItems(chat.items);
+    expect(stage.override).toBeNull();
+    expect(pagePreviewHref('home', null, '/', stage.override)).toBe('/');
+
+    const shared = run([
+      { type: 'tool', id: 's', name: 'share_preview', args: { name: 'home', draftId: 'd-home-1', override: 'docs:agent-v2' } },
+      { type: 'tool_result', id: 's', name: 'share_preview', ok: true, text: '{"url":"https://docs.mosetta.link/"}' },
+    ]);
+    expect(AssistantStageModel.fromItems(shared.items).override).toBe('docs:agent-v2');
   });
 });

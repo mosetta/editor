@@ -21,6 +21,7 @@ export interface IFeedPinnedPage {
   readonly label: string;
   readonly stepEditCount: number;
   readonly hasNewer: boolean;
+  readonly override?: string | null;
 }
 
 export interface IFeedPinnedCode {
@@ -33,6 +34,7 @@ export interface IFeedStepCard {
   readonly page: IFeedPinnedPage | null;
   readonly code: IFeedPinnedCode | null;
   readonly options: IStageOptions | null;
+  readonly override?: string | null;
 }
 
 function parseMode(raw: string | null | undefined): TAssistantMode | null {
@@ -60,6 +62,19 @@ function hasLaterTouch(laterItems: readonly TChatItem[], kind: TContentKind, nam
     && item.status === 'ok'
     && item.doc?.kind === kind
     && item.doc.name === name);
+}
+
+function activeOverrideUntil(items: readonly TChatItem[], endExclusive: number): string | null {
+  let override: string | null = null;
+  for (let i = 0; i < Math.min(endExclusive, items.length); i++) {
+    const item = items[i];
+    if (item.kind !== 'tool' || item.status === 'failed') continue;
+    if ((item.name === 'release_code' || item.name === 'discard_code') && item.status === 'ok') {
+      override = null;
+    }
+    if (item.override) override = item.override;
+  }
+  return override;
 }
 
 function nextPinnedPage(
@@ -155,12 +170,13 @@ export class AssistantFeedModel {
       page = nextPinnedPage(page, tool);
     }
 
+    const override = activeOverrideUntil(allItems, segmentStartIndex + tools.length);
     const pinnedPage: IFeedPinnedPage | null = page
-      ? { ...page, hasNewer: hasLaterTouch(laterItems, page.kind, page.name) }
+      ? { ...page, hasNewer: hasLaterTouch(laterItems, page.kind, page.name), ...(override ? { override } : {}) }
       : null;
     const options = rawOptions ? resolveOptionsPick(rawOptions, laterItems) : null;
     if (!pinnedPage && !code && !options) return null;
-    return { page: pinnedPage, code, options };
+    return { page: pinnedPage, code, options, ...(override ? { override } : {}) };
   }
 
   /** Returns the latest user prompt text to support retrying after an error item. */

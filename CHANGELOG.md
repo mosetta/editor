@@ -1,5 +1,10 @@
 # @mosetta/editor
 
+## 0.0.166
+
+- Forward active draft palette overrides (`previewOverride`) from `build_draft` and `share_preview` into Assistant Playground (`PageScene`, `OptionsScene`) and Feed (`FeedPageCard`) previews until `release_code` or `discard_code`.
+- Render unapproved `needsConsent` capabilities in `PaletteCapabilitySettings` as unchecked with pending-approval guidance, unavailable-actions warnings, and an `Approve & save` action once checked.
+
 ## 0.0.165
 
 - Migrate `fuzzySearch` and `SafeMarkdown`/`SafeMarkdownView` (with granular `@mosetta/app-kit/markdown.css` slice) to `@mosetta/app-kit`, removing duplicated local search and markdown implementations (`-647 LOC`, `-114 LOC CSS`).
