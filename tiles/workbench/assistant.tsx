@@ -1,6 +1,7 @@
 /**
  * @ui-surface workbench.assistant — Fullscreen conversational AI assistant in Workbench (/workbench/assistant)
  * @ui-case workbench.assistant.feed-and-playground — Fullscreen /workbench/assistant defaults to Feed with pinned inline preview cards, switches to Playground with shared history, supports error retry, and removes compact floating drawer and Cmd/Ctrl+J
+ * @ui-case workbench.assistant.pending-capabilities-notice — Assistant workspace surfaces palettes awaiting capability approval with a direct Tile palettes link and passes them in turn context
  * @ui-case workbench.assistant.onboarding-build [browser] — Live onboarding assistant builds and publishes initial site from /workbench/assistant
  */
 // Fullscreen Assistant room at `/workbench/assistant`: defaults to Feed mode with step-pinned
@@ -10,12 +11,17 @@ import type { ReactElement } from 'react';
 import { useComponent, useDi, useDiOptional, useRoute } from '@mosetta/react';
 import { DI_CONTAINER_TOKEN } from '@mosetta/di';
 import { fullServerTileId } from '@mosetta/server-action/core';
-import { useServerActionCall } from '@mosetta/react/server-action';
+import { useServerAction, useServerActionCall } from '@mosetta/react/server-action';
 import { ROUTER_TOKEN } from '@mosetta/runtime/client';
+import type { IRouter } from '@mosetta/runtime/client';
 import type { IComposerHandle } from '@mosetta/ui';
 import '@mosetta/ui/composer.css';
+import { listComponentsToken } from '../content/contentCommon';
+import { pendingCapabilitiesContextOf, useCatalogPendingCapabilities } from '../content/palettePendingCapabilities';
+import type { IPendingPaletteCapability } from '../content/palettePendingCapabilities';
 import { keepConversationToken } from '../memory/memoryCommon';
 import { PaletteRoleActions } from './paletteRoles';
+import { WorkbenchAddress } from './workbenchAddress';
 import { WORKSPACE_TOKEN } from './workspace';
 import { AssistantChatModel, AssistantChatPresenter, EMPTY_CHAT } from './assistantChat';
 import type { IChatState } from './assistantChat';
@@ -31,20 +37,55 @@ import './assistant.css';
 
 export type { IAssistantHost, IAssistantPanelProps, IOnboardingLine, TAssistantMode };
 
+function PendingCapabilitiesBanner({ pending, router, basePath }: {
+  readonly pending: readonly IPendingPaletteCapability[];
+  readonly router: IRouter | null;
+  readonly basePath: string;
+}): ReactElement | null {
+  if (!pending.length) return null;
+  const target = pending[0];
+  const palettesPath = WorkbenchAddress.pathOfView(basePath, { view: 'distributions' }).pathname;
+  const href = `${palettesPath}?${new URLSearchParams({ palette: target.palette }).toString()}`;
+  const label = pending.length === 1
+    ? `${target.title} needs approval for ${target.capabilities.join(', ')}${target.actions.length ? ` (blocks ${target.actions.join(', ')})` : ''}.`
+    : `${pending.length} palettes need capability approval (${pending.map((item) => item.title).join(', ')}).`;
+  return (
+    <div className="assistant__consent-banner"
+         role="status"
+         data-test-id="assistant-pending-capabilities">
+      <span className="wb-pill wb-pill--warn">Approval required</span>
+      <span className="assistant__consent-text">{label}</span>
+      <a className="assistant__consent-link"
+         href={href}
+         data-test-id="assistant-pending-capabilities-link"
+         onClick={(event) => {
+           if (router?.active && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+             event.preventDefault();
+             void router.navigate(href);
+           }
+         }}>Review in Tile palettes →</a>
+    </div>
+  );
+}
+
 function useAssistantController({ host, starter, onboarding }: {
   readonly host: IAssistantHost;
   readonly starter?: string | null;
   readonly onboarding?: IOnboardingLine | null;
 }) {
   const keep = useServerActionCall(keepConversationToken);
+  const catalog = useServerAction({ token: listComponentsToken, input: {} });
   const di = useDi(DI_CONTAINER_TOKEN);
   const workspace = useDiOptional(WORKSPACE_TOKEN) ?? null;
   const router = useDiOptional(ROUTER_TOKEN) ?? null;
   const route = useRoute() ?? null;
   const reference = useComponent().reference;
   const contentId = fullServerTileId({ namespace: reference.namespace, version: reference.version, name: 'content' });
-  const liveCtx = useRef({ workspace, route, router });
-  liveCtx.current = { workspace, route, router };
+  const distributions = catalog.isSuccess() && catalog.serverData.ok ? (catalog.serverData.distributions ?? null) : null;
+  const pendingCapabilities = useCatalogPendingCapabilities(distributions);
+  const pendingContext = useMemo(() => pendingCapabilitiesContextOf(pendingCapabilities), [pendingCapabilities]);
+  const liveCtx = useRef({ workspace, route, router, pendingCapabilities: pendingContext });
+  liveCtx.current = { workspace, route, router, pendingCapabilities: pendingContext };
   const runner = useMemo(() => new AssistantTurnRunner(di, contentId, () => liveCtx.current), [di, contentId]);
   useEffect(() => () => runner.dispose(), [runner]);
 
@@ -108,8 +149,10 @@ function useAssistantController({ host, starter, onboarding }: {
     if (prompt) void send(prompt);
   }, [chat, send]);
 
+  const basePath = WorkbenchAddress.basePathOf(route?.pattern ?? null, route?.path ?? '/workbench');
+
   return {
-    contentId, runner, mode, setMode, chat, setChat, draft, setDraft, dictating, setDictating,
+    contentId, runner, router, basePath, pendingCapabilities, mode, setMode, chat, setChat, draft, setDraft, dictating, setDictating,
     working, history, setHistory, abort, list, composer, transcribe, send, retryLast,
   };
 }
@@ -132,6 +175,9 @@ export function AssistantPanel({ host, starter, onboarding, nav }: IAssistantPan
                          s.setHistory(false);
                        }}
                        onToggleHistory={() => s.setHistory(!s.history)} />
+      <PendingCapabilitiesBanner pending={s.pendingCapabilities}
+                                 router={s.router}
+                                 basePath={s.basePath} />
       {onboarding ? <OnboardingLine line={onboarding}
                                     items={s.chat.items}
                                     working={s.working} /> : null}

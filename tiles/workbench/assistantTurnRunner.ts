@@ -4,6 +4,7 @@ import { Errors } from '@mosetta/core';
 import type { IRouter } from '@mosetta/runtime/client';
 import { ensureServerActionClient, SERVER_DATA_MANAGER } from '@mosetta/server-action/client';
 import { BROWSER_FORGE_TOOLS, WorkbenchForgeBridge } from './browserForgeBridge';
+import type { IPendingCapabilityContextItem } from '../content/palettePendingCapabilities';
 import { AssistantChatModel } from './assistantChat';
 import type { IChatState, TChatEvent } from './assistantChat';
 import { SCOPE_PARAM, WorkbenchAddress } from './workbenchAddress';
@@ -23,6 +24,7 @@ export interface IAssistantLiveContext {
   readonly workspace: Workspace | null;
   readonly route: IAssistantRouteRef | null;
   readonly router: IRouter | null;
+  readonly pendingCapabilities?: readonly IPendingCapabilityContextItem[];
 }
 
 export interface IRunTurnOptions {
@@ -177,9 +179,11 @@ export class AssistantTurnRunner {
   }
 
   private contextNow(): Record<string, unknown> {
+    const { pendingCapabilities } = this.liveContext();
     return {
       path: `${window.location.pathname}${window.location.search}`,
       scopeId: new URLSearchParams(window.location.search).get(SCOPE_PARAM) ?? 'common',
+      ...(pendingCapabilities?.length ? { pendingCapabilities } : {}),
     };
   }
 }

@@ -6,7 +6,9 @@ import { CONTENT_COMMAND_PATH } from '@mosetta/content';
 import { DI_CONTAINER_TOKEN, DiContainer } from '@mosetta/di';
 import { ProvideDi } from '@mosetta/react/internal';
 import { ReviewRelease } from '../tiles/content/externalPaletteReview';
+import { DistributionCard } from '../tiles/content/distributionsCards';
 import { PaletteCapabilitySettings } from '../tiles/content/paletteCapabilitySettings';
+import { pendingCapabilitiesContextOf, pendingCapabilitiesOf } from '../tiles/content/palettePendingCapabilities';
 import { NativePaletteContent } from '../tiles/content/nativePaletteContent';
 import { UpgradeCapabilityReview } from '../tiles/content/paletteUpgradeConsent';
 import { ManagedPageControls } from '../tiles/pagesPanel/pagesPanelManaged';
@@ -267,5 +269,44 @@ describe('modular palette Workbench controls', () => {
     expect(calls[1].body).toEqual({ action: 'managedReleaseInstall', input: {
       palette: release.palette, version: release.version, pages: { digest: release.pages?.digest, entries: [{ kind: 'prefabs', name: 'storyCard' }] },
     } });
+  });
+
+  it('@ui:workbench.distributions.needs-consent-badge renders an Approval required badge on palette list cards with pending capabilities', () => {
+    const forgePending: IPaletteCapabilitySnapshot = {
+      owner: true, palette: '@mosetta/forge', version: '0.0.4', source: 'platform', revision: 0,
+      reviewedVersion: null,
+      actions: [
+        { moduleId: '@mosetta/forge@0.0.4/sandbox/server', name: 'checkCode', required: ['host.outbound'], optional: [] },
+        { moduleId: '@mosetta/forge@0.0.4/sandbox/server', name: 'buildDraft', required: ['host.outbound'], optional: [] },
+      ],
+      capabilities: [{ name: 'host.outbound', required: true, granted: false, needsConsent: true }],
+    };
+    const pending = pendingCapabilitiesOf(forgePending, 'Forge');
+    expect(pending).toEqual({
+      palette: '@mosetta/forge',
+      title: 'Forge',
+      version: '0.0.4',
+      capabilities: ['host.outbound'],
+      actions: ['sandbox.checkCode', 'sandbox.buildDraft'],
+    });
+    expect(pendingCapabilitiesContextOf([pending!])).toEqual([
+      { palette: '@mosetta/forge', capabilities: ['host.outbound'], actions: ['sandbox.checkCode', 'sandbox.buildDraft'] },
+    ]);
+
+    mount(createElement(DistributionCard, {
+      distribution: { id: '@mosetta/forge@0.0.4', namespace: '@mosetta/forge', version: '0.0.4', title: 'Forge' },
+      blocks: 2,
+      drafts: 0,
+      off: false,
+      servedBy: null,
+      pendingCapabilities: pending!,
+      onOpen: vi.fn(),
+    }));
+    const card = byId('distribution-card');
+    expect(card.getAttribute('data-needs-consent')).toBe('true');
+    const badge = byId('distribution-needs-consent', card);
+    expect(badge.textContent).toBe('Approval required');
+    expect(badge.getAttribute('data-tooltip')).toContain('host.outbound');
+    expect(badge.getAttribute('data-tooltip')).toContain('sandbox.buildDraft');
   });
 });

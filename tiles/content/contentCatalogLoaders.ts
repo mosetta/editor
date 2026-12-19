@@ -1,5 +1,6 @@
 // Three-tier catalog (`index.json` + `<pkg>@<ver>/manifest.json`) and draft pool loaders for CatalogService.
 import type { IModuleDescriptor } from '@mosetta/content';
+import { parsePreviewOverride } from '@mosetta/content/preview';
 import {
   parseReleaseManifest,
   parseStoreIndex,
@@ -7,11 +8,18 @@ import {
   STORE_INDEX_KEY,
 } from '@mosetta/runtime/catalog';
 import type { IStoreIndex } from '@mosetta/runtime/catalog';
+import { isValidPackageName, parseBlueprintRef, tileArtifactPath } from '@mosetta/runtime/naming';
 import type { ITileHostBase } from '@mosetta/server-action/server';
 import { EditorRequestError } from '../../src/errors';
 import type { IPaletteDraft, IPaletteDrafts } from './contentCommon';
 
 export type TManifestCache = Map<string, Promise<readonly IModuleDescriptor[] | null>>;
+
+export interface IDraftBlockDescription {
+  readonly reference: string;
+  readonly schema: unknown | null;
+  readonly draft: string;
+}
 
 function readCachedManifest(
   url: string,
@@ -149,4 +157,80 @@ export async function loadGroupedDraftPools(
     palette,
     drafts: drafts.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0)),
   }));
+}
+
+function parseAskedBlock(asked: string): { readonly pkg: string; readonly tile: string; readonly version: string | null } | null {
+  const bp = parseBlueprintRef(asked);
+  if (bp && bp.version !== 'live') return { pkg: bp.pkg, tile: bp.tile, version: bp.version };
+  let slash = asked.indexOf('/');
+  if (asked.startsWith('@') && slash > 0) slash = asked.indexOf('/', slash + 1);
+  if (slash <= 0) return null;
+  const pkg = asked.slice(0, slash);
+  const tile = asked.slice(slash + 1);
+  if (!isValidPackageName(pkg) || !/^[a-zA-Z0-9][A-Za-z0-9_-]*(?:\/[a-zA-Z0-9][A-Za-z0-9_-]*)*$/.test(tile)) return null;
+  if (tile.split('/').some((part) => part === '.' || part === '..')) return null;
+  return { pkg, tile, version: null };
+}
+
+async function candidateDraftIds(
+  asked: { readonly pkg: string; readonly tile: string; readonly version: string | null },
+  override: string | undefined,
+  drafts: () => Promise<IPaletteDrafts[]>,
+): Promise<string[]> {
+  const seen = new Set<string>();
+  const add = (id: string): void => {
+    if (id) seen.add(id);
+  };
+  if (override) {
+    const parsed = parsePreviewOverride(override, new Set([asked.pkg]));
+    for (const rule of parsed?.rules ?? []) {
+      if (rule.namespace === asked.pkg && (rule.tile === null || rule.tile === asked.tile)) add(rule.draft);
+    }
+  }
+  const paletteDrafts = (await drafts()).find((entry) => entry.palette === asked.pkg)?.drafts ?? [];
+  const matching = paletteDrafts.filter((item) => item.blocks.includes(asked.tile));
+  const exact = asked.version ? matching.filter((item) => item.version === asked.version) : [];
+  for (const item of [...exact, ...matching]) add(item.id);
+  return [...seen];
+}
+
+function hostsOwningPalette(hosts: readonly ITileHostBase[], pkg: string): ITileHostBase[] {
+  const ordered = [...hosts.slice(1), ...hosts.slice(0, 1)];
+  const matching = ordered.filter((host) => (host.palettes?.length ? host.palettes.includes(pkg) : host.key === pkg));
+  return matching.length ? matching : ordered;
+}
+
+/** Resolves a block's descriptor and optional settings schema from a palette draft build. */
+export async function findDraftBlock(options: {
+  readonly asked: string;
+  readonly override?: string;
+  readonly hosts: readonly ITileHostBase[];
+  readonly drafts: () => Promise<IPaletteDrafts[]>;
+  readonly fetchImpl: typeof fetch;
+  readonly manifestCache: TManifestCache;
+  readonly fetchSettings: (url: string) => Promise<unknown>;
+}): Promise<IDraftBlockDescription | null> {
+  const parsed = parseAskedBlock(options.asked);
+  if (!parsed) return null;
+  const draftIds = await candidateDraftIds(parsed, options.override, options.drafts);
+  if (!draftIds.length) return null;
+  const candidateHosts = hostsOwningPalette(options.hosts, parsed.pkg);
+  for (const draftId of draftIds) {
+    const folder = `drafts/${parsed.pkg}/${draftId}/`;
+    for (const host of candidateHosts) {
+      const entities = await readCachedManifest(`${host.publicBase}${folder}manifest.json`, options.fetchImpl, options.manifestCache);
+      const match = (entities ?? []).find((desc) => desc.reference.type === 'component'
+        && desc.reference.namespace === parsed.pkg
+        && desc.reference.name === parsed.tile
+        && (!parsed.version || desc.reference.version === parsed.version));
+      if (!match) continue;
+      let schema: unknown = match.settings ?? null;
+      if (schema === null && match.hasSettings === true) {
+        const jsonKey = tileArtifactPath(match.id, 'json');
+        if (jsonKey) schema = (await options.fetchSettings(`${host.publicBase}${folder}${jsonKey}`)) ?? null;
+      }
+      return { reference: match.id, schema, draft: `${parsed.pkg}:${draftId}` };
+    }
+  }
+  return null;
 }

@@ -224,13 +224,13 @@ class ToolListBlocks extends ContentAction<{}, TToolArgs> {
   }
 }
 
-/** @action-case editor.tools.read.describe [auth,validation,happy,error] — Describe a block's settings schema from the catalog */
+/** @action-case editor.tools.read.describe [auth,validation,happy,error] — Describe a block's settings schema from the catalog or an active palette draft */
 @DiServerAction(describeToken, {
-  description: 'What a block keeps in its settings, as JSON Schema: every setting with what it does and the values it takes. Read it before writing a block\'s settings.',
+  description: 'What a block keeps in its settings, as JSON Schema: every setting with what it does and the values it takes. Read it before writing a block\'s settings. Pass previewOverride (from build_draft) to inspect a draft block.',
   tool: { name: 'describe_block' },
   readOnly: true, capabilities: ['admin.api'],
 })
-class ToolDescribeBlock extends ContentAction<{ reference: string }, TToolArgs> {
+class ToolDescribeBlock extends ContentAction<{ reference: string; previewOverride?: string }, TToolArgs> {
   constructor(
     @DiInject(CONTENT_REPOSITORY_TOKEN) accessContent: ContentRepository,
     @DiInject(CATALOG_TOKEN) private readonly catalog: CatalogService,
@@ -238,23 +238,32 @@ class ToolDescribeBlock extends ContentAction<{ reference: string }, TToolArgs> 
     super(accessContent);
   }
 
-  protected inputSchema(builder: ICreateSchema['builder']): ZodType<{ reference: string }> {
-    return builder.object({ reference: builder.string().min(3).max(200).describe('the block as list_blocks names it, or <palette>/<name> for its newest version') });
+  protected inputSchema(builder: ICreateSchema['builder']): ZodType<{ reference: string; previewOverride?: string }> {
+    return builder.object({
+      reference: builder.string().min(3).max(200).describe('the block as list_blocks names it, or <palette>/<name> for its newest version'),
+      previewOverride: builder.string().max(2048).optional().describe('optional draft override ("palette:draftId") from build_draft'),
+    });
   }
 
-  protected async run({ reference: asked }: { reference: string }): Promise<TToolArgs> {
+  protected async run({ reference: asked, previewOverride }: { reference: string; previewOverride?: string }): Promise<TToolArgs> {
+    if (previewOverride && typeof this.catalog.describeDraftBlock === 'function') {
+      const drafted = await this.catalog.describeDraftBlock(asked, previewOverride);
+      if (drafted) return ToolDescribeBlock.draftReply(drafted);
+    }
     const entries = await this.catalog.entries(undefined, [asked]);
     const reference = ContentToolsSupport.resolveBlockReference(asked, entries);
     if (!reference || !entries.some((e) => e.id === reference)) {
+      const drafted = typeof this.catalog.describeDraftBlock === 'function' ? await this.catalog.describeDraftBlock(asked, previewOverride) : null;
+      if (drafted) return ToolDescribeBlock.draftReply(drafted);
       throw new ContentError('NOT_FOUND', `no block ${asked} here — list_blocks names them`);
     }
     const described = blockSchemas(await this.catalog.componentSettings([reference]))(reference);
     if (!described) throw new ContentError('NOT_FOUND', `${asked} describes no settings — read a block of its kind on a page (read_node)`);
-    return {
-      reference,
-      settings: described.schema,
-      ...(described.own ? {} : { note: `its version has no schema of its own: this is version ${described.version}'s` }),
-    };
+    return { reference, settings: described.schema, ...(described.own ? {} : { note: `its version has no schema of its own: this is version ${described.version}'s` }) };
+  }
+
+  private static draftReply(d: { readonly reference: string; readonly schema: unknown | null; readonly draft: string }): TToolArgs {
+    return { reference: d.reference, settings: d.schema ?? { type: 'object', properties: {} }, draft: d.draft, ...(d.schema ? {} : { note: 'this draft block defines no settings' }) };
   }
 }
 
@@ -282,12 +291,4 @@ class ToolPublishedPrefabs extends ContentAction<{ names?: string[] }, TToolArgs
   }
 }
 
-export const CONTENT_READ_TOOLS = [
-  ToolPublishedPrefabs,
-  ToolListScopes,
-  ToolListPages,
-  ToolReadPage,
-  ToolReadNode,
-  ToolListBlocks,
-  ToolDescribeBlock,
-];
+export const CONTENT_READ_TOOLS = [ToolPublishedPrefabs, ToolListScopes, ToolListPages, ToolReadPage, ToolReadNode, ToolListBlocks, ToolDescribeBlock];

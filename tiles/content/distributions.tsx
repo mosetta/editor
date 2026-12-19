@@ -2,6 +2,7 @@
  * @ui-surface workbench.distributions — Tile palettes, block docs playground, palette toggle, and services status
  * @ui-case workbench.distributions.catalog-and-live-blocks — Distributions view lists tile kits as cards and shows live rendered blocks for opened kit
  * @ui-case workbench.distributions.mass-upgrade-and-rollback — Mass palette upgrade modal displays traffic-light plan, creates drafts or publishes, and previews batch rollback
+ * @ui-case workbench.distributions.needs-consent-badge — Tile palettes list highlights palettes with unapproved capabilities via an Approval required badge
  * @ui-case workbench.distributions.playground-and-toggle [browser] — Palette block docs playground opens, palette disables and re-enables cleanly, and assistant service status renders
  */
 // THE DISTRIBUTIONS the project's blocks come from: cards list, opened palette view with
@@ -34,8 +35,10 @@ import { NewTileAction } from './newTileModal';
 import { AddPaletteButton, PalettesNotAdded, servedFrom, takenPalettes, usePaletteServers } from './paletteServer';
 import { ExternalTileHostsSection } from './externalTileHosts';
 import type { IPaletteServers } from './paletteServer';
+import { usePendingPaletteCapabilities } from './palettePendingCapabilities';
 import { usePalettesSwitch } from './palettesSwitch';
 import { TooltipHost } from './tooltips';
+import { useHostCapability } from '../workbench/projectInfo';
 import { WorkbenchSkeleton } from './workbenchSkeleton';
 import { HelpPoint } from './helpPoint';
 
@@ -100,6 +103,16 @@ function Distributions(): ReactElement {
   const distributions = withServedOnly(every
     .filter((d) => !d.internal && compareVersions(d.version, versions.latest(d.namespace) ?? d.version) === 0 && (blocksOfDistribution(components, d).length > 0 || hasServerForPalette(servers, d.namespace))), servers)
     .sort((a, b) => Number(isOff(a)) - Number(isOff(b)));
+  const palettesPath = useHostCapability('palettes');
+  const activeDistributions = useMemo(
+    () => distributions.filter((d) => !disabled.includes(d.namespace)).map((d) => ({ palette: d.namespace, title: d.title, version: d.version })),
+    [disabled, distributions],
+  );
+  const pendingCapabilities = usePendingPaletteCapabilities(opened.distribution ? null : palettesPath, activeDistributions);
+  const pendingByPalette = useMemo(
+    () => new Map(pendingCapabilities.map((item) => [item.palette, item])),
+    [pendingCapabilities],
+  );
   const libraryRootOf = (d: IDistributionEntry): string | undefined => components.find((c) => c.isRoot
     && c.reference.namespace === d.namespace && c.reference.version === d.version)?.id;
 
@@ -164,6 +177,7 @@ function Distributions(): ReactElement {
                             drafts={draftsOf(d.namespace).length}
                             off={isOff(d)}
                             servedBy={servedFrom(servers, d.namespace)}
+                            pendingCapabilities={pendingByPalette.get(d.namespace)}
                             onOpen={() => open({ distribution: d.namespace, block: null })} />
         ))}
       </div>

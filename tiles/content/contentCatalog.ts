@@ -18,8 +18,8 @@ import type { IAdminApi } from '@mosetta/server-action/admin';
 import { DiInject, TILE_HOSTS_TOKEN } from '@mosetta/server-action/server';
 import type { ITileHostBase } from '@mosetta/server-action/server';
 import type { ICatalogSettingsEntry } from '@mosetta/settings/check';
-import { loadGroupedDraftPools, loadHostThreeTierCatalog } from './contentCatalogLoaders';
-import type { TManifestCache } from './contentCatalogLoaders';
+import { findDraftBlock, loadGroupedDraftPools, loadHostThreeTierCatalog } from './contentCatalogLoaders';
+import type { IDraftBlockDescription, TManifestCache } from './contentCatalogLoaders';
 import type { IPaletteDrafts, IPaletteRoles } from './contentCommon';
 
 export const CATALOG_TOKEN = new SingleDiToken<CatalogService>('@mosetta/editor/catalog');
@@ -132,6 +132,19 @@ export class CatalogService {
   /** The drafts of the site's tile palettes, grouped by palette `pkg` across deduplicated project stores. */
   drafts(): Promise<IPaletteDrafts[]> {
     return loadGroupedDraftPools(this.hosts.slice(1), this.fetchImpl);
+  }
+
+  /** Resolves a block's schema from a palette draft build (explicit override or matching active draft pool). */
+  describeDraftBlock(asked: string, override?: string): Promise<IDraftBlockDescription | null> {
+    return findDraftBlock({
+      asked,
+      override,
+      hosts: this.hosts,
+      drafts: () => this.drafts(),
+      fetchImpl: this.fetchImpl,
+      manifestCache: this.manifestCache,
+      fetchSettings: (url) => this.fetchSettingsUrl(url),
+    });
   }
 
   private settingsUrlOf(entity: IModuleDescriptor): string | undefined {

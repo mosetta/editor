@@ -9,6 +9,7 @@ import { DraftVersion } from './drafts';
 import { DistributionVersionControl } from './distributionVersionControl';
 import { hasPaletteServer, PaletteServer, servedFrom } from './paletteServer';
 import { PaletteCapabilitySettings } from './paletteCapabilitySettings';
+import type { IPendingPaletteCapability } from './palettePendingCapabilities';
 import { PaletteExtensionSettings } from './paletteExtensionSettings';
 import { PaletteServerVersions } from './paletteServerVersions';
 import type { IPaletteServers } from './paletteServer';
@@ -97,20 +98,25 @@ function SourceLink({ href, button }: { href: string; button?: boolean }): React
   );
 }
 
-export function DistributionCard({ distribution, blocks, drafts, off, servedBy, onOpen }: {
+export function DistributionCard({ distribution, blocks, drafts, off, servedBy, pendingCapabilities, onOpen }: {
   distribution: IDistributionEntry;
   blocks: number;
   drafts: number;
   off: boolean;
   servedBy: string | null;
+  pendingCapabilities?: IPendingPaletteCapability;
   onOpen: () => void;
 }): ReactElement {
+  const consentTooltip = pendingCapabilities
+    ? `Approval required for ${pendingCapabilities.capabilities.join(', ')}${pendingCapabilities.actions.length ? ` — blocks ${pendingCapabilities.actions.join(', ')}` : ''}`
+    : undefined;
   return (
     <button type="button"
             className={`distributions__card${off ? ' distributions__card--off' : ''}`}
             data-test-id="distribution-card"
             data-distribution={distribution.namespace}
             data-off={off || undefined}
+            data-needs-consent={pendingCapabilities ? 'true' : undefined}
             onClick={onOpen}>
       <PaletteCover palette={distribution} />
       <span className="distributions__card-body">
@@ -120,6 +126,11 @@ export function DistributionCard({ distribution, blocks, drafts, off, servedBy, 
           <EntityBadge target={{ kind: 'palette', id: distribution.namespace, version: distribution.version }}
                        passive
                        testId="distribution-card-badge" />
+          {pendingCapabilities ? (
+            <span className="wb-pill wb-pill--warn"
+                  data-test-id="distribution-needs-consent"
+                  data-tooltip={consentTooltip}>Approval required</span>
+          ) : null}
           {off ? <span className="distributions__off-badge">Off for this site</span> : null}
           {servedBy ? (
             <span className="distributions__off-badge distributions__served-badge"

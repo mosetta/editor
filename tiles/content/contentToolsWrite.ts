@@ -11,6 +11,8 @@ import {
 } from '@mosetta/content';
 import type { IContentMutationPort, IContentMutationTarget, IContentTransport } from '@mosetta/content';
 import { PageEditEngine, PageEditError } from '@mosetta/content/pageEdits';
+import { parsePreviewOverride, previewOverrideKey } from '@mosetta/content/preview';
+import { parseBlueprintRef } from '@mosetta/runtime/naming';
 import { DiInject, DiServerAction, ICreateSchema } from '@mosetta/server-action/server';
 import type { ZodType } from 'zod';
 import {
@@ -27,7 +29,7 @@ import {
 import { ContentToolsSupport, TKindArg, TToolArgs } from './contentToolsSupport';
 
 type TCreateDraftArgs = { target: IContentMutationTarget; name: string; fromRev?: number } & TKindArg;
-type TEditArgs = { target: IContentMutationTarget; name: string; draftId: string; seq: number; ops: TToolArgs[] } & TKindArg;
+type TEditArgs = { target: IContentMutationTarget; name: string; draftId: string; seq: number; ops: TToolArgs[]; previewOverride?: string | null } & TKindArg;
 type TPublishArgs = { target: IContentMutationTarget; name: string; draftId: string; title?: string } & TKindArg;
 type TDiscardArgs = { target: IContentMutationTarget; name: string; draftId: string } & TKindArg;
 type TSaveArgs = { target: IContentMutationTarget; name: string; draftId: string; seq: number; page: TToolArgs } & TKindArg;
@@ -49,8 +51,42 @@ const EDIT_WORDS = [
   '{"op":"meta","meta":{title?, description?, image?, icon?, date?, category?, noindex?}} — null removes a field; {"op":"route","pattern":"/path"};',
   '{"op":"ssr","node"?:id,"value":true|false|null} — whether the server renders: on the page\'s root (no node) true puts the page\'s words in its HTML, for search engines and for links to a part of it (a new page starts with it); false on a block leaves its branch to the browser; null — the block says nothing;',
   '{"op":"fields","fields":[{node, setting, label?}]} — a prefab\'s open fields, all of them.',
+  'Optional `previewOverride` ("palette:draftId", or null to clear) saves draft block overrides from build_draft onto the draft so Canvas renders them.',
   '`seq` is the one last read; the edit is refused when somebody saved after it.',
 ].join(' ');
+
+async function resolveDraftPreviewOverride(options: {
+  readonly explicit: string | null | undefined;
+  readonly existing: string | undefined;
+  readonly kind: string;
+  readonly page: Parameters<typeof pageReferences>[0];
+  readonly catalog: CatalogService;
+}): Promise<string | undefined> {
+  if (options.explicit !== undefined) {
+    const cleaned = options.explicit?.trim() ?? '';
+    return cleaned || undefined;
+  }
+  if (options.kind !== 'pages' || typeof options.catalog.drafts !== 'function') return options.existing;
+  const refs = pageReferences(options.page);
+  if (!refs.length) return options.existing;
+  const known = await options.catalog.knownReferences();
+  const missing = refs.filter((ref) => !known.has(ref));
+  if (!missing.length) return options.existing;
+  const paletteDrafts = await options.catalog.drafts();
+  if (!paletteDrafts.length) return options.existing;
+  const palettes = new Set(paletteDrafts.map((entry) => entry.palette));
+  const rules = [...(parsePreviewOverride(options.existing, palettes)?.rules ?? [])];
+  for (const ref of missing) {
+    const parsed = parseBlueprintRef(ref);
+    if (!parsed || parsed.facet !== 'component' || parsed.version === 'live') continue;
+    const alreadyCovered = rules.some((rule) => rule.namespace === parsed.pkg && (rule.tile === null || rule.tile === parsed.tile));
+    if (alreadyCovered) continue;
+    const candidates = paletteDrafts.find((entry) => entry.palette === parsed.pkg)?.drafts.filter((d) => d.blocks.includes(parsed.tile)) ?? [];
+    const chosen = candidates.find((d) => d.version === parsed.version) ?? candidates[0];
+    if (chosen) rules.push({ namespace: parsed.pkg, tile: null, draft: chosen.id });
+  }
+  return previewOverrideKey(rules) || options.existing;
+}
 
 /** @action-case editor.tools.write.create-draft [auth,validation,happy,error] — Fork a published revision into a new draft via MCP tool */
 @DiServerAction(createDraftToken, {
@@ -90,11 +126,12 @@ class ToolEditDraft extends ContentMutationAction<TEditArgs, TToolArgs> {
       draftId: schemas.draftId,
       seq: builder.number().int().positive(),
       ops: builder.array(builder.record(builder.string(), builder.unknown())).min(1).max(50),
+      previewOverride: builder.string().max(2048).nullable().optional(),
       kind: schemas.contentKind.optional(),
     });
   }
 
-  protected async run({ name, target, draftId, seq, ops, kind = 'pages' }: TEditArgs): Promise<TToolArgs> {
+  protected async run({ name, target, draftId, seq, ops, previewOverride, kind = 'pages' }: TEditArgs): Promise<TToolArgs> {
     const snapshot = new ManagedContentSnapshot(this.transport);
     const { doc } = await new ContentRepository(snapshot).loadDraft<object>(kind, name, draftId);
     if (JSON.stringify(snapshot.target(kind, name)) !== JSON.stringify(target)) throw new ContentError('CONFLICT', 'Resource changed');
@@ -102,8 +139,25 @@ class ToolEditDraft extends ContentMutationAction<TEditArgs, TToolArgs> {
     const at = (stored as { seq?: number }).seq ?? 1;
     if (at !== seq) throw new ContentError('CONFLICT', 'Draft changed');
     const { page, done } = PageEditEngine.applyEdits(stored, ops, kind);
-    mutationValue(await this.mutations.save({ target, draftId, document: storedFormOf(kind, { ...page, seq: seq + 1 }) }));
-    return { name, target, draftId, seq: seq + 1, done, ...await ContentToolsSupport.newSettingsIssues(this.catalog, stored, page) };
+    const resolvedOverride = await resolveDraftPreviewOverride({
+      explicit: previewOverride,
+      existing: page.previewOverride,
+      kind,
+      page,
+      catalog: this.catalog,
+    });
+    const { previewOverride: _old, ...rest } = page;
+    const nextPage = resolvedOverride ? { ...rest, previewOverride: resolvedOverride } : rest;
+    mutationValue(await this.mutations.save({ target, draftId, document: storedFormOf(kind, { ...nextPage, seq: seq + 1 }) }));
+    return {
+      name,
+      target,
+      draftId,
+      seq: seq + 1,
+      done,
+      ...(resolvedOverride ? { previewOverride: resolvedOverride } : {}),
+      ...await ContentToolsSupport.newSettingsIssues(this.catalog, stored, nextPage),
+    };
   }
 }
 
@@ -114,7 +168,11 @@ class ToolEditDraft extends ContentMutationAction<TEditArgs, TToolArgs> {
   capabilities: ['admin.api'],
 })
 class ToolPublishPage extends ContentMutationAction<TPublishArgs, TToolArgs> {
-  constructor(@DiInject(CONTENT_MUTATIONS_TOKEN) private readonly mutations: IContentMutationPort) {
+  constructor(
+    @DiInject(CONTENT_MUTATIONS_TOKEN) private readonly mutations: IContentMutationPort,
+    @DiInject(CONTENT_TRANSPORT_TOKEN) private readonly transport?: IContentTransport,
+    @DiInject(CATALOG_TOKEN) private readonly catalog?: CatalogService,
+  ) {
     super();
   }
 
@@ -122,8 +180,22 @@ class ToolPublishPage extends ContentMutationAction<TPublishArgs, TToolArgs> {
     return builder.object({ target: mutationTargetSchema(builder), name: schemas.entityName, draftId: schemas.draftId, title: builder.string().max(80).optional(), kind: schemas.contentKind.optional() });
   }
 
-  protected async run({ target, draftId, title }: TPublishArgs): Promise<TToolArgs> {
+  protected async run({ name, target, draftId, title, kind = 'pages' }: TPublishArgs): Promise<TToolArgs> {
+    await this.clearReleasedOverride({ kind, name, target, draftId });
     return { target, ...mutationValue(await this.mutations.publish({ target, draftId, title })) };
+  }
+
+  private async clearReleasedOverride(input: { readonly kind: 'pages' | 'prefabs'; readonly name: string; readonly target: IContentMutationTarget; readonly draftId: string }): Promise<void> {
+    if (input.kind !== 'pages' || !this.transport || !this.catalog) return;
+    const snapshot = new ManagedContentSnapshot(this.transport);
+    const { doc } = await new ContentRepository(snapshot).loadDraft<object>(input.kind, input.name, input.draftId);
+    const edited = editedFormOf(input.kind, doc);
+    if (!edited.previewOverride) return;
+    const known = await this.catalog.knownReferences();
+    if (pageReferences(edited).some((ref) => !known.has(ref))) return;
+    const { previewOverride: _cleared, ...rest } = edited;
+    const seq = ((edited as { seq?: number }).seq ?? 1) + 1;
+    mutationValue(await this.mutations.save({ target: input.target, draftId: input.draftId, document: storedFormOf(input.kind, { ...rest, seq }) }));
   }
 }
 

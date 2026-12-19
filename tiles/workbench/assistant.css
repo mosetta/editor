@@ -82,6 +82,30 @@
   cursor: default;
 }
 
+.assistant__consent-banner {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--nc-warning-border);
+  background: var(--nc-warning-soft);
+  color: var(--nc-warning);
+  font-size: 0.88em;
+}
+
+.assistant__consent-text {
+  flex: 1 1 200px;
+}
+
+.assistant__consent-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
 /* ---- the conversation ------------------------------------------------------------------------ */
 
 .assistant__list {
