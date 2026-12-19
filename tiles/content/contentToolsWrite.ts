@@ -165,7 +165,7 @@ class ToolEditDraft extends ContentMutationAction<TEditArgs, TToolArgs> {
 @DiServerAction(publishToken, {
   description: 'Makes a draft the live page: the site\'s visitors see it at once. Only when the person asked for it. The draft is gone afterwards.',
   tool: { name: 'publish_page' },
-  capabilities: ['admin.api'],
+  capabilities: ['content.read', 'admin.api'],
 })
 class ToolPublishPage extends ContentMutationAction<TPublishArgs, TToolArgs> {
   constructor(
