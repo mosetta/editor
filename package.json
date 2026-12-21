@@ -1,6 +1,6 @@
 {
   "name": "@mosetta/editor",
-  "version": "0.0.168",
+  "version": "0.0.169",
   "license": "MIT",
   "description": "mosetta visual editor tile palette: block picker, page tree, inspector, isolated draft preview and the content API behind them.",
   "repository": {
@@ -20,7 +20,12 @@
     "./embedded.css": "./src/embedded/embeddedEditor.css",
     "./upgrades": "./src/upgrades/upgrades.ts",
     "./content": "./tiles/content/content.server.ts",
-    "./memory": "./tiles/memory/memory.server.ts",
+    "./memory": {
+      "mosetta:component": "./tiles/memory/memory.component.tsx",
+      "mosetta:editor": "./tiles/memory/memory.editor.tsx",
+      "mosetta:server": "./tiles/memory/memory.server.ts",
+      "default": "./tiles/memory/memory.server.ts"
+    },
     "./mcp": {
       "mosetta:editor": "./tiles/mcp/mcp.editor.tsx",
       "mosetta:server": "./tiles/mcp/mcp.server.ts"

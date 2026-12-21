@@ -58,6 +58,7 @@ describe('workbench address', () => {
   it('the API: a list of cards, each item a page of its own; a palette from another site is added on a page too', () => {
     expect(WorkbenchAddress.parseWorkbenchPath('/workbench/api', '/workbench', query(''))).toEqual({ view: 'api' });
     expect(WorkbenchAddress.parseWorkbenchPath('/workbench/api/hooksStripe', '/workbench', query(''))).toEqual({ view: 'api', address: 'hooksStripe' });
+    expect(WorkbenchAddress.parseWorkbenchPath('/workbench/palettes/@mosetta/blog-kit', '/workbench', query(''))).toEqual({ view: 'distributions' });
     expect(WorkbenchAddress.pathOfView('/workbench', { view: 'api', address: 'new' }).pathname).toBe('/workbench/api/new');
     expect(WorkbenchAddress.parseWorkbenchPath('/workbench/palettes/new', '/workbench', query('?publisher=x'))).toEqual({ view: 'distributions', adding: true });
     expect(WorkbenchAddress.pathOfView('/workbench', { view: 'distributions', adding: true }).pathname).toBe('/workbench/palettes/new');
@@ -82,11 +83,11 @@ describe('workbench address', () => {
     expect(WorkbenchAddress.parseWorkbenchPath('/workbench/assistant/x', '/workbench', query('')), 'nothing under it').toEqual({ view: 'home' });
   });
 
-  it('the distributions have an address of their own — the opened one rides the query', () => {
+  it('the distributions have an address of their own — supporting both query and scoped path routes', () => {
     expect(WorkbenchAddress.parseWorkbenchPath('/workbench/palettes', '/workbench', query('?palette=@mosetta/ui-kit-react'))).toEqual({ view: 'distributions' });
     expect(WorkbenchAddress.pathOfView('/workbench', { view: 'distributions' })).toEqual({ pathname: '/workbench/palettes', version: {} });
-    // a distribution is no document: a name after it is nothing known
-    expect(WorkbenchAddress.parseWorkbenchPath('/workbench/palettes/@mosetta/ui-kit-react', '/workbench', query(''))).toEqual({ view: 'home' });
+    expect(WorkbenchAddress.parseWorkbenchPath('/workbench/palettes/@mosetta/ui-kit-react', '/workbench', query(''))).toEqual({ view: 'distributions' });
+    expect(WorkbenchAddress.parseWorkbenchPath('/workbench/palettes/blog-kit', '/workbench', query(''))).toEqual({ view: 'distributions' });
   });
 
   it('an address that names nothing known is Home', () => {

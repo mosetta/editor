@@ -12,7 +12,7 @@ import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import { ExtensionSlot, Link } from '@mosetta/react';
 import { Mosaic } from '@mosetta/ui';
 import type { TContentKind } from '@mosetta/content';
-import { ScopePicker } from '../content/scopesView';
+import { ScopePicker } from '../content/scopePicker';
 import type { IProjectInfo } from './projectInfo';
 import type { IRecentEntry } from './recent';
 import { useSelectedScope } from './selectedScope';

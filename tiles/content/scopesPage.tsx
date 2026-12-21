@@ -11,19 +11,14 @@ import '@mosetta/ui/dialog.css';
 import { useSelectedScope } from '../workbench/selectedScope';
 import { NEW_ITEM, WorkbenchAddress } from '../workbench/workbenchAddress';
 import '../workbenchHome/workbenchAccess.css';
-import type { IScopeShown, IScopesShown, ScopeRequestError, ScopesRepository } from './scopesRepository';
+import type { IScopeShown, IScopesShown, ScopeRequestError } from './scopesRepository';
+import { SCOPES_CHANGED } from './scopePicker';
+import type { IScopesHookState } from './scopePicker';
 import { WorkbenchSkeleton } from './workbenchSkeleton';
 import './workbenchPage.css';
 
-export const SCOPES_CHANGED = 'mosetta:scopes-changed';
-
-export interface IScopesHookState {
-  readonly path: string | null;
-  readonly data: IScopesShown | null;
-  readonly repository: ScopesRepository;
-  readonly problem: string | null;
-  readonly reload: () => Promise<IScopesShown | null>;
-}
+export { SCOPES_CHANGED };
+export type { IScopesHookState };
 
 function scopeDeleteBlockedReason(scope: IScopeShown | undefined): string | null {
   if (!scope) return null;

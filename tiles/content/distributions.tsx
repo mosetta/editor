@@ -81,7 +81,7 @@ function resolveOpenedDistribution(options: {
   return { card, draft, shown, block };
 }
 
-function Distributions(): ReactElement {
+function Distributions({ initialPalette }: { readonly initialPalette?: string | null }): ReactElement {
   const di = useDi(DI_CONTAINER_TOKEN);
   const catalog = useServerAction({ token: listComponentsToken, input: {} });
   const drafted = useServerAction({ token: paletteDraftsToken, input: {} });
@@ -90,7 +90,7 @@ function Distributions(): ReactElement {
   }, [di]);
   const palettes: readonly IPaletteDrafts[] = drafted.isSuccess() && drafted.serverData.ok ? drafted.serverData.palettes : NO_DRAFTS;
   const draftsOf = (namespace: string): readonly IPaletteDrafts['drafts'][number][] => palettes.find((p) => p.palette === namespace)?.drafts ?? [];
-  const [opened, open] = useOpenedDistribution();
+  const [opened, open] = useOpenedDistribution(initialPalette);
   const disabled = useDisabledDistributions();
   const servers = usePaletteServers(true);
   const { switches, set: setSwitch } = usePalettesSwitch();
@@ -187,10 +187,10 @@ function Distributions(): ReactElement {
   );
 }
 
-export function DistributionsView(): ReactElement {
+export function DistributionsView({ initialPalette }: { readonly initialPalette?: string | null } = {}): ReactElement {
   return (
     <TooltipHost>
-      <Distributions />
+      <Distributions initialPalette={initialPalette} />
     </TooltipHost>
   );
 }

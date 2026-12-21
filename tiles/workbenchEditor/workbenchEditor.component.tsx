@@ -21,11 +21,6 @@ import type { IWorkspaceState } from '../workbench/workspace';
 import { WorkbenchAddress } from '../workbench/workbenchAddress';
 import type { TWorkbenchView } from '../workbench/workbenchAddress';
 import { MediaDetails } from '../media/mediaDetails';
-import { ApiAddressPage } from '../content/apiView';
-import { AddPalettePage } from '../content/paletteServer';
-import { ScopePage } from '../content/scopesView';
-import { PersonPage } from '../workbenchHome/peopleView';
-import { RolePage } from '../workbenchHome/rolesView';
 import { EditorArea } from './workbenchEditorParts';
 
 const noSubscription = (): (() => void) => () => undefined;
@@ -72,19 +67,10 @@ function Editor(): ReactElement {
 function itemPageFor(view: TWorkbenchView): ReactElement | null {
   if (view.view === 'media' && view.resourceId) return <MediaDetails key={view.resourceId}
                                                                     resourceId={view.resourceId} />;
-  if (view.view === 'api' && view.address) return <ApiAddressPage key={view.address}
-                                                                  name={view.address} />;
-  if (view.view === 'distributions' && view.adding) return <AddPalettePage />;
-  if (view.view === 'scopes' && view.scopeId) return <ScopePage key={view.scopeId}
-                                                                id={view.scopeId} />;
-  if (view.view === 'people' && view.personId) return <PersonPage key={view.personId}
-                                                                  id={view.personId} />;
-  if (view.view === 'roles' && view.roleId) return <RolePage key={view.roleId}
-                                                             id={view.roleId} />;
   return null;
 }
 
-/** Routes non-document detail items (API address, add palette, scope, person, role) or falls through to the editor. */
+/** Routes direct media item fallback or falls through to the document editor. */
 function ItemOrEditor(): ReactElement {
   const route = useRoute();
   const pathname = route?.path ?? window.location.pathname;

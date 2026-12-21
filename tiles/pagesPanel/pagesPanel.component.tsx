@@ -28,7 +28,6 @@ import { listPagesToken } from '../content/contentCommon';
 import type { IPageListEntry } from '../content/contentCommon';
 import { TooltipHost } from '../content/tooltips';
 import { WorkbenchAddress } from '../workbench/workbenchAddress';
-import { SPECIAL_VIEWS } from './pagesPanelSections';
 import { useSelectedScope } from '../workbench/selectedScope';
 import { PagesSearch } from './pagesSearch';
 import { RouteTreeBuilder } from './routeTree';
@@ -247,7 +246,6 @@ export function PagesPanelRoute({ asked, ownKind, compact = false }: {
   readonly ownKind?: TContentKind;
   readonly compact?: boolean;
 }): ReactElement | null {
-  if (!ownKind && asked && SPECIAL_VIEWS[asked]) return SPECIAL_VIEWS[asked]();
   const kind: TContentKind | null = ownKind ?? (asked === undefined ? 'pages' : WorkbenchAddress.kindOfSegment(asked));
   if (kind === null) return <NoSuchList asked={asked ?? ''} />;
   return <EntityPanel words={kind === 'prefabs' ? PREFAB_WORDS : PAGE_WORDS}

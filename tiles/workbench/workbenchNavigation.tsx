@@ -42,12 +42,12 @@ export class WorkbenchNavPolicy {
   }
 
   /**
-   * True only when already mounted on the single-segment workbenchList page (e.g. `/workbench/{kind}`,
-   * never a catch-all `/workbench/{...rest}` home page) and switching to another list section.
+   * True only when already mounted on the single-segment workbenchList page (`/workbench/{kind}`,
+   * never a catch-all `/workbench/{...rest}` home page) and switching between `pages` and `prefabs`.
    */
   static canUseShallow(currentPattern: string | null | undefined, currentView: TWorkbenchView, targetView: TWorkbenchView): boolean {
     if (!currentPattern || currentPattern.includes('...')) return false;
-    return WorkbenchNavPolicy.isListSection(currentView) && WorkbenchNavPolicy.isListSection(targetView);
+    return currentView.view === 'list' && targetView.view === 'list';
   }
 
   static normalizeHref(href: string, origin = 'https://workbench.invalid'): string {
@@ -67,7 +67,8 @@ export class WorkbenchNavPolicy {
 
   static prefetchKey(target: TWorkbenchView): string | null {
     if (target.view === 'home') return 'home';
-    if (WorkbenchNavPolicy.isListSection(target)) return 'list';
+    if (target.view === 'list') return 'list';
+    if (LIST_VIEW_KINDS.has(target.view)) return target.view;
     return null;
   }
 }

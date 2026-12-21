@@ -19,15 +19,18 @@ describe('TopProgressBar styling and WorkbenchNavPolicy', () => {
     expect(navCss).toContain('.workbench__nav-error');
   });
 
-  it('enables shallow transitions only between list sections mounted on a single-segment pattern', () => {
+  it('enables shallow transitions only between pages and prefabs mounted on /workbench/{kind}', () => {
     expect(SLOW_NAVIGATION_MS).toBe(250);
-    // List-to-list on /workbench/{kind} uses shallow (0 network round-trips)
+    // Pages <-> prefabs on /workbench/{kind} uses shallow (0 network round-trips)
     expect(WorkbenchNavPolicy.canUseShallow('/workbench/{kind}', { view: 'list', kind: 'pages' }, { view: 'list', kind: 'prefabs' })).toBe(true);
-    expect(WorkbenchNavPolicy.canUseShallow('/workbench/{kind}', { view: 'list', kind: 'pages' }, { view: 'distributions' })).toBe(true);
-    expect(WorkbenchNavPolicy.canUseShallow('/workbench/{kind}', { view: 'distributions' }, { view: 'secrets' })).toBe(true);
-    expect(WorkbenchNavPolicy.canUseShallow('/workbench/{kind}', { view: 'secrets' }, { view: 'roles' })).toBe(true);
-    expect(WorkbenchNavPolicy.canUseShallow('/workbench/{kind}', { view: 'list', kind: 'pages' }, { view: 'memory' })).toBe(true);
-    expect(WorkbenchNavPolicy.canUseShallow('/workbench/{kind}', { view: 'memory' }, { view: 'secrets' })).toBe(true);
+    expect(WorkbenchNavPolicy.canUseShallow('/workbench/{kind}', { view: 'list', kind: 'prefabs' }, { view: 'list', kind: 'pages' })).toBe(true);
+
+    // Dedicated section tiles have their own pages, so cross-section navigation never uses shallow
+    expect(WorkbenchNavPolicy.canUseShallow('/workbench/{kind}', { view: 'list', kind: 'pages' }, { view: 'distributions' })).toBe(false);
+    expect(WorkbenchNavPolicy.canUseShallow('/workbench/palettes/{...name}', { view: 'distributions' }, { view: 'secrets' })).toBe(false);
+    expect(WorkbenchNavPolicy.canUseShallow('/workbench/secrets', { view: 'secrets' }, { view: 'roles' })).toBe(false);
+    expect(WorkbenchNavPolicy.canUseShallow('/workbench/{kind}', { view: 'list', kind: 'pages' }, { view: 'memory' })).toBe(false);
+    expect(WorkbenchNavPolicy.canUseShallow('/workbench/memory', { view: 'memory' }, { view: 'secrets' })).toBe(false);
 
     // Home catch-all pattern (/workbench/{...rest}) must NEVER use shallow
     expect(WorkbenchNavPolicy.canUseShallow('/workbench/{...rest}', { view: 'home' }, { view: 'list', kind: 'pages' })).toBe(false);
@@ -48,8 +51,9 @@ describe('TopProgressBar styling and WorkbenchNavPolicy', () => {
 
     expect(WorkbenchNavPolicy.prefetchKey({ view: 'home' })).toBe('home');
     expect(WorkbenchNavPolicy.prefetchKey({ view: 'list', kind: 'pages' })).toBe('list');
-    expect(WorkbenchNavPolicy.prefetchKey({ view: 'secrets' })).toBe('list');
-    expect(WorkbenchNavPolicy.prefetchKey({ view: 'memory' })).toBe('list');
+    expect(WorkbenchNavPolicy.prefetchKey({ view: 'secrets' })).toBe('secrets');
+    expect(WorkbenchNavPolicy.prefetchKey({ view: 'memory' })).toBe('memory');
+    expect(WorkbenchNavPolicy.prefetchKey({ view: 'distributions' })).toBe('distributions');
     expect(WorkbenchNavPolicy.prefetchKey({ view: 'editor', page: 'home', kind: 'pages' })).toBeNull();
     expect(WorkbenchNavPolicy.prefetchKey({ view: 'studio' })).toBeNull();
   });

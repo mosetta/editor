@@ -30,21 +30,31 @@ export interface IOpenedDistribution {
   readonly block: string | null;
 }
 
-const readOpened = (): IOpenedDistribution => {
-  if (typeof window === 'undefined') return { distribution: null, version: null, block: null };
+const readOpened = (initialDistribution?: string | null): IOpenedDistribution => {
+  if (typeof window === 'undefined') return { distribution: initialDistribution ?? null, version: null, block: null };
   const search = new URLSearchParams(window.location.search);
-  return { distribution: search.get(DISTRIBUTION_PARAM), version: search.get(VERSION_PARAM), block: search.get(BLOCK_PARAM) };
+  return {
+    distribution: search.get(DISTRIBUTION_PARAM) ?? initialDistribution ?? null,
+    version: search.get(VERSION_PARAM),
+    block: search.get(BLOCK_PARAM),
+  };
 };
 
-export function useOpenedDistribution(): [IOpenedDistribution, (next: IOpenedDistribution) => void] {
-  const [opened, setOpened] = useState<IOpenedDistribution>(readOpened);
+export function useOpenedDistribution(initialDistribution?: string | null): [IOpenedDistribution, (next: IOpenedDistribution) => void] {
+  const [opened, setOpened] = useState<IOpenedDistribution>(() => readOpened(initialDistribution));
   useEffect(() => {
-    const follow = (): void => setOpened(readOpened());
+    setOpened(readOpened(initialDistribution));
+  }, [initialDistribution]);
+  useEffect(() => {
+    const follow = (): void => setOpened(readOpened(initialDistribution));
     window.addEventListener('popstate', follow);
     return () => window.removeEventListener('popstate', follow);
-  }, []);
+  }, [initialDistribution]);
   const open = (next: IOpenedDistribution): void => {
     const url = new URL(window.location.href);
+    const palettesMarker = '/palettes/';
+    const palettesAt = url.pathname.indexOf(palettesMarker);
+    if (palettesAt !== -1) url.pathname = url.pathname.slice(0, palettesAt + '/palettes'.length);
     for (const [param, value] of [[DISTRIBUTION_PARAM, next.distribution], [VERSION_PARAM, next.version ?? null], [BLOCK_PARAM, next.block]] as const) {
       if (value) url.searchParams.set(param, value);
       else url.searchParams.delete(param);

@@ -19,11 +19,27 @@ const server = await read('private', palette, 'manifest.json');
 const prefab = await read('public', 'prefabs', pkg.name, 'workbench.json');
 assert.equal(pages.palette, pkg.name);
 assert.equal(pages.version, pkg.version);
+const sourcePages = JSON.parse(await readFile(new URL('../site-pages.json', import.meta.url), 'utf8'));
+for (const entry of sourcePages.entries) {
+  assert.equal(entry.document.reference, palette + '/page', `source site-pages.json ${entry.name} reference version drift`);
+  assert.equal(entry.document.fallback, palette + '/hostFallback', `source site-pages.json ${entry.name} fallback version drift`);
+  const leaf = entry.document.children?.[0]?.children?.[0];
+  assert.ok(leaf?.reference?.startsWith(palette + '/'), `source site-pages.json ${entry.name} leaf version drift: ${leaf?.reference}`);
+}
 const routes = new Map([
   ['workbench', ['/workbench/{...rest}', 'workbenchHome']],
   ['workbenchEditor', ['/workbench/{kind}/{name}', 'workbenchEditor']],
   ['workbenchMedia', ['/workbench/media', 'media']],
   ['workbenchList', ['/workbench/{kind}', 'pagesPanel']],
+  ['workbenchPalettes', ['/workbench/palettes/{...name}', 'palettes']],
+  ['workbenchApi', ['/workbench/api/{...rest}', 'api']],
+  ['workbenchDomains', ['/workbench/domains', 'domains']],
+  ['workbenchSecrets', ['/workbench/secrets', 'secrets']],
+  ['workbenchScopes', ['/workbench/scopes/{...rest}', 'scopes']],
+  ['workbenchPeople', ['/workbench/people/{...rest}', 'people']],
+  ['workbenchRoles', ['/workbench/roles/{...rest}', 'roles']],
+  ['workbenchMemory', ['/workbench/memory', 'memory']],
+  ['workbenchAssistant', ['/workbench/assistant', 'workbenchAssistant']],
 ]);
 assert.equal(pages.entries.length, routes.size);
 // The "?" help points open a panel of @mosetta/ui: its stylesheet travels with the palette, or the

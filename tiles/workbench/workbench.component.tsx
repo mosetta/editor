@@ -14,7 +14,6 @@ import {
 } from '@mosetta/react';
 import { markInternalTile, ProvideDiScope, useChildEntries, useDiScope } from '@mosetta/react/internal';
 import { ROUTER_TOKEN } from '@mosetta/runtime/client';
-import { useServerActionCall } from '@mosetta/react/server-action';
 import { SERVER_DATA_MANAGER } from '@mosetta/server-action/client';
 import { BlockScope, DI_CONTAINER_TOKEN } from '@mosetta/di';
 import { Mosaic, PlatformTheme, usePlatformTheme } from '@mosetta/ui';
@@ -25,24 +24,17 @@ import '../content/workbenchScale.css';
 import './workbench.css';
 import './workbenchTheme.css';
 import { WorkbenchAddress } from './workbenchAddress';
-import type { TWorkbenchView } from './workbenchAddress';
 import { RecentDocumentsStore } from './recent';
 import type { IRecentEntry } from './recent';
 import { useProjectInfo } from './projectInfo';
 import type { IProjectInfo } from './projectInfo';
 import { CanvasTools, EDITOR_TOOLS_TOKEN } from '../canvas/canvasTools';
-import { AssistantPanel } from './assistant';
-import type { IAssistantHost } from './assistant';
-import { AssistantFeedModel } from './assistantFeedModel';
 import { RolePalettesContext, roleRouteOf, useRolePalettesState } from './paletteRoles';
-import { ONBOARDING_PARAM, WorkbenchOnboarding } from './onboarding';
-import { takeTaskToken } from '../memory/memoryCommon';
-import { useSelectedScope } from './selectedScope';
+import { ONBOARDING_PARAM } from './onboarding';
 import { Sidebar, WORKBENCH_SIDEBAR_LINKS } from './workbenchNav';
 import { useSidebarLayout, useWorkbenchNavigation, WorkbenchNavOverlays } from './workbenchNavigation';
 import type { IWorkbenchNavigation } from './workbenchNavigation';
 import { ApiIcon, DistributionsIcon, HomeIcon, PagesIcon, PrefabsIcon } from './workbenchIcons';
-import { StudioFallback, StudioNav } from './workbenchStudioNav';
 import { EntityBadgesProvider } from './entityBadgesProvider';
 
 function useRecent(): readonly IRecentEntry[] {
@@ -74,73 +66,36 @@ function useToolsScope(): BlockScope {
   return scope;
 }
 
-function useAssistantOnboarding({ project, assistantHost, goTo }: {
-  project: IProjectInfo;
-  assistantHost: IAssistantHost | null;
-  goTo: (target: TWorkbenchView) => void;
-}) {
-  const [starter, setStarter] = useState<string | null>(null);
-  const [onboarding, setOnboarding] = useState(WorkbenchOnboarding.read);
-  const takeTask = useServerActionCall(takeTaskToken);
-
-  // Clean up any legacy compact floating drawer preference from earlier versions.
+function useOnboardingRedirect({ project, hasAssistant, studio, base, nav }: {
+  readonly project: IProjectInfo;
+  readonly hasAssistant: boolean;
+  readonly studio: boolean;
+  readonly base: string;
+  readonly nav: IWorkbenchNavigation;
+}): void {
+  const redirected = useRef(false);
   useEffect(() => {
-    AssistantFeedModel.clearLegacyDrawerFlag(window.localStorage);
-  }, []);
-
-  const dismissOnboarding = useCallback((): void => {
-    WorkbenchOnboarding.write(null);
-    setOnboarding(null);
-  }, []);
-
-  useEffect(() => {
-    if (!project.described || !project.signedIn || !assistantHost || !new URLSearchParams(window.location.search).has(ONBOARDING_PARAM)) return;
-    window.history.replaceState(window.history.state, '', WorkbenchOnboarding.withoutParam(window.location.href));
-    void WorkbenchOnboarding.take(() => takeTask({})).then((taken) => {
-      if (!taken) return;
-      const line = { from: taken.from };
-      WorkbenchOnboarding.write(line);
-      setOnboarding(line);
-      setStarter(taken.task);
-      goTo({ view: 'studio' });
-    });
-  }, [project.described, project.signedIn, assistantHost, takeTask, goTo]);
-
-  return { starter, onboarding, dismissOnboarding };
+    if (redirected.current || studio || !project.described || !project.signedIn || !hasAssistant) return;
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has(ONBOARDING_PARAM)) return;
+    redirected.current = true;
+    const target = WorkbenchAddress.pathOfView(base, { view: 'studio' }).pathname;
+    const value = params.get(ONBOARDING_PARAM);
+    const suffix = value ? `?${ONBOARDING_PARAM}=${encodeURIComponent(value)}` : `?${ONBOARDING_PARAM}`;
+    void nav.navigate(`${target}${suffix}`, { view: 'studio' });
+  }, [project.described, project.signedIn, hasAssistant, studio, base, nav]);
 }
 
-function ShellMain({ studio, base, project, palettesState, selectedScope, assistantHost, assistant, domainHref, nav, children }: {
-  studio: boolean;
-  base: string;
-  project: IProjectInfo;
-  palettesState: ReturnType<typeof useRolePalettesState>;
-  selectedScope: string;
-  assistantHost: IAssistantHost | null;
-  assistant: ReturnType<typeof useAssistantOnboarding>;
-  domainHref: string | null;
-  nav: IWorkbenchNavigation;
-  children: ReactNode;
+function ShellMain({ nav, children }: {
+  readonly nav: IWorkbenchNavigation;
+  readonly children: ReactNode;
 }): ReactElement {
-  const onboardingLine = assistant.onboarding ? { ...assistant.onboarding, domainHref, onDismiss: assistant.dismissOnboarding } : null;
   return (
     <main className="workbench__main"
           data-test-id="workbench-main"
           aria-busy={nav.pending || undefined}>
       <WorkbenchNavOverlays nav={nav} />
-      {studio ? null : children}
-      {studio && assistantHost ? (
-        <AssistantPanel host={assistantHost}
-                        starter={assistant.starter}
-                        nav={<StudioNav base={base}
-                                        project={project} />}
-                        onboarding={onboardingLine} />
-      ) : null}
-      {studio && !assistantHost ? (
-        <StudioFallback base={base}
-                        project={project}
-                        palettesState={palettesState}
-                        selectedScope={selectedScope} />
-      ) : null}
+      {children}
     </main>
   );
 }
@@ -168,19 +123,11 @@ function Shell(): ReactElement {
     prefetchReady: project.described && !palettesState.loading,
     isBusy,
   });
-  const goTo = useCallback((target: TWorkbenchView): void => {
-    void nav.navigate(WorkbenchAddress.pathOfView(base, target).pathname, target);
-  }, [base, nav]);
   const sidebar = useSidebarLayout(view.view === 'editor');
   const recent = useRecent();
-  const assistantPath = roleRouteOf(palettesState.palettes, 'assistant');
-  const transcribeAction = roleRouteOf(palettesState.palettes, 'transcribe');
-  const assistantHost = useMemo(() => (assistantPath ? { assistant: assistantPath, conversations: true, transcribeAction } : null),
-    [assistantPath, transcribeAction]);
-  const hasAssistant = Boolean(assistantPath);
-  const assistant = useAssistantOnboarding({ project, assistantHost, goTo });
-  const selectedScope = useSelectedScope();
+  const hasAssistant = Boolean(roleRouteOf(palettesState.palettes, 'assistant'));
   const studio = view.view === 'studio';
+  useOnboardingRedirect({ project, hasAssistant, studio, base, nav });
   const dataKind = view.view === 'list' || view.view === 'editor' ? view.kind : undefined;
   const { theme } = usePlatformTheme('dark');
   return (
@@ -209,15 +156,7 @@ function Shell(): ReactElement {
         )}
         <ProvideDiScope scope={toolsScope}>
           <RolePalettesContext.Provide value={palettesState.palettes}>
-            <ShellMain studio={studio}
-                       base={base}
-                       project={project}
-                       palettesState={palettesState}
-                       selectedScope={selectedScope}
-                       assistantHost={assistantHost}
-                       assistant={assistant}
-                       domainHref={project.domainsOrigin ? WorkbenchAddress.pathOfView(base, { view: 'domains' }).pathname : null}
-                       nav={nav}>
+            <ShellMain nav={nav}>
               <EntityBadgesProvider>{children}</EntityBadgesProvider>
             </ShellMain>
           </RolePalettesContext.Provide>

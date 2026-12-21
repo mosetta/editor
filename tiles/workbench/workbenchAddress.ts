@@ -97,7 +97,7 @@ function encodedSuffix(value: string | undefined): string {
 }
 
 const SIMPLE_SECTION_PARSERS: Readonly<Record<string, (page: string | undefined) => TWorkbenchView | null>> = {
-  [DISTRIBUTIONS_SEGMENT]: (page) => (!page ? { view: 'distributions' } : page === NEW_ITEM ? { view: 'distributions', adding: true } : null),
+  [DISTRIBUTIONS_SEGMENT]: (page) => (!page ? { view: 'distributions' } : page === NEW_ITEM ? { view: 'distributions', adding: true } : { view: 'distributions' }),
   [STUDIO_SEGMENT]: (page) => (!page ? { view: 'studio' } : null),
   [API_SEGMENT]: (page) => (page ? { view: 'api', address: page } : { view: 'api' }),
   [SCOPES_SEGMENT]: (page) => (page ? { view: 'scopes', scopeId: page } : { view: 'scopes' }),
@@ -219,7 +219,9 @@ export class WorkbenchAddress {
     const segments = segmentsOf(pathname);
     if (baseSegments.some((segment, i) => segments[i] !== segment)) return { view: 'home' };
     const [section, page, ...rest] = segments.slice(baseSegments.length);
-    if (!section || rest.length > 0) return { view: 'home' };
+    if (!section) return { view: 'home' };
+    if (section === DISTRIBUTIONS_SEGMENT && page && rest.length > 0) return { view: 'distributions' };
+    if (rest.length > 0) return { view: 'home' };
     const simple = parseSimpleSection(section, page);
     if (simple) return simple;
     const kind = WorkbenchAddress.kindOfSegment(section);
