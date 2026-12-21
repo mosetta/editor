@@ -5,8 +5,10 @@ import type { IRouter } from '@mosetta/runtime/client';
 import { ensureServerActionClient, SERVER_DATA_MANAGER } from '@mosetta/server-action/client';
 import { BROWSER_FORGE_TOOLS, WorkbenchForgeBridge } from './browserForgeBridge';
 import type { IPendingCapabilityContextItem } from '../content/palettePendingCapabilities';
+import type { TWireAttachment } from './assistantAttachments';
 import { AssistantChatModel } from './assistantChat';
 import type { IChatState, TChatEvent } from './assistantChat';
+import type { TResolvedLanguage } from './workbenchLanguage';
 import { SCOPE_PARAM, WorkbenchAddress } from './workbenchAddress';
 import type { IOpenDoc } from './workbenchAddress';
 import type { Workspace } from './workspace';
@@ -31,6 +33,8 @@ export interface IRunTurnOptions {
   readonly endpoint: string;
   readonly initialState: IChatState;
   readonly message: string;
+  readonly language?: TResolvedLanguage;
+  readonly attachments?: readonly TWireAttachment[];
   readonly onboarding: boolean;
   readonly signal: AbortSignal;
   readonly onState: (next: IChatState) => void;
@@ -78,7 +82,14 @@ export class AssistantTurnRunner {
     try {
       const bridge = this.forgeBridge ?? (this.forgeBridge = new WorkbenchForgeBridge());
       const advertisedTools = (await bridge.probe()) ? BROWSER_FORGE_TOOLS : undefined;
-      let nextBody = this.buildTurnBody({ history: state.history, text: options.message, onboarding: options.onboarding, advertisedTools });
+      let nextBody = this.buildTurnBody({
+        history: state.history,
+        text: options.message,
+        language: options.language,
+        attachments: options.attachments,
+        onboarding: options.onboarding,
+        advertisedTools,
+      });
       for (let round = 0; round < MAX_TURN_ROUNDS; round++) {
         const roundResult = await this.streamRound({ endpoint: options.endpoint, body: nextBody, signal: options.signal, state, calls, onState: options.onState });
         state = roundResult.state;
@@ -88,7 +99,7 @@ export class AssistantTurnRunner {
         const resume = outcome.handled
           ? { callId: roundResult.pendingClient.id, name: roundResult.pendingClient.name, ok: outcome.ok, text: outcome.text }
           : { callId: roundResult.pendingClient.id, name: roundResult.pendingClient.name, fallback: true };
-        nextBody = this.buildTurnBody({ history: state.history, onboarding: options.onboarding, advertisedTools, resume });
+        nextBody = this.buildTurnBody({ history: state.history, language: options.language, onboarding: options.onboarding, advertisedTools, resume });
       }
     } catch (error) {
       if (!options.signal.aborted) {
@@ -162,6 +173,8 @@ export class AssistantTurnRunner {
   private buildTurnBody(options: {
     readonly history: readonly unknown[];
     readonly text?: string;
+    readonly language?: TResolvedLanguage;
+    readonly attachments?: readonly TWireAttachment[];
     readonly onboarding: boolean;
     readonly advertisedTools: readonly string[] | undefined;
     readonly resume?: Record<string, unknown>;
@@ -169,7 +182,9 @@ export class AssistantTurnRunner {
     return {
       history: options.history,
       input: {
-        ...(options.text !== undefined ? { text: options.text } : {}),
+        ...(options.text ? { text: options.text } : {}),
+        ...(options.language ? { language: options.language } : {}),
+        ...(options.attachments?.length ? { attachments: options.attachments } : {}),
         context: this.contextNow(),
         ...(options.onboarding ? { onboarding: true } : {}),
         ...(options.advertisedTools ? { clientTools: options.advertisedTools } : {}),

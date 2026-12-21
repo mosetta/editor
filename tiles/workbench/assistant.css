@@ -61,7 +61,10 @@
 }
 
 .assistant__head-button {
-  padding: 3px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
   border: 1px solid transparent;
   border-radius: 6px;
   background: none;
@@ -69,6 +72,10 @@
   font: inherit;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.assistant__head-button svg {
+  flex: none;
 }
 
 .assistant__head-button:hover:not(:disabled) {
@@ -397,47 +404,324 @@
 .assistant__empty {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  padding: 12px 4px;
   color: var(--nc-muted);
 }
 
-.assistant__empty p {
-  margin: 0 0 4px;
+.assistant__welcome-greeting {
+  margin: 0;
+  color: var(--nc-ink);
+  font-size: 1.05em;
+  line-height: 1.5;
+}
+
+.assistant__suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.assistant__welcome-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.assistant__welcome-bar,
+.assistant__welcome-chip-skel {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--nc-surface-2) 25%, var(--nc-surface-hover) 50%, var(--nc-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: assistant-live-shine 1.4s linear infinite;
+}
+
+.assistant__welcome-bar {
+  height: 14px;
+}
+
+.assistant__welcome-bar--wide {
+  width: 78%;
+}
+
+.assistant__welcome-bar--mid {
+  width: 52%;
+}
+
+.assistant__welcome-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.assistant__welcome-chip-skel {
+  height: 36px;
+  width: 100%;
 }
 
 .assistant__suggestion {
-  padding: 7px 10px;
+  padding: 9px 12px;
   border: 1px solid var(--nc-border);
-  border-radius: 7px;
+  border-radius: 10px;
   background: var(--nc-surface);
   color: var(--nc-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 .assistant__suggestion:hover {
   border-color: var(--nc-accent);
+  background: var(--nc-surface-hover);
 }
 
-/* ---- the composer (@mosetta/ui's Composer) and its send / stop ---------------------------------- */
+/* ---- Telegram-style centered day dividers & subtle message timestamps -------------------------- */
+
+.assistant__day-divider {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 2px;
+}
+
+.assistant__day-divider > span {
+  padding: 2px 10px;
+  border: 1px solid var(--nc-border);
+  border-radius: 999px;
+  background: var(--nc-surface-2);
+  color: var(--nc-muted);
+  font-size: 11.5px;
+  font-weight: 550;
+}
+
+.assistant__msg-time {
+  display: block;
+  margin-top: 4px;
+  color: var(--nc-subtle);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.assistant__user .assistant__msg-time {
+  text-align: right;
+  opacity: 0.85;
+}
+
+.assistant__user-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.assistant__user-thumb {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--nc-border);
+}
+
+.assistant__user-file-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid var(--nc-border);
+  border-radius: 6px;
+  background: var(--nc-surface-2);
+  color: var(--nc-ink);
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ---- Composer Island (ChatGPT / Antigravity style) -------------------------------------------- */
 
 .assistant__composer {
-  padding: 8px 10px 10px;
+  padding: 8px 12px 12px;
+}
+
+.assistant__attach-error {
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--nc-danger-border);
+  border-radius: 8px;
+  background: var(--nc-danger-soft);
+  color: var(--nc-danger);
+  font-size: 12.5px;
+}
+
+.assistant__island {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 16px;
+  background: var(--nc-surface);
+  box-shadow: var(--nc-shadow-sm);
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.assistant__island:focus-within {
+  border-color: var(--nc-accent);
+  box-shadow: var(--nc-focus-shadow);
+}
+
+.assistant__island--drop {
+  border-color: var(--nc-accent);
+  background: var(--nc-accent-soft);
+}
+
+.assistant__attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+
+.assistant__attachment-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  padding: 4px 6px 4px 5px;
+  border: 1px solid var(--nc-border);
+  border-radius: 10px;
+  background: var(--nc-surface-2);
+}
+
+.assistant__attachment-thumb {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.assistant__attachment-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 6px;
+  background: var(--nc-surface);
+  color: var(--nc-muted);
+}
+
+.assistant__attachment-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.assistant__attachment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--nc-ink);
+}
+
+.assistant__attachment-size {
+  font-size: 11px;
+  color: var(--nc-muted);
+}
+
+.assistant__attachment-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--nc-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.assistant__attachment-remove:hover:not(:disabled) {
+  background: var(--nc-surface-hover);
+  color: var(--nc-ink);
+}
+
+.assistant__island-input {
+  width: 100%;
+  min-height: 44px;
+  max-height: 200px;
+  padding: 2px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--nc-ink);
+  font: inherit;
+  line-height: 1.48;
+  resize: none;
+  outline: none;
+}
+
+.assistant__island-input::placeholder {
+  color: var(--nc-subtle);
+}
+
+.assistant__island-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.assistant__island-left,
+.assistant__island-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.assistant__file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .assistant__icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 9px;
   background: none;
   color: var(--nc-muted);
   cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.assistant__icon--attach {
+  border-color: var(--nc-border);
+  background: var(--nc-surface-2);
+  color: var(--nc-ink);
+}
+
+.assistant__icon--attach:hover:not(:disabled) {
+  border-color: var(--nc-border-strong);
+  background: var(--nc-surface-hover);
 }
 
 .assistant__icon svg {
@@ -1115,12 +1399,13 @@
 }
 
 .workbench__studio-home {
-  display: flex;
-  flex: 1;
+  display: inline-flex;
+  flex: 0 0 auto;
+  max-width: min(320px, 60vw);
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 3px 6px;
+  padding: 3px 8px 3px 6px;
   border-radius: 7px;
   color: var(--nc-ink);
   font-weight: 600;
@@ -1144,7 +1429,9 @@
 .workbench__studio-links {
   display: flex;
   flex: none;
-  gap: 2px;
+  align-items: center;
+  margin-left: auto;
+  gap: 4px;
 }
 
 .workbench__studio-link {

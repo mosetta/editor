@@ -8,6 +8,7 @@ import type { IProjectInfo } from './projectInfo';
 import { useSelectedScope } from './selectedScope';
 import { WorkbenchAddress } from './workbenchAddress';
 import { ApiIcon, BackIcon, DistributionsIcon, PagesIcon, PrefabsIcon, WorkbenchFlags } from './workbenchIcons';
+import { WorkbenchLanguageToggle } from './workbenchLanguageToggle';
 
 export function StudioNav({ base, project }: { base: string; project: IProjectInfo }): ReactElement {
   const name = WorkbenchFlags.projectNameOf(project.host);
@@ -53,6 +54,8 @@ export function StudioNav({ base, project }: { base: string; project: IProjectIn
               data-test-id="studio-nav-palettes"
               aria-label="Tile palettes"
               data-tooltip="Tile palettes">{DistributionsIcon}</Link>
+        <WorkbenchLanguageToggle placement="down"
+                                 testId="studio-language-toggle" />
       </span>
     </nav>
   );

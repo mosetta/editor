@@ -6,10 +6,13 @@ import { useServerActionCall } from '@mosetta/react/server-action';
 import { EditorUnavailableError } from '../../src/errors';
 import { listConversationsToken, readConversationToken } from '../memory/memoryCommon';
 import type { IConversationHead } from '../memory/memoryCommon';
+import { formatAttachmentSize } from './assistantAttachments';
 import { AssistantChatModel, AssistantChatPresenter } from './assistantChat';
 import type { IChatState, TChatItem } from './assistantChat';
 import type { TToolItem } from './assistantChatLabels';
+import { AssistantDates } from './assistantDates';
 import { WorkbenchOnboarding } from './onboarding';
+import type { TResolvedLanguage } from './workbenchLanguage';
 
 export interface IOnboardingLine {
   /** the site being moved in, if there is one */
@@ -123,7 +126,21 @@ export function AssistantSteps({ tools }: { tools: readonly TToolItem[] }): Reac
   );
 }
 
-export function AssistantItem({ item }: { item: Exclude<TChatItem, TToolItem> }): ReactElement | null {
+function MessageTime({ createdAt, language }: { readonly createdAt?: number; readonly language: TResolvedLanguage }): ReactElement | null {
+  if (!createdAt) return null;
+  return (
+    <time className="assistant__msg-time"
+          dateTime={new Date(createdAt).toISOString()}
+          data-test-id="assistant-msg-time">
+      {AssistantDates.formatTime(createdAt, language)}
+    </time>
+  );
+}
+
+export function AssistantItem({ item, language = 'en' }: {
+  readonly item: Exclude<TChatItem, TToolItem>;
+  readonly language?: TResolvedLanguage;
+}): ReactElement | null {
   switch (item.kind) {
     case 'user':
       return item.task ? (
@@ -135,11 +152,43 @@ export function AssistantItem({ item }: { item: Exclude<TChatItem, TToolItem> })
           </summary>
           <div className="assistant__task-text">{item.text}</div>
         </details>
-      ) : <div className="assistant__user"
-               data-test-id="assistant-user">{item.text}</div>;
+      ) : (
+        <div className="assistant__user"
+             data-test-id="assistant-user">
+          {item.attachments?.length ? (
+            <div className="assistant__user-attachments"
+                 data-test-id="assistant-user-attachments">
+              {item.attachments.map((att, idx) => (
+                att.kind === 'image' && att.previewUrl ? (
+                  <img key={`${att.name}-${idx}`}
+                       className="assistant__user-thumb"
+                       src={att.previewUrl}
+                       alt={att.name}
+                       title={`${att.name} (${formatAttachmentSize(att.size)})`} />
+                ) : (
+                  <span key={`${att.name}-${idx}`}
+                        className="assistant__user-file-chip"
+                        title={att.name}>
+                    {att.name} · {formatAttachmentSize(att.size)}
+                  </span>
+                )
+              ))}
+            </div>
+          ) : null}
+          {item.text ? <div className="assistant__user-text">{item.text}</div> : null}
+          <MessageTime createdAt={item.createdAt}
+                       language={language} />
+        </div>
+      );
     case 'assistant':
-      return <div className="assistant__reply"
-                  data-test-id="assistant-reply"><Words text={item.text} /></div>;
+      return (
+        <div className="assistant__reply"
+             data-test-id="assistant-reply">
+          <Words text={item.text} />
+          <MessageTime createdAt={item.createdAt}
+                       language={language} />
+        </div>
+      );
     case 'error':
       return <div className="assistant__error"
                   data-test-id="assistant-error">{item.text}</div>;

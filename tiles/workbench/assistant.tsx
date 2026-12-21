@@ -14,17 +14,22 @@ import { fullServerTileId } from '@mosetta/server-action/core';
 import { useServerAction, useServerActionCall } from '@mosetta/react/server-action';
 import { ROUTER_TOKEN } from '@mosetta/runtime/client';
 import type { IRouter } from '@mosetta/runtime/client';
-import type { IComposerHandle } from '@mosetta/ui';
-import '@mosetta/ui/composer.css';
 import { listComponentsToken } from '../content/contentCommon';
 import { pendingCapabilitiesContextOf, useCatalogPendingCapabilities } from '../content/palettePendingCapabilities';
 import type { IPendingPaletteCapability } from '../content/palettePendingCapabilities';
 import { keepConversationToken } from '../memory/memoryCommon';
-import { PaletteRoleActions } from './paletteRoles';
+import {
+  prepareAttachments,
+  toChatAttachmentBadges,
+  toWireAttachments,
+} from './assistantAttachments';
+import type { TComposerAttachment } from './assistantAttachments';
 import { WorkbenchAddress } from './workbenchAddress';
 import { WORKSPACE_TOKEN } from './workspace';
 import { AssistantChatModel, AssistantChatPresenter, EMPTY_CHAT } from './assistantChat';
 import type { IChatState } from './assistantChat';
+import { fetchAssistantWelcome, localWelcomeFallback } from './assistantDates';
+import type { IAssistantWelcomeData } from './assistantDates';
 import { AssistantFeedModel } from './assistantFeedModel';
 import type { TAssistantMode } from './assistantFeedModel';
 import { AssistantStage } from './assistantStageView';
@@ -33,6 +38,8 @@ import type { IOnboardingLine } from './assistantMessages';
 import { AssistantComposerForm, AssistantHeader, AssistantMessageList } from './assistantPanelParts';
 import type { IAssistantHost, IAssistantPanelProps } from './assistantPanelParts';
 import { AssistantTabStorage, AssistantTurnRunner } from './assistantTurnRunner';
+import { useWorkbenchLanguage } from './workbenchLanguage';
+import { SCOPE_PARAM } from './workbenchAddress';
 import './assistant.css';
 
 export type { IAssistantHost, IAssistantPanelProps, IOnboardingLine, TAssistantMode };
@@ -89,18 +96,22 @@ function useAssistantController({ host, starter, onboarding }: {
   const runner = useMemo(() => new AssistantTurnRunner(di, contentId, () => liveCtx.current), [di, contentId]);
   useEffect(() => () => runner.dispose(), [runner]);
 
+  const { resolved: language } = useWorkbenchLanguage();
   const [mode, setModeState] = useState<TAssistantMode>(() => (
     typeof window === 'undefined' ? 'feed' : AssistantFeedModel.readMode(window.location.search, window.localStorage)
   ));
   const [chat, setChat] = useState<IChatState>(AssistantTabStorage.read);
   const [draft, setDraft] = useState('');
-  const [dictating, setDictating] = useState(false);
+  const [attachments, setAttachments] = useState<readonly TComposerAttachment[]>([]);
+  const [attachError, setAttachError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   const [history, setHistory] = useState(false);
+  const [welcomeEpoch, setWelcomeEpoch] = useState(0);
+  const [welcome, setWelcome] = useState<IAssistantWelcomeData | null>(null);
+  const [welcomeLoading, setWelcomeLoading] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const list = useRef<HTMLDivElement>(null);
-  const composer = useRef<IComposerHandle>(null);
-  const transcribe = useMemo(() => (host.transcribeAction ? PaletteRoleActions.transcribe(host.transcribeAction) : null), [host.transcribeAction]);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const setMode = useCallback((next: TAssistantMode): void => {
     setModeState(next);
@@ -112,20 +123,78 @@ function useAssistantController({ host, starter, onboarding }: {
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [chat.items, chat.live, mode]);
 
+  // Fetch a live, cheap-tier welcome ONLY when the chat is empty (first entry or explicit New chat).
+  const isEmptyChat = chat.items.length === 0 && !starter;
+  useEffect(() => {
+    if (!isEmptyChat) return undefined;
+    let alive = true;
+    const controller = new AbortController();
+    const siteName = typeof window !== 'undefined' ? window.location.hostname.split('.')[0] : undefined;
+    const scopeId = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get(SCOPE_PARAM) ?? 'common') : 'common';
+    setWelcomeLoading(true);
+    void fetchAssistantWelcome({
+      assistantEndpoint: host.assistant,
+      language,
+      scopeId,
+      siteName,
+      signal: controller.signal,
+    }).then((result) => {
+      if (!alive) return;
+      setWelcome(result);
+      setWelcomeLoading(false);
+    }).catch(() => {
+      if (!alive) return;
+      setWelcome(localWelcomeFallback(language, siteName));
+      setWelcomeLoading(false);
+    });
+    return () => {
+      alive = false;
+      controller.abort();
+    };
+  }, [isEmptyChat, host.assistant, language, welcomeEpoch]);
+
+  const addFiles = useCallback(async (files: readonly File[]): Promise<void> => {
+    setAttachError(null);
+    const result = await prepareAttachments(files, attachments.length, language);
+    if (result.error) setAttachError(result.error);
+    if (result.added.length > 0) {
+      setAttachments((prev) => [...prev, ...result.added]);
+    }
+  }, [attachments.length, language]);
+
+  const removeAttachment = useCallback((id: string): void => {
+    setAttachments((prev) => prev.filter((item) => item.id !== id));
+    setAttachError(null);
+  }, []);
+
   const send = useCallback(async (typed: string, options?: { readonly task?: string; readonly fromComposer?: boolean }): Promise<void> => {
     if (working) return;
-    const message = (options?.fromComposer && composer.current ? await composer.current.finish() : typed).trim();
-    if (!message) return;
-    if (options?.fromComposer) setDraft('');
+    const message = typed.trim();
+    const pendingAttachments = options?.fromComposer ? attachments : [];
+    if (!message && pendingAttachments.length === 0) return;
+    if (options?.fromComposer) {
+      setDraft('');
+      setAttachments([]);
+      setAttachError(null);
+    }
     setWorking(true);
     const controller = new AbortController();
     abort.current = controller;
-    const baseState = AssistantChatModel.withUserMessage(chat.id ? chat : { ...chat, id: AssistantTabStorage.newConversationId() }, message, options?.task);
+    const badges = pendingAttachments.length ? toChatAttachmentBadges(pendingAttachments) : undefined;
+    const wireAttachments = pendingAttachments.length ? toWireAttachments(pendingAttachments) : undefined;
+    const baseState = AssistantChatModel.withUserMessage(
+      chat.id ? chat : { ...chat, id: AssistantTabStorage.newConversationId() },
+      message,
+      options?.task,
+      badges,
+    );
     setChat(baseState);
     const { state } = await runner.runTurn({
       endpoint: host.assistant,
       initialState: baseState,
       message,
+      language,
+      attachments: wireAttachments,
       onboarding: Boolean(onboarding),
       signal: controller.signal,
       onState: setChat,
@@ -135,7 +204,7 @@ function useAssistantController({ host, starter, onboarding }: {
     if (host.conversations && state.id && state.items.length) {
       void keep({ id: state.id, title: AssistantChatPresenter.conversationTitleOf(state), state }).catch(() => undefined);
     }
-  }, [chat, host, keep, onboarding, runner, working]);
+  }, [attachments, chat, host, keep, language, onboarding, runner, working]);
 
   const started = useRef(false);
   useEffect(() => {
@@ -152,8 +221,10 @@ function useAssistantController({ host, starter, onboarding }: {
   const basePath = WorkbenchAddress.basePathOf(route?.pattern ?? null, route?.path ?? '/workbench');
 
   return {
-    contentId, runner, router, basePath, pendingCapabilities, mode, setMode, chat, setChat, draft, setDraft, dictating, setDictating,
-    working, history, setHistory, abort, list, composer, transcribe, send, retryLast,
+    contentId, runner, router, basePath, pendingCapabilities, language, mode, setMode, chat, setChat,
+    draft, setDraft, attachments, attachError, addFiles, removeAttachment,
+    welcome, welcomeLoading, triggerNewWelcome: () => setWelcomeEpoch((n) => n + 1),
+    working, history, setHistory, abort, list, inputRef, send, retryLast,
   };
 }
 
@@ -173,6 +244,7 @@ export function AssistantPanel({ host, starter, onboarding, nav }: IAssistantPan
                          if (s.working) return;
                          s.setChat(EMPTY_CHAT);
                          s.setHistory(false);
+                         s.triggerNewWelcome();
                        }}
                        onToggleHistory={() => s.setHistory(!s.history)} />
       <PendingCapabilitiesBanner pending={s.pendingCapabilities}
@@ -195,21 +267,26 @@ export function AssistantPanel({ host, starter, onboarding, nav }: IAssistantPan
                               working={s.working}
                               contentId={s.contentId}
                               live={live}
+                              language={s.language}
+                              welcome={s.welcome}
+                              welcomeLoading={s.welcomeLoading}
                               onOpenDoc={(doc) => s.runner.openDraft(doc)}
                               onPickOption={(text) => void s.send(text)}
                               onRetry={s.retryLast}
                               onPickSuggestion={(suggestion) => {
                                 s.setDraft(suggestion);
-                                s.composer.current?.focus();
+                                s.inputRef.current?.focus();
                               }} />
       )}
-      <AssistantComposerForm composerRef={s.composer}
+      <AssistantComposerForm inputRef={s.inputRef}
                              draft={s.draft}
+                             attachments={s.attachments}
+                             attachError={s.attachError}
                              working={s.working}
-                             dictating={s.dictating}
-                             transcribe={s.transcribe}
+                             language={s.language}
                              onDraft={s.setDraft}
-                             onDictating={s.setDictating}
+                             onAddFiles={(files) => void s.addFiles(files)}
+                             onRemoveAttachment={s.removeAttachment}
                              onSubmit={() => void s.send(s.draft, { fromComposer: true })}
                              onStop={() => s.abort.current?.abort()} />
     </>

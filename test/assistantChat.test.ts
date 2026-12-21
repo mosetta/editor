@@ -31,14 +31,14 @@ describe('the assistant\'s conversation', () => {
     ];
     const state = events.reduce<IChatState>(AssistantChatModel.reduce, AssistantChatModel.withUserMessage(EMPTY_CHAT, 'change the title'));
     expect(state.items).toEqual([
-      { kind: 'user', text: 'change the title' },
-      { kind: 'assistant', text: 'Let me look.' },
+      { kind: 'user', text: 'change the title', createdAt: expect.any(Number) },
+      { kind: 'assistant', text: 'Let me look.', createdAt: expect.any(Number) },
       { kind: 'tool', id: 'c1', name: 'edit_draft', summary: 'edit draft home — 2 changes', target: 'home', doc: { kind: 'pages', name: 'home', draftId: 'd-1' }, status: 'ok', result: '{"seq":3}' },
-      { kind: 'assistant', text: 'Done.' },
+      { kind: 'assistant', text: 'Done.', createdAt: expect.any(Number) },
     ]);
     expect(state.history.map((m) => (m as { role: string }).role)).toEqual(['user', 'assistant', 'tool', 'assistant']);
     expect(state.cost).toBe(0.0042);
-    expect(AssistantChatModel.reduce(state, { type: 'error', message: 'the model failed' }).items.at(-1)).toEqual({ kind: 'error', text: 'the model failed' });
+    expect(AssistantChatModel.reduce(state, { type: 'error', message: 'the model failed' }).items.at(-1)).toEqual({ kind: 'error', text: 'the model failed', createdAt: expect.any(Number) });
   });
 
   it('while it works, one line says what it is busy with: thinking, a call being written, steps running at once', () => {
@@ -87,7 +87,7 @@ describe('the assistant\'s conversation', () => {
 
   it('a task the workbench wrote for the person is theirs to open, and names the conversation', () => {
     const state = AssistantChatModel.withUserMessage(EMPTY_CHAT, 'I am moving my site to mosetta… (4000 characters of answers)', 'Moving fluencypal.com in');
-    expect(state.items).toEqual([{ kind: 'user', text: 'I am moving my site to mosetta… (4000 characters of answers)', task: 'Moving fluencypal.com in' }]);
+    expect(state.items).toEqual([{ kind: 'user', text: 'I am moving my site to mosetta… (4000 characters of answers)', task: 'Moving fluencypal.com in', createdAt: expect.any(Number) }]);
     expect(AssistantChatPresenter.conversationTitleOf(state)).toBe('Moving fluencypal.com in');
   });
 

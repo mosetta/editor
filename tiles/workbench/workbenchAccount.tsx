@@ -5,6 +5,7 @@ import { Errors } from '@mosetta/core';
 import { Mosaic, ThemeToggle, usePlatformTheme } from '@mosetta/ui';
 import { EditorRequestError } from '../../src/errors';
 import type { IProjectInfo } from './projectInfo';
+import { WorkbenchLanguageToggle } from './workbenchLanguageToggle';
 
 export function SidebarAccount({ project, compact }: { project: IProjectInfo; compact: boolean }): ReactElement {
   const [signingOut, setSigningOut] = useState(false);
@@ -80,10 +81,13 @@ export function SidebarAccount({ project, compact }: { project: IProjectInfo; co
                data-tooltip={compact ? accountLogin : undefined}>{accountFace}</div>
         )}
       </div>
-      <ThemeToggle theme={theme}
-                   onToggle={toggleTheme}
-                   className="workbench__theme-toggle"
-                   testId="workbench-theme-toggle" />
+      <div className="workbench__footer-controls">
+        <WorkbenchLanguageToggle placement="up" />
+        <ThemeToggle theme={theme}
+                     onToggle={toggleTheme}
+                     className="workbench__theme-toggle"
+                     testId="workbench-theme-toggle" />
+      </div>
     </div>
   );
 }

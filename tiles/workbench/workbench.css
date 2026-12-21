@@ -597,3 +597,104 @@
     transform: rotate(360deg);
   }
 }
+
+/* Compact language selector next to theme toggle and in StudioNav */
+.workbench__footer-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.workbench__lang {
+  position: relative;
+  flex: none;
+}
+
+.workbench__lang-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--nc-muted);
+  font-size: 12px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.workbench__lang-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.workbench__lang-trigger:hover,
+.workbench__lang[open] .workbench__lang-trigger {
+  border-color: var(--nc-border);
+  background: var(--nc-surface-hover);
+  color: var(--nc-ink);
+}
+
+.workbench__lang-trigger:focus-visible {
+  box-shadow: var(--nc-focus-shadow);
+}
+
+.workbench__lang-code {
+  letter-spacing: 0.02em;
+}
+
+.workbench__lang-panel {
+  position: absolute;
+  z-index: 40;
+  right: 0;
+  display: grid;
+  min-width: 156px;
+  padding: 4px;
+  border: 1px solid var(--nc-border);
+  border-radius: 10px;
+  background: var(--nc-surface);
+  box-shadow: var(--nc-shadow);
+}
+
+.workbench__lang--up .workbench__lang-panel {
+  bottom: calc(100% + 6px);
+}
+
+.workbench__lang--down .workbench__lang-panel {
+  top: calc(100% + 6px);
+}
+
+.workbench__lang-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--nc-ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.workbench__lang-option:hover {
+  background: var(--nc-surface-hover);
+}
+
+.workbench__lang-option--active {
+  background: var(--nc-accent-soft);
+  color: var(--nc-accent);
+  font-weight: 600;
+}
+
+.workbench__lang-check {
+  font-size: 12px;
+}

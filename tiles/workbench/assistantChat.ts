@@ -1,6 +1,7 @@
 // The ASSISTANT's conversation state, SSE stream decoder, reducer, and tool-effect extraction.
 import { Errors } from '@mosetta/core';
 import type { TContentKind } from '@mosetta/content';
+import type { IChatAttachmentBadge } from './assistantAttachments';
 import { AssistantChatCodec } from './assistantChatCodec';
 import { AssistantChatPresenter } from './assistantChatLabels';
 import type { TChatSegment } from './assistantChatLabels';
@@ -43,10 +44,10 @@ export interface IStepShown {
 }
 
 export type TChatItem
-  = | { readonly kind: 'user'; readonly text: string; readonly task?: string }
-  | { readonly kind: 'assistant'; readonly text: string }
-  | ({ readonly kind: 'tool'; readonly id: string; readonly name: string; readonly summary: string; readonly target?: string; readonly status: 'running' | 'ok' | 'failed'; readonly result?: string; readonly pictures?: readonly IPicture[] } & IStepShown)
-  | { readonly kind: 'error'; readonly text: string };
+  = | { readonly kind: 'user'; readonly text: string; readonly task?: string; readonly attachments?: readonly IChatAttachmentBadge[]; readonly createdAt?: number }
+  | { readonly kind: 'assistant'; readonly text: string; readonly createdAt?: number }
+  | ({ readonly kind: 'tool'; readonly id: string; readonly name: string; readonly summary: string; readonly target?: string; readonly status: 'running' | 'ok' | 'failed'; readonly result?: string; readonly pictures?: readonly IPicture[]; readonly createdAt?: number } & IStepShown)
+  | { readonly kind: 'error'; readonly text: string; readonly createdAt?: number };
 
 /** what the assistant is busy with that the conversation does not show yet: thinking, or writing a call */
 export type TChatLive
@@ -106,7 +107,7 @@ export class AssistantChatModel {
       case 'client_tool': return state;
       case 'tool_result': return AssistantChatModel.reduceToolResult(state, event);
       case 'done': return { ...state, live: null, cost: state.cost + (typeof event.usage.cost === 'number' ? event.usage.cost : 0) };
-      case 'error': return { ...state, live: null, items: [...state.items, { kind: 'error', text: event.message }] };
+      case 'error': return { ...state, live: null, items: [...state.items, { kind: 'error', text: event.message, createdAt: Date.now() }] };
       default: return Errors.assertNever(event);
     }
   }
@@ -118,8 +119,21 @@ export class AssistantChatModel {
     return { items: state.items as TChatItem[], history: state.history, cost: Number(state.cost) || 0, id: held.id };
   }
 
-  static withUserMessage(state: IChatState, text: string, task?: string): IChatState {
-    return { ...state, live: null, items: [...state.items, { kind: 'user', text, ...(task ? { task } : {}) }] };
+  static withUserMessage(state: IChatState, text: string, task?: string, attachments?: readonly IChatAttachmentBadge[]): IChatState {
+    return {
+      ...state,
+      live: null,
+      items: [
+        ...state.items,
+        {
+          kind: 'user',
+          text,
+          ...(task ? { task } : {}),
+          ...(attachments?.length ? { attachments } : {}),
+          createdAt: Date.now(),
+        },
+      ],
+    };
   }
 
   static async *events(body: ReadableStream<Uint8Array>): AsyncGenerator<TChatEvent> {
@@ -177,8 +191,10 @@ export class AssistantChatModel {
 
   private static reduceText(state: IChatState, delta: string): IChatState {
     const last = state.items[state.items.length - 1];
-    if (last?.kind === 'assistant') return { ...state, live: null, items: [...state.items.slice(0, -1), { kind: 'assistant', text: last.text + delta }] };
-    return { ...state, live: null, items: [...state.items, { kind: 'assistant', text: delta }] };
+    if (last?.kind === 'assistant') {
+      return { ...state, live: null, items: [...state.items.slice(0, -1), { ...last, text: last.text + delta }] };
+    }
+    return { ...state, live: null, items: [...state.items, { kind: 'assistant', text: delta, createdAt: Date.now() }] };
   }
 
   private static reduceTool(state: IChatState, event: Extract<TChatEvent, { type: 'tool' }>): IChatState {
