@@ -1,8 +1,8 @@
 // One live specimen card in the Distributions grid wall: fixed preview height (0 CLS),
 // manifest-driven `previewSize`, bounded viewport-first mount queue, smooth fade-in, soft bottom
 // gradient for tall blocks, per-card error recovery, and quick full-width zoom modal trigger.
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { MouseEvent, ReactElement, ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties, MouseEvent, ReactElement, ReactNode } from 'react';
 import type { ICatalogEntry } from '@mosetta/content';
 import { useComponent } from '@mosetta/react';
 import type { TLatestOf } from './blockVariants';
@@ -13,12 +13,35 @@ import { PreviewMountQueue } from './previewMountQueue';
 import { PreviewSize, SPECIMEN_VIEWPORT_HEIGHT } from './previewSize';
 import type { IResolvedPreviewSize } from './previewSize';
 import { useScaledStage, useViewportVisibility } from './scaledStage';
+import { SkylinePacker } from './skylinePacker';
+import type { ISkylineItem, ISkylineLayout, ISkylinePlacement } from './skylinePacker';
+
+/** Exact chrome height of a specimen card frame (42px header + 2px top/bottom borders). */
+export const SPECIMEN_CHROME_HEIGHT = 44;
+
+export function specimenPlacementStyle(placement: ISkylinePlacement | undefined): CSSProperties | undefined {
+  if (!placement) return undefined;
+  return {
+    gridColumn: `${placement.col + 1} / span ${placement.span}`,
+    gridRow: `${placement.rowStart} / span ${placement.rowSpan}`,
+  };
+}
+
+export function specimenSkylineItem(component: ICatalogEntry): ISkylineItem {
+  const { wide, viewportHeight } = PreviewSize.grid(PreviewSize.resolve(component.previewSize));
+  return {
+    id: component.id,
+    span: wide ? 2 : 1,
+    height: viewportHeight + SPECIMEN_CHROME_HEIGHT,
+  };
+}
 
 interface IGridProps {
   readonly order: number;
   readonly queue: PreviewMountQueue;
   readonly libraryRoot: string | undefined;
   readonly latest: TLatestOf;
+  readonly placement?: ISkylinePlacement;
   readonly onOpen: () => void;
 }
 
@@ -43,19 +66,67 @@ interface IInsertCardProps extends IGridProps {
   readonly component?: ICatalogEntry;
 }
 
-export function SpecimenGrid({ children, hidden, picker }: {
-  readonly children: (queue: PreviewMountQueue) => ReactNode;
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+function useWallColumns(wallRef: { current: HTMLElement | null }, picker: boolean): number {
+  const minTrack = picker ? 240 : 264;
+  const maxCols = picker ? 3 : 4;
+  const [columns, setColumns] = useState<number>(() => {
+    if (typeof window === 'undefined') return maxCols;
+    const estimate = picker ? Math.min(window.innerWidth - 120, 880) : Math.max(320, window.innerWidth - 308);
+    return SkylinePacker.columnsForWidth(estimate, minTrack, 16, maxCols);
+  });
+
+  useIsomorphicLayoutEffect(() => {
+    const el = wallRef.current;
+    if (!el) return undefined;
+    const measure = (): void => {
+      const width = el.clientWidth;
+      if (width > 0) {
+        const next = SkylinePacker.columnsForWidth(width, minTrack, 16, maxCols);
+        setColumns((prev) => (prev === next ? prev : next));
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [wallRef, minTrack, maxCols]);
+
+  return columns;
+}
+
+export function SpecimenGrid({ children, hidden, picker, items }: {
+  readonly children: (queue: PreviewMountQueue, layout: ISkylineLayout | null) => ReactNode;
   readonly hidden?: boolean;
   readonly picker?: boolean;
+  readonly items?: readonly ISkylineItem[];
 }): ReactElement {
   const [queue] = useState(() => new PreviewMountQueue());
+  const wallRef = useRef<HTMLDivElement & HTMLUListElement>(null);
   useEffect(() => () => queue.clear(), [queue]);
+  const columns = useWallColumns(wallRef, Boolean(picker));
+  const layout = useMemo(
+    () => (items && items.length > 0 ? SkylinePacker.pack(items, { columns, gap: 16, rowUnit: 4 }) : null),
+    [items, columns],
+  );
+  const wallStyle: CSSProperties | undefined = layout
+    ? ({
+      '--skyline-cols': String(layout.columns),
+      '--skyline-row': `${layout.rowUnit}px`,
+    } as CSSProperties)
+    : undefined;
+  const wallClass = layout ? 'distributions__wall distributions__wall--skyline' : 'distributions__wall';
   const Wall = picker ? 'ul' : 'div';
   return (
-    <Wall className="distributions__wall"
+    <Wall ref={wallRef}
+          className={wallClass}
+          style={wallStyle}
           data-test-id={picker ? 'tile-insert-grid' : 'distributions-wall'}
+          data-skyline-cols={layout ? String(layout.columns) : undefined}
           hidden={hidden}>
-      {children(queue)}
+      {children(queue, layout)}
     </Wall>
   );
 }
@@ -104,7 +175,11 @@ function useSpecimen(props: TCardProps) {
   const previewSize = useMemo(() => PreviewSize.resolve(hint), [hint]);
 
   const { wide, viewportHeight } = insert
-    ? { wide: false, viewportHeight: insert.compact ? 112 : SPECIMEN_VIEWPORT_HEIGHT }
+    ? (insert.compact
+      ? { wide: false, viewportHeight: 112 }
+      : component?.previewSize
+        ? PreviewSize.grid(previewSize)
+        : { wide: false, viewportHeight: SPECIMEN_VIEWPORT_HEIGHT })
     : PreviewSize.grid(previewSize);
 
   // Request a bounded mount slot once the card enters the near-viewport margin.
@@ -174,9 +249,12 @@ export function SpecimenCard(props: TCardProps): ReactElement {
     props.onZoom({ component: props.component, spec: activeSpec, previewSize, trigger: event.currentTarget });
   };
 
+  const placement = props.placement;
+
   return (
     <div ref={cardRef}
          className="distributions__specimen"
+         style={specimenPlacementStyle(placement)}
          role={insert ? 'button' : 'link'}
          aria-label={insert ? `Insert ${name} · ${insert.badge}` : undefined}
          tabIndex={0}
@@ -184,6 +262,8 @@ export function SpecimenCard(props: TCardProps): ReactElement {
          data-component={id}
          data-specimen={specimenState}
          data-wide={wide || undefined}
+         data-skyline-col={placement ? String(placement.col) : undefined}
+         data-skyline-row={placement ? String(placement.rowStart) : undefined}
          data-preview-size={previewSize.preset}
          data-stage-width={previewSize.width}
          data-overflow={overflows ? 'true' : undefined}

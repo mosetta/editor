@@ -4,12 +4,13 @@
  */
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import { Link } from '@mosetta/react';
-import { useRouter } from '@mosetta/react/internal';
+import { Link, useComponent } from '@mosetta/react';
+import { tileScopeClass, useRouter } from '@mosetta/react/internal';
 import { RolePolicy } from '@mosetta/server-action/access';
 import type { IPermissionScope } from '@mosetta/server-action/access';
-import { ConfirmDialog } from '@mosetta/ui';
+import { ConfirmDialog, Modal } from '@mosetta/ui';
 import '@mosetta/ui/dialog.css';
+import { PlusIcon, SaveCheckIcon, TrashIcon } from '../content/workbenchIcons';
 import { WorkbenchSkeleton } from '../content/workbenchSkeleton';
 import { NEW_ITEM } from '../workbench/workbenchAddress';
 import { SitePeopleModel } from './peopleModel';
@@ -24,8 +25,9 @@ import { HelpPoint } from '../content/helpPoint';
 
 export function RolesView(): ReactElement {
   const { data, problem, change, reload } = useMembers();
-  const href = useMembersAddress();
+  const scopeClass = tileScopeClass(useComponent().reference);
   const mutation = useMemberChange(change);
+  const [modalRoleId, setModalRoleId] = useState<string | null>(null);
   const [confirmRole, setConfirmRole] = useState<ISiteRole | null>(null);
   const removeRole = async (): Promise<void> => {
     if (!data || !confirmRole || mutation.busy) return;
@@ -33,12 +35,22 @@ export function RolesView(): ReactElement {
     setConfirmRole(null);
     if (next) await reload();
   };
+  const modalRole = modalRoleId && modalRoleId !== NEW_ITEM
+    ? data?.roles.find((role) => role.id === modalRoleId)
+    : undefined;
   return <section className="wb-page wb-access"
                   data-test-id="workbench-roles">
     <header className="wb-page__header"><div><div className="wb-heading-row"><h1 className="wb-page__heading">Roles</h1><HelpPoint topic="roles" /></div>
       <p className="wb-page__intro">Define which operations are allowed in each scope, then assign roles to people.</p></div>
-    {data?.manage ? <Link className="wb-button wb-button--main"
-                          href={href('roles', NEW_ITEM)}>Create role</Link> : null}</header>
+    {data?.manage ? (
+      <button type="button"
+              className="wb-button wb-button--main"
+              data-test-id="role-create"
+              onClick={() => setModalRoleId(NEW_ITEM)}>
+        <PlusIcon />
+        <span>Create role</span>
+      </button>
+    ) : null}</header>
     {problem ? <p className="wb-problem"
                   role="alert">{problem}</p> : null}
     {data ? <MemberChangeProblem mutation={mutation}
@@ -48,16 +60,39 @@ export function RolesView(): ReactElement {
                                             label="Loading roles" /> : null}
     {data?.roles.length ? (
       <RolesTable data={data}
-                  href={href}
                   busy={mutation.busy}
+                  onOpenRole={(role) => setModalRoleId(role.id)}
                   onAskDelete={setConfirmRole} />
-    ) : data ? <div className="wb-empty"><p>No roles to show.</p></div> : null}
+    ) : data ? <div className="wb-empty wb-empty--open"><p>No roles to show.</p></div> : null}
+    <Modal open={modalRoleId !== null && Boolean(data)}
+           title={modalRoleId === NEW_ITEM ? 'Create role' : modalRole?.title ?? 'Role'}
+           description={roleIntroOf(modalRoleId === NEW_ITEM, Boolean(data?.manage && !modalRole?.protected), Boolean(modalRole?.protected))}
+           size="md"
+           className="wb-modal--wide"
+           scopeClassName={scopeClass}
+           testId="role-editor-modal"
+           onClose={() => setModalRoleId(null)}>
+      {modalRoleId && data ? (
+        <RoleEditor key={modalRoleId}
+                    initial={data}
+                    roleId={modalRoleId}
+                    change={change}
+                    reload={reload}
+                    modal
+                    onDone={() => {
+                      setModalRoleId(null);
+                      void reload();
+                    }}
+                    onCancel={() => setModalRoleId(null)} />
+      ) : null}
+    </Modal>
     <ConfirmDialog open={Boolean(confirmRole)}
                    title={confirmRole ? `Delete ${confirmRole.title}?` : 'Delete role?'}
                    description="Remove its assignments, inclusions and active invitations first."
                    confirmLabel="Delete role"
                    tone="danger"
                    busy={mutation.busy}
+                   scopeClassName={scopeClass}
                    testId="role-delete-dialog"
                    onConfirm={() => void removeRole()}
                    onCancel={() => {
@@ -122,8 +157,12 @@ function deriveRoleState(options: {
   return { permitted, definition, scopeId, current, invalid, effective, disabled, includeOptions, alreadyAdded };
 }
 
-function useRoleEditorController({ initial, roleId, change, reload }: {
-  initial: ISitePeople; roleId: string; change: IMembersState['change']; reload: IMembersState['reload'];
+function useRoleEditorController({ initial, roleId, change, reload, onDone }: {
+  initial: ISitePeople;
+  roleId: string;
+  change: IMembersState['change'];
+  reload: IMembersState['reload'];
+  onDone?: () => void;
 }) {
   // Background discovery never changes the revision or definition this form is editing.
   const [list, setList] = useState(initial);
@@ -159,7 +198,8 @@ function useRoleEditorController({ initial, roleId, change, reload }: {
     const next = await mutation.send(list.revision, { do: 'define', role: { projectId: derived.current.projectId, id, title: derived.current.title, allowances, includes } });
     if (next) {
       setList(next);
-      await navigate(href('roles', id));
+      if (onDone) onDone();
+      else await navigate(href('roles', id));
     }
   };
   const remove = async (): Promise<void> => {
@@ -169,7 +209,8 @@ function useRoleEditorController({ initial, roleId, change, reload }: {
     if (next) {
       setList(next);
       setRemoved(true);
-      await navigate(href('roles'));
+      if (onDone) onDone();
+      else await navigate(href('roles'));
     }
   };
   const toggleInclude = (targetId: string): void => {
@@ -187,7 +228,7 @@ function useRoleEditorController({ initial, roleId, change, reload }: {
   };
 }
 
-function RoleEditorBody({ s }: { s: ReturnType<typeof useRoleEditorController> }): ReactElement {
+function RoleEditorBody({ s, onCancel }: { s: ReturnType<typeof useRoleEditorController>; onCancel?: () => void }): ReactElement {
   return (
     <>
       <form className="wb-access__form"
@@ -227,12 +268,18 @@ function RoleEditorBody({ s }: { s: ReturnType<typeof useRoleEditorController> }
               <button type="button"
                       className="wb-button wb-button--danger-muted"
                       disabled={s.disabled}
-                      onClick={() => s.setDeleting(true)}>Delete role</button>
+                      onClick={() => s.setDeleting(true)}><TrashIcon />Delete role</button>
             ) : <span />}
             <div className="wb-form-footer__primary">
+              {onCancel ? (
+                <button type="button"
+                        className="wb-button"
+                        disabled={s.mutation.busy}
+                        onClick={onCancel}>Cancel</button>
+              ) : null}
               <button type="submit"
                       className="wb-button wb-button--main"
-                      disabled={s.disabled || s.invalid}>{s.mutation.busy ? 'Working…' : 'Save role'}</button>
+                      disabled={s.disabled || s.invalid}><SaveCheckIcon />{s.mutation.busy ? 'Working…' : 'Save role'}</button>
             </div>
           </div>
         ) : null}
@@ -253,11 +300,33 @@ function RoleEditorBody({ s }: { s: ReturnType<typeof useRoleEditorController> }
 }
 
 function RoleEditor(props: {
-  initial: ISitePeople; roleId: string; change: IMembersState['change']; reload: IMembersState['reload'];
+  initial: ISitePeople;
+  roleId: string;
+  change: IMembersState['change'];
+  reload: IMembersState['reload'];
+  modal?: boolean;
+  onDone?: () => void;
+  onCancel?: () => void;
 }): ReactElement {
   const s = useRoleEditorController(props);
   const emptyMessage = s.removed ? 'This role was deleted.' : (!s.creating && !s.original) ? 'This role is unavailable.' : null;
   const heading = s.creating ? 'Create role' : s.original?.title ?? 'Role';
+  if (props.modal) {
+    return (
+      <div className="wb-access"
+           data-test-id="workbench-role-page"
+           aria-busy={s.mutation.busy}
+           data-frozen={s.mutation.busy || undefined}>
+        <MemberChangeProblem mutation={s.mutation}
+                             list={s.list}
+                             reload={s.refresh} />
+        {emptyMessage ? <div className="wb-empty wb-empty--open"><p>{emptyMessage}</p></div> : (
+          <RoleEditorBody s={s}
+                          onCancel={props.onCancel} />
+        )}
+      </div>
+    );
+  }
   return (
     <section className="wb-page wb-page--narrow wb-access"
              data-test-id="workbench-role-page"
@@ -275,7 +344,7 @@ function RoleEditor(props: {
       <MemberChangeProblem mutation={s.mutation}
                            list={s.list}
                            reload={s.refresh} />
-      {emptyMessage ? <div className="wb-empty"><p>{emptyMessage}</p></div> : <RoleEditorBody s={s} />}
+      {emptyMessage ? <div className="wb-empty wb-empty--open"><p>{emptyMessage}</p></div> : <RoleEditorBody s={s} />}
     </section>
   );
 }

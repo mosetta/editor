@@ -6,6 +6,7 @@ import type { ISelectOption } from '@mosetta/ui';
 import '@mosetta/ui/select.css';
 import { SecretsPolicy } from './secretsClient';
 import type { ISaveSecretInput } from './secretsClient';
+import { RotateIcon, SaveCheckIcon } from './workbenchIcons';
 
 export interface IRotateTarget {
   readonly scope: string;
@@ -117,6 +118,7 @@ export interface ISecretFormProps {
   readonly tilesByNamespace: Readonly<Record<string, readonly string[]>>;
   readonly busy: boolean;
   readonly rotating: IRotateTarget | null;
+  readonly modal?: boolean;
   readonly onCancelRotate: () => void;
   readonly onSave: (input: ISaveSecretInput) => Promise<boolean>;
 }
@@ -159,7 +161,7 @@ function SecretFormHeader(props: {
 }
 
 export function SecretForm(props: ISecretFormProps): ReactElement {
-  const { own, namespaces, tilesByNamespace, busy, rotating, onCancelRotate, onSave } = props;
+  const { own, namespaces, tilesByNamespace, busy, rotating, modal, onCancelRotate, onSave } = props;
   const [name, setName] = useState('');
   const [value, setValue] = useState('');
   const [secret, setSecret] = useState(true);
@@ -205,12 +207,14 @@ export function SecretForm(props: ISecretFormProps): ReactElement {
   };
 
   return (
-    <form className="wb-panel wb-secrets__form"
+    <form className={modal ? 'wb-modal-form wb-secrets__form' : 'wb-panel wb-secrets__form'}
           data-test-id="site-secret-form"
           onSubmit={(e) => void submit(e)}>
-      <SecretFormHeader rotating={rotating}
-                        busy={busy}
-                        onReset={resetForm} />
+      {modal ? null : (
+        <SecretFormHeader rotating={rotating}
+                          busy={busy}
+                          onReset={resetForm} />
+      )}
       <ScopeFields own={own}
                    namespaces={namespaces}
                    namespace={namespace}
@@ -241,11 +245,21 @@ export function SecretForm(props: ISecretFormProps): ReactElement {
       <div className="wb-form-footer">
         <span className="wb-secrets__hint">{nameIssue ?? moduleIssue ?? `Target: ${scope}`}</span>
         <div className="wb-form-footer__primary">
+          {modal ? (
+            <button type="button"
+                    className="wb-button"
+                    data-test-id="site-secret-cancel-rotate"
+                    disabled={busy}
+                    onClick={resetForm}>
+              Cancel
+            </button>
+          ) : null}
           <button className="wb-button wb-button--main"
                   type="submit"
                   data-test-id="site-secret-save"
                   disabled={!canSave}>
-            {busy ? 'Saving…' : rotating ? 'Save rotated value' : 'Save'}
+            {rotating ? <RotateIcon /> : <SaveCheckIcon />}
+            {busy ? 'Saving…' : rotating ? 'Save rotated value' : 'Save secret'}
           </button>
         </div>
       </div>

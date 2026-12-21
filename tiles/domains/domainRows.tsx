@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import type { FormEvent, ReactElement } from 'react';
+import { ConfirmDialog } from '@mosetta/ui';
+import '@mosetta/ui/dialog.css';
+import { CheckCircleIcon, ExternalLinkIcon, PlusIcon, TrashIcon } from '../content/workbenchIcons';
 import type { IProjectDomain } from './domainsCommon';
 
-export function AddDomainForm({ busy, onAdd }: {
+export function AddDomainForm({ busy, onAdd, onCancel }: {
   readonly busy: boolean;
   readonly onAdd: (domain: string) => Promise<boolean>;
+  readonly onCancel?: () => void;
 }): ReactElement {
   const [domain, setDomain] = useState('');
   const trimmed = domain.trim();
@@ -14,9 +18,9 @@ export function AddDomainForm({ busy, onAdd }: {
     if (await onAdd(trimmed)) setDomain('');
   };
   return (
-    <form className="wb-domains__form"
+    <form className="wb-modal-form"
           onSubmit={(event) => void submit(event)}>
-      <label className="wb-domains__field">
+      <label className="wb-access__field">
         <span>Custom domain</span>
         <input className="wb-input"
                data-test-id="workbench-domain-input"
@@ -29,9 +33,24 @@ export function AddDomainForm({ busy, onAdd }: {
                spellCheck={false}
                onChange={(event) => setDomain(event.target.value)} />
       </label>
-      <button className="wb-button wb-button--main"
-              type="submit"
-              disabled={busy || !trimmed}>Add domain</button>
+      <div className="wb-form-footer">
+        <span />
+        <div className="wb-form-footer__primary">
+          {onCancel ? (
+            <button type="button"
+                    className="wb-button"
+                    disabled={busy}
+                    onClick={onCancel}>Cancel</button>
+          ) : null}
+          <button className="wb-button wb-button--main"
+                  type="submit"
+                  data-test-id="workbench-domain-submit"
+                  disabled={busy || !trimmed}>
+            <PlusIcon />
+            <span>Add domain</span>
+          </button>
+        </div>
+      </div>
     </form>
   );
 }
@@ -66,65 +85,91 @@ interface IDomainRowProps {
   readonly cnameTarget: string;
   readonly canManage: boolean;
   readonly busy: boolean;
+  readonly scopeClass?: string;
   readonly notice?: string;
   readonly onVerify: () => void;
   readonly onRemove: () => Promise<boolean>;
 }
 
-export function DomainRow({ item, cnameTarget, canManage, busy, notice, onVerify, onRemove }: IDomainRowProps): ReactElement {
+export function DomainRow({ item, cnameTarget, canManage, busy, scopeClass, notice, onVerify, onRemove }: IDomainRowProps): ReactElement {
   const [confirm, setConfirm] = useState(false);
   const verified = item.status === 'verified';
   return (
-    <li className="wb-panel wb-domains__record"
-        data-test-id="workbench-custom-domain"
+    <tr data-test-id="workbench-custom-domain"
         data-domain={item.domain}>
-      <div className="wb-domains__record-head">
-        <h3 className="wb-panel__title">{item.domain}</h3>
+      <td>
+        <div className="wb-domains__cell-main">
+          <strong className="wb-domains__host">{item.domain}</strong>
+          <DnsRecords item={item}
+                      cnameTarget={cnameTarget}
+                      canManage={canManage} />
+          {verified ? (
+            <p className="wb-note">Certificate status is unavailable here. Check HTTPS after routing propagates.</p>
+          ) : (
+            <p className="wb-note">HTTPS is available after ownership verification and DNS routing are complete.</p>
+          )}
+          {notice ? <p className="wb-note"
+                       role="status">{notice}</p> : null}
+        </div>
+      </td>
+      <td><span className="wb-chip">Custom</span></td>
+      <td>
         <span className={`wb-pill ${verified ? 'wb-pill--on' : 'wb-pill--warn'}`}>
           {verified ? 'Ownership verified' : 'Pending DNS'}
         </span>
-      </div>
-      <DnsRecords item={item}
-                  cnameTarget={cnameTarget}
-                  canManage={canManage} />
-      {verified ? (
-        <p className="wb-note">
-          Certificate status is unavailable here. Check HTTPS after the routing record has propagated.{' '}
-          <a className="wb-domains__link"
-             href={`https://${item.domain}`}
-             target="_blank"
-             rel="noreferrer"
-             aria-label={`Open ${item.domain} over HTTPS`}>Open over HTTPS</a>
-        </p>
-      ) : <p className="wb-note">HTTPS is available only after ownership verification and DNS routing are complete.</p>}
-      {notice ? <p className="wb-note"
-                   role="status">{notice}</p> : null}
-      {canManage ? (
-        <div className="wb-actions">
-          {!verified && !confirm ? <button className="wb-button"
-                                           type="button"
-                                           disabled={busy}
-                                           onClick={onVerify}>Verify DNS</button> : null}
-          {confirm ? (
-            <>
-              <span className="wb-note">Disconnect {item.domain} from this site?</span>
-              <button className="wb-button wb-button--danger"
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void onRemove()}>Disconnect domain</button>
-              <button className="wb-button"
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setConfirm(false)}>Cancel</button>
-            </>
-          ) : (
-            <button className="wb-button"
+      </td>
+      <td className="wb-data-table__col-actions">
+        <div className="wb-row-actions">
+          {verified ? (
+            <a className="wb-icon-btn"
+               href={`https://${item.domain}`}
+               target="_blank"
+               rel="noreferrer"
+               aria-label={`Open ${item.domain} over HTTPS`}
+               title="Open over HTTPS">
+              <ExternalLinkIcon />
+            </a>
+          ) : null}
+          {canManage && !verified ? (
+            <button className="wb-icon-btn"
                     type="button"
+                    aria-label="Verify DNS"
+                    title="Verify DNS"
+                    data-test-id="workbench-domain-verify"
                     disabled={busy}
-                    onClick={() => setConfirm(true)}>Disconnect</button>
-          )}
+                    onClick={onVerify}>
+              <CheckCircleIcon />
+            </button>
+          ) : null}
+          {canManage ? (
+            <button className="wb-icon-btn wb-icon-btn--danger"
+                    type="button"
+                    aria-label="Disconnect"
+                    title={`Disconnect ${item.domain}`}
+                    data-test-id="workbench-domain-disconnect"
+                    disabled={busy}
+                    onClick={() => setConfirm(true)}>
+              <TrashIcon />
+            </button>
+          ) : null}
         </div>
-      ) : null}
-    </li>
+        <ConfirmDialog open={confirm}
+                       title={`Disconnect ${item.domain}?`}
+                       description={`Disconnect ${item.domain} from this site? Requests to this hostname will stop routing here.`}
+                       confirmLabel="Disconnect domain"
+                       tone="danger"
+                       busy={busy}
+                       scopeClassName={scopeClass}
+                       testId="workbench-domain-disconnect-dialog"
+                       onConfirm={() => {
+                         void onRemove().then((ok) => {
+                           if (ok) setConfirm(false);
+                         });
+                       }}
+                       onCancel={() => {
+                         if (!busy) setConfirm(false);
+                       }} />
+      </td>
+    </tr>
   );
 }

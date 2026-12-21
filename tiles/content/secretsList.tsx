@@ -6,6 +6,7 @@ import '@mosetta/ui/dialog.css';
 import { SecretsPolicy } from './secretsClient';
 import type { IProjectSecret, IScopeSecretGroup } from './secretsClient';
 import type { IRotateTarget } from './secretsForm';
+import { ClearXIcon, PlusIcon, RotateIcon, TrashIcon } from './workbenchIcons';
 
 interface ISecretRowProps {
   readonly entry: IProjectSecret;
@@ -49,18 +50,22 @@ function SecretRow(props: ISecretRowProps): ReactElement {
         </span>
         <div className="wb-secrets__cell wb-secrets__item-actions">
           <button type="button"
-                  className="wb-button"
+                  className="wb-icon-btn"
+                  aria-label={`Rotate ${entry.name}`}
+                  title={`Rotate ${entry.name}`}
                   data-test-id="site-secret-rotate"
                   disabled={busy}
                   onClick={onRotate}>
-            Rotate
+            <RotateIcon />
           </button>
           <button type="button"
-                  className="wb-button"
+                  className="wb-icon-btn wb-icon-btn--danger"
+                  aria-label={`Remove ${entry.name}`}
+                  title={`Remove ${entry.name}`}
                   data-test-id="site-secret-remove"
                   disabled={busy}
                   onClick={onStartRemove}>
-            Remove
+            <TrashIcon />
           </button>
         </div>
       </div>
@@ -180,12 +185,13 @@ export interface ISecretsListProps {
   readonly secrets: readonly IProjectSecret[];
   readonly own: string;
   readonly busy: boolean;
+  readonly onCreate?: () => void;
   readonly onRotate: (target: IRotateTarget) => void;
   readonly onRemove: (scope: string, name: string) => Promise<boolean>;
 }
 
 export function SecretsList(props: ISecretsListProps): ReactElement {
-  const { secrets, own, busy, onRotate, onRemove } = props;
+  const { secrets, own, busy, onCreate, onRotate, onRemove } = props;
   const [query, setQuery] = useState('');
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
@@ -211,9 +217,18 @@ export function SecretsList(props: ISecretsListProps): ReactElement {
 
   if (!secrets.length) {
     return (
-      <div className="wb-empty"
+      <div className="wb-empty wb-empty--open"
            data-test-id="site-secrets-empty">
         <p>No secrets or server settings are configured for this project yet.</p>
+        {onCreate ? (
+          <button type="button"
+                  className="wb-button wb-button--main"
+                  data-test-id="site-secrets-empty-create"
+                  onClick={onCreate}>
+            <PlusIcon />
+            <span>Create secret</span>
+          </button>
+        ) : null}
       </div>
     );
   }
@@ -233,7 +248,8 @@ export function SecretsList(props: ISecretsListProps): ReactElement {
                   className="wb-button"
                   data-test-id="site-secrets-search-clear"
                   onClick={() => setQuery('')}>
-            Clear
+            <ClearXIcon />
+            <span>Clear</span>
           </button>
         ) : null}
       </div>

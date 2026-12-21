@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import type { IManagedProjectNotes, IProjectJournalEntry, IProjectResource } from '@mosetta/content';
 import { SafeMarkdown, SafeMarkdownView } from '@mosetta/app-kit/markdown';
 import '@mosetta/app-kit/markdown.css';
+import { TrashIcon } from '../content/workbenchIcons';
 import { RepositoryIcon, SiteIcon } from '../workbenchHome/repositoryPicker';
 import { MemoryNotesEditor } from './memoryNotesEditor';
 import { MemoryModel } from './memoryModel';
@@ -44,7 +45,8 @@ function ResourceDetail({ resource, unlinking, onUnlink }: {
                         data-test-id="wb-memory-resource-unlink-confirm"
                         disabled={unlinking}
                         onClick={() => void onUnlink(resource).then(() => setConfirming(false))}>
-                  {unlinking ? 'Unlinking…' : 'Confirm unlink'}
+                  <TrashIcon />
+                  <span>{unlinking ? 'Unlinking…' : 'Confirm unlink'}</span>
                 </button>
                 <button type="button"
                         className="wb-button"
@@ -58,7 +60,8 @@ function ResourceDetail({ resource, unlinking, onUnlink }: {
                       className="wb-button wb-button--danger-muted"
                       data-test-id="wb-memory-resource-unlink"
                       onClick={() => setConfirming(true)}>
-                Unlink
+                <TrashIcon />
+                <span>Unlink</span>
               </button>
             )}
           </div>

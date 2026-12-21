@@ -8,12 +8,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { IManagedProjectNotes, IProjectHomeMemory, IProjectResource } from '@mosetta/content';
-import { useRoute } from '@mosetta/react';
+import { useComponent, useRoute } from '@mosetta/react';
+import { tileScopeClass } from '@mosetta/react/internal';
 import { useServerActionCall } from '@mosetta/react/server-action';
-import { Select } from '@mosetta/ui';
+import { Modal, Select } from '@mosetta/ui';
 import type { ISelectOption } from '@mosetta/ui';
+import '@mosetta/ui/dialog.css';
 import '@mosetta/ui/select.css';
 import '../content/workbenchPage.css';
+import '../workbenchHome/workbenchAccess.css';
 import { useHostDescription } from '../workbench/projectInfo';
 import { useSelectedScope } from '../workbench/selectedScope';
 import { WorkbenchAddress } from '../workbench/workbenchAddress';
@@ -27,6 +30,7 @@ import { MemoryDetailPane } from './memoryDetailPane';
 import { MemoryEmptyState, MemoryHeader, MemoryStateGuard, MemoryTabs, ProjectMemoryList } from './memoryListParts';
 import { MEMORY_JOURNAL_LIMIT, MemoryModel } from './memoryModel';
 import type { TMemoryTab, TProjectMemoryFilter } from './memoryModel';
+import { MemoryNotesEditor } from './memoryNotesEditor';
 import { MemoryPersonalPane } from './memoryPersonalPane';
 import { MemoryResourceForm } from './memoryResourceForm';
 import './memoryView.css';
@@ -76,6 +80,7 @@ function useProjectMemoryLoader(known: boolean, canRead: boolean | null, reloadN
 /** Main `/workbench/memory` view showing shared Project memory and isolated Personal memory. */
 export function MemoryView(): ReactElement {
   const route = useRoute();
+  const scopeClass = tileScopeClass(useComponent().reference);
   const pathname = route?.path ?? (typeof window === 'undefined' ? '/workbench/memory' : window.location.pathname);
   const base = WorkbenchAddress.basePathOf(route?.pattern ?? null, pathname);
   const selectedScope = useSelectedScope();
@@ -91,8 +96,7 @@ export function MemoryView(): ReactElement {
   const [filter, setFilter] = useState<TProjectMemoryFilter>('all');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [forceNotesView, setForceNotesView] = useState(false);
-  const [startEditingNotes, setStartEditingNotes] = useState(false);
+  const [notesModalOpen, setNotesModalOpen] = useState(false);
   const [addingResource, setAddingResource] = useState<'repository' | 'site' | null>(null);
   const [mutating, setMutating] = useState(false);
   const [mutationError, setMutationError] = useState<string | null>(null);
@@ -107,13 +111,12 @@ export function MemoryView(): ReactElement {
   );
 
   const effectiveSelected = useMemo(() => {
-    if (forceNotesView) return entries.find((e) => e.kind === 'notes') ?? null;
     if (selectedId) {
       const match = filtered.find((e) => e.id === selectedId) ?? entries.find((e) => e.id === selectedId);
       if (match) return match;
     }
     return filtered[0] ?? null;
-  }, [entries, filtered, selectedId, forceNotesView]);
+  }, [entries, filtered, selectedId]);
 
   const notes = state.status === 'ready' ? state.memory.notes : null;
   const noteScope = notes?.scopeId ?? selectedScope;
@@ -135,8 +138,7 @@ export function MemoryView(): ReactElement {
   const handleNotesSaved = useCallback((updated: IManagedProjectNotes): void => {
     setState((prev) => (prev.status === 'ready' ? { status: 'ready', memory: { ...prev.memory, notes: updated } } : prev));
     setSelectedId('notes');
-    setForceNotesView(false);
-    setStartEditingNotes(false);
+    setNotesModalOpen(false);
   }, [setState]);
 
   const handleNotesReloaded = useCallback((fresh: IManagedProjectNotes | null): void => {
@@ -179,23 +181,21 @@ export function MemoryView(): ReactElement {
     }
   }, [unlinkResource]);
 
-  const openNotesEditor = (): void => {
+  const openNotesModal = (): void => {
     setActiveTab('project');
-    setForceNotesView(true);
-    setStartEditingNotes(true);
-    setSelectedId('notes');
     setAddingResource(null);
+    setNotesModalOpen(true);
   };
 
   return (
-    <div className="wb-page wb-memory"
+    <div className="wb-page wb-access wb-memory"
          data-test-id="wb-memory-page">
       <MemoryHeader activeTab={activeTab}
                     totalCount={state.status === 'ready' ? entries.length : null}
                     hasNotes={Boolean(notes?.text.trim())}
                     canEditNotes={canEditNotes && state.status === 'ready'}
                     hasRepositories={Boolean(repositories)}
-                    onWriteNotes={openNotesEditor}
+                    onWriteNotes={openNotesModal}
                     onAddResource={(kind) => {
                       setMutationError(null);
                       setAddingResource(kind);
@@ -218,23 +218,13 @@ export function MemoryView(): ReactElement {
       ) : (
         <section className="wb-memory__project"
                  data-test-id="wb-memory-project-pane">
-          {mutationError ? (
+          {mutationError && !addingResource ? (
             <p className="wb-problem"
                data-test-id="wb-memory-mutation-error"
                role="alert">{mutationError}</p>
           ) : null}
-          {addingResource ? (
-            <MemoryResourceForm mode={addingResource}
-                                repositories={repositories}
-                                resources={state.memory.resources}
-                                busy={mutating}
-                                onLink={handleLinkResource}
-                                onClose={() => setAddingResource(null)} />
-          ) : null}
-          {entries.length === 0 && !forceNotesView ? (
-            <MemoryEmptyState canEditNotes={canEditNotes}
-                              onWriteNotes={openNotesEditor}
-                              onLinkSite={() => setAddingResource('site')} />
+          {entries.length === 0 ? (
+            <MemoryEmptyState />
           ) : (
             <>
               <div className="wb-memory__toolbar">
@@ -254,43 +244,86 @@ export function MemoryView(): ReactElement {
                           onChange={(value) => setFilter(value as TProjectMemoryFilter)} />
                 </div>
               </div>
-              <div className="wb-memory__split">
-                <div className="wb-memory__list-col">
-                  <ProjectMemoryList entries={filtered}
-                                     selectedId={effectiveSelected?.id ?? null}
-                                     query={query}
-                                     filter={filter}
-                                     onSelect={(item) => {
-                                       setForceNotesView(false);
-                                       setStartEditingNotes(false);
-                                       setSelectedId(item.id);
-                                     }}
-                                     onClearFilters={() => {
-                                       setQuery('');
-                                       setFilter('all');
-                                     }} />
-                </div>
-                <div className="wb-memory__detail-col">
+              <ProjectMemoryList entries={filtered}
+                                 selectedId={effectiveSelected?.id ?? null}
+                                 query={query}
+                                 filter={filter}
+                                 onSelect={(item) => setSelectedId(item.id)}
+                                 onClearFilters={() => {
+                                   setQuery('');
+                                   setFilter('all');
+                                 }} />
+              {effectiveSelected ? (
+                <div className="wb-memory__detail-open">
                   <MemoryDetailPane selected={effectiveSelected}
                                     notes={notes}
-                                    forceNotesView={forceNotesView}
-                                    startEditingNotes={startEditingNotes}
+                                    forceNotesView={false}
+                                    startEditingNotes={false}
                                     canEditNotes={canEditNotes}
                                     selectedScope={selectedScope}
                                     unlinking={mutating}
                                     onNotesSaved={handleNotesSaved}
                                     onNotesReloaded={handleNotesReloaded}
-                                    onNotesEditingChange={(isEditing) => {
-                                      if (!isEditing) {
-                                        setStartEditingNotes(false);
-                                        if (!notes?.text.trim()) setForceNotesView(false);
-                                      }
-                                    }}
+                                    onNotesEditingChange={() => undefined}
                                     onUnlinkResource={handleUnlinkResource} />
                 </div>
-              </div>
+              ) : null}
             </>
           )}
+          <Modal open={addingResource !== null}
+                 title={addingResource === 'repository' ? 'Link repository' : 'Link URL'}
+                 description={addingResource === 'repository'
+                   ? 'Connect a GitHub repository so teammates and the assistant can consult it.'
+                   : 'Add a reference site or documentation URL so teammates and the assistant can consult it.'}
+                 size="md"
+                 scopeClassName={scopeClass}
+                 testId="wb-memory-resource-modal"
+                 closeDisabled={mutating}
+                 onClose={() => {
+                   if (!mutating) {
+                     setAddingResource(null);
+                     setMutationError(null);
+                   }
+                 }}>
+            {mutationError ? (
+              <p className="wb-problem"
+                 data-test-id="wb-memory-mutation-error"
+                 role="alert">{mutationError}</p>
+            ) : null}
+            {addingResource ? (
+              <MemoryResourceForm mode={addingResource}
+                                  repositories={repositories}
+                                  resources={state.memory.resources}
+                                  busy={mutating}
+                                  modal
+                                  onLink={handleLinkResource}
+                                  onClose={() => {
+                                    if (!mutating) {
+                                      setAddingResource(null);
+                                      setMutationError(null);
+                                    }
+                                  }} />
+            ) : null}
+          </Modal>
+          <Modal open={notesModalOpen}
+                 title={notes?.text.trim() ? 'Edit project notes' : 'Create project note'}
+                 description="Shared Markdown context loaded at the start of every assistant session for this project."
+                 size="md"
+                 className="wb-modal--wide"
+                 scopeClassName={scopeClass}
+                 testId="wb-memory-notes-modal"
+                 onClose={() => setNotesModalOpen(false)}>
+            <MemoryNotesEditor notes={notes}
+                               canEdit={canEditNotes}
+                               selectedScope={selectedScope}
+                               startEditing
+                               modal
+                               onSaved={handleNotesSaved}
+                               onReloaded={handleNotesReloaded}
+                               onEditingChange={(isEditing) => {
+                                 if (!isEditing) setNotesModalOpen(false);
+                               }} />
+          </Modal>
         </section>
       )}
     </div>

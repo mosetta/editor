@@ -17,7 +17,7 @@ import { PaletteToggle } from './palettesSwitch';
 import type { IPalettesSwitch } from './palettesSwitch';
 import { PreviewZoomModal } from './previewZoomModal';
 import type { IZoomedSpecimen } from './previewZoomModal';
-import { SpecimenCard, SpecimenGrid } from './specimenCard';
+import { SpecimenCard, SpecimenGrid, specimenSkylineItem } from './specimenCard';
 import { EntityBadge } from '../workbench/entityBadge';
 
 export const DISTRIBUTION_PARAM = 'palette';
@@ -278,14 +278,16 @@ export function DistributionDetailView(props: IDistributionDetailProps): ReactEl
       <section className="distributions__blocks">
         <h2 className="distributions__section-title">Blocks <span className="wb-pill">{blockCount}</span></h2>
         {draft ? <DraftVersion palette={shown.namespace} draft={draft} /> : (
-          <SpecimenGrid key={shown.id}>
-            {(mountQueue) => blocks.map((c, index) => (
+          <SpecimenGrid key={shown.id}
+                        items={blocks.map(specimenSkylineItem)}>
+            {(mountQueue, layout) => blocks.map((c, index) => (
               <SpecimenCard key={c.id}
                             component={c}
                             order={index}
                             queue={mountQueue}
                             libraryRoot={libraryRoot}
                             latest={latest}
+                            placement={layout?.byId.get(c.id)}
                             onOpen={() => onOpenBlock(c.reference.name)}
                             onZoom={setZoomed} />
             ))}

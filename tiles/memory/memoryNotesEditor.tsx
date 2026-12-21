@@ -5,6 +5,7 @@ import type { IManagedProjectNotes } from '@mosetta/content';
 import { useServerActionCall } from '@mosetta/react/server-action';
 import { SafeMarkdownView } from '@mosetta/app-kit/markdown';
 import '@mosetta/app-kit/markdown.css';
+import { EditPencilIcon, PlusIcon } from '../content/workbenchIcons';
 import { readNotesToken, writeNotesToken } from './memoryCommon';
 import { MemoryModel } from './memoryModel';
 import { NotesEditForm, NotesMetadata } from './memoryNotesForm';
@@ -14,6 +15,7 @@ export interface IMemoryNotesEditorProps {
   readonly canEdit: boolean;
   readonly selectedScope: string;
   readonly startEditing?: boolean;
+  readonly modal?: boolean;
   readonly onSaved: (next: IManagedProjectNotes) => void;
   readonly onReloaded: (next: IManagedProjectNotes | null) => void;
   readonly onEditingChange?: (editing: boolean) => void;
@@ -21,7 +23,7 @@ export interface IMemoryNotesEditorProps {
 
 /** Displays Project Notes as safe Markdown and provides revision-checked editing. */
 export function MemoryNotesEditor(props: IMemoryNotesEditorProps): ReactElement {
-  const { notes, canEdit, selectedScope, startEditing = false, onSaved, onReloaded, onEditingChange } = props;
+  const { notes, canEdit, selectedScope, startEditing = false, modal = false, onSaved, onReloaded, onEditingChange } = props;
   const readNotes = useServerActionCall(readNotesToken);
   const writeNotes = useServerActionCall(writeNotesToken);
 
@@ -136,30 +138,33 @@ export function MemoryNotesEditor(props: IMemoryNotesEditorProps): ReactElement 
   };
 
   return (
-    <article className="wb-panel wb-memory__detail-card"
+    <article className={modal ? 'wb-modal-form' : 'wb-panel wb-memory__detail-card'}
              data-test-id="wb-memory-notes-detail">
-      <div className="wb-memory__detail-head">
-        <div>
-          <span className="wb-pill wb-pill--on">Notes</span>
-          <h2 className="wb-memory__detail-title">Project notes</h2>
-          <p className="wb-panel__lead">
-            Shared context loaded at the start of every assistant session for this project.
-          </p>
+      {modal ? null : (
+        <div className="wb-memory__detail-head">
+          <div>
+            <span className="wb-pill wb-pill--on">Notes</span>
+            <h2 className="wb-memory__detail-title">Project notes</h2>
+            <p className="wb-panel__lead">
+              Shared context loaded at the start of every assistant session for this project.
+            </p>
+          </div>
+          {!editing ? (
+            canEdit ? (
+              <button type="button"
+                      className="wb-button wb-button--main"
+                      data-test-id="wb-memory-notes-edit"
+                      onClick={beginEdit}>
+                {notes?.text.trim() ? <EditPencilIcon /> : <PlusIcon />}
+                <span>{notes?.text.trim() ? 'Edit notes' : 'Write notes'}</span>
+              </button>
+            ) : (
+              <span className="wb-pill"
+                    data-test-id="wb-memory-notes-readonly">Read-only</span>
+            )
+          ) : null}
         </div>
-        {!editing ? (
-          canEdit ? (
-            <button type="button"
-                    className="wb-button wb-button--main"
-                    data-test-id="wb-memory-notes-edit"
-                    onClick={beginEdit}>
-              {notes?.text.trim() ? 'Edit notes' : 'Write notes'}
-            </button>
-          ) : (
-            <span className="wb-pill"
-                  data-test-id="wb-memory-notes-readonly">Read-only</span>
-          )
-        ) : null}
-      </div>
+      )}
       <NotesMetadata notes={notes}
                      selectedScope={selectedScope} />
       {editing ? (

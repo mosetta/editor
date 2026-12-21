@@ -208,6 +208,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   padding: 7px 14px;
   border: 1px solid var(--nc-border-strong);
   border-radius: 8px;
@@ -217,6 +218,10 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.wb-button svg {
+  flex: none;
 }
 
 .wb-button:hover {
@@ -315,6 +320,55 @@ select.wb-input {
 
 .wb-empty p {
   margin: 0;
+}
+
+.wb-empty--open {
+  align-items: center;
+  justify-content: center;
+  max-width: none;
+  padding: 40px 24px;
+  border: 1px solid var(--nc-border);
+  border-radius: 12px;
+  background: var(--nc-surface);
+  text-align: center;
+}
+
+.wb-empty--open p {
+  max-width: 480px;
+}
+
+.wb-modal--wide {
+  max-width: min(760px, calc(100vw - 32px));
+}
+
+.wb-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wb-table__title-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nc-ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.wb-table__title-btn:hover {
+  color: var(--nc-accent);
+}
+
+.wb-table__title-btn--mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.94em;
 }
 
 /* an item's page: one block of what it is, then the blocks of what it does */

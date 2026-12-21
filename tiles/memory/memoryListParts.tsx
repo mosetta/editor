@@ -1,5 +1,6 @@
 // Header, visibility tabs, status guards, and shared project memory list subcomponents for `/workbench/memory`.
 import type { ReactElement } from 'react';
+import { ClearXIcon, EditPencilIcon, LinkChainIcon, PlusIcon, RefreshIcon, RepoBookIcon } from '../content/workbenchIcons';
 import { WorkbenchSkeleton } from '../content/workbenchSkeleton';
 import { MemoryModel } from './memoryModel';
 import type { IProjectMemoryItem, TMemoryTab, TProjectMemoryFilter } from './memoryModel';
@@ -34,39 +35,21 @@ export function MemoryStateGuard({ status, message, onRetry }: {
                 className="wb-button"
                 data-test-id="wb-memory-retry"
                 onClick={onRetry}>
-          Retry
+          <RefreshIcon />
+          <span>Retry</span>
         </button>
       </div>
     </div>
   );
 }
 
-export function MemoryEmptyState({ canEditNotes, onWriteNotes, onLinkSite }: {
-  readonly canEditNotes: boolean;
-  readonly onWriteNotes: () => void;
-  readonly onLinkSite: () => void;
-}): ReactElement {
+export function MemoryEmptyState(): ReactElement {
   return (
-    <div className="wb-empty"
+    <div className="wb-empty wb-empty--open"
          data-test-id="wb-memory-empty">
       <p>
-        No project memory records yet. Write project notes or link a repository or website so the assistant starts with the right context.
+        No project memory records yet. Use the actions above to create project notes or link a repository or web URL so the assistant starts with the right context.
       </p>
-      {canEditNotes ? (
-        <div className="wb-actions">
-          <button type="button"
-                  className="wb-button wb-button--main"
-                  data-test-id="wb-memory-empty-create-notes"
-                  onClick={onWriteNotes}>
-            Write project notes
-          </button>
-          <button type="button"
-                  className="wb-button"
-                  onClick={onLinkSite}>
-            Link a website
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -109,21 +92,24 @@ export function MemoryHeader({ activeTab, totalCount, hasNotes, canEditNotes, ha
                   className="wb-button wb-button--main"
                   data-test-id="wb-memory-header-notes-btn"
                   onClick={onWriteNotes}>
-            {hasNotes ? 'Edit notes' : 'Create notes'}
+            {hasNotes ? <EditPencilIcon /> : <PlusIcon />}
+            <span>{hasNotes ? 'Edit notes' : 'Create note'}</span>
           </button>
           {hasRepositories ? (
             <button type="button"
                     className="wb-button"
                     data-test-id="wb-memory-link-repo-btn"
                     onClick={() => onAddResource('repository')}>
-              Link repository
+              <RepoBookIcon />
+              <span>Link repository</span>
             </button>
           ) : null}
           <button type="button"
                   className="wb-button"
                   data-test-id="wb-memory-link-site-btn"
                   onClick={() => onAddResource('site')}>
-            Link URL
+            <LinkChainIcon />
+            <span>Link URL</span>
           </button>
         </div>
       ) : null}
@@ -171,49 +157,74 @@ export function ProjectMemoryList({ entries, selectedId, query, filter, onSelect
 }): ReactElement {
   if (entries.length === 0) {
     return (
-      <div className="wb-empty"
+      <div className="wb-empty wb-empty--open"
            data-test-id="wb-memory-no-match">
         <p>No project memory records match {query.trim() ? `“${query.trim()}”` : `the “${filter}” filter`}.</p>
         <button type="button"
                 className="wb-button"
                 data-test-id="wb-memory-clear-filters"
                 onClick={onClearFilters}>
-          Reset filters
+          <ClearXIcon />
+          <span>Reset filters</span>
         </button>
       </div>
     );
   }
   return (
-    <ul className="wb-memory__list"
-        data-test-id="wb-memory-list">
-      {entries.map((entry) => {
-        const active = entry.id === selectedId;
-        return (
-          <li key={entry.id}>
-            <button type="button"
-                    className={`wb-memory__item${active ? ' wb-memory__item--active' : ''}`}
-                    data-test-id="wb-memory-item"
-                    data-memory-kind={entry.kind}
-                    data-memory-id={entry.id}
-                    aria-current={active ? 'true' : undefined}
-                    onClick={() => onSelect(entry)}>
-              <span className="wb-memory__item-top">
-                <span className={KIND_PILL_CLASS[entry.kind]}>{KIND_LABELS[entry.kind]}</span>
-                <span className="wb-memory__item-age">{MemoryModel.formatFreshness(entry.updatedAt)}</span>
-              </span>
-              <span className="wb-memory__item-title">{entry.title}</span>
-              <span className="wb-memory__item-excerpt">{entry.excerpt}</span>
-              <span className="wb-memory__item-meta">
-                <span>{entry.source}</span>
-                <span>·</span>
-                <span className="wb-memory__item-scope">{entry.scopeId}</span>
-                <span>·</span>
-                <span>{entry.format}</span>
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="wb-table-wrap">
+      <table className="wb-data-table wb-memory__table"
+             aria-label="Project memory entries"
+             data-test-id="wb-memory-list">
+        <thead>
+          <tr>
+            <th style={{ width: '115px' }}>Type</th>
+            <th>Entry</th>
+            <th style={{ width: '18%' }}>Source</th>
+            <th style={{ width: '14%' }}>Scope</th>
+            <th style={{ width: '14%' }}>Updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map((entry) => {
+            const active = entry.id === selectedId;
+            return (
+              <tr key={entry.id}
+                  className={active ? 'wb-memory__row wb-memory__row--active' : 'wb-memory__row'}
+                  data-test-id="wb-memory-item"
+                  data-memory-kind={entry.kind}
+                  data-memory-id={entry.id}
+                  aria-selected={active || undefined}
+                  onClick={() => onSelect(entry)}>
+                <td>
+                  <span className={KIND_PILL_CLASS[entry.kind]}>{KIND_LABELS[entry.kind]}</span>
+                </td>
+                <td>
+                  <button type="button"
+                          className="wb-table__title-btn"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onSelect(entry);
+                          }}>{entry.title}</button>
+                  {entry.excerpt ? (
+                    <span className="wb-table__ellipsis wb-memory__row-excerpt"
+                          title={entry.excerpt}>{entry.excerpt}</span>
+                  ) : null}
+                </td>
+                <td>
+                  <span className="wb-table__ellipsis"
+                        title={entry.source}>{entry.source}</span>
+                </td>
+                <td>
+                  <span className="wb-chip">{entry.scopeId}</span>
+                </td>
+                <td>
+                  <span className="wb-memory__item-age">{MemoryModel.formatFreshness(entry.updatedAt)}</span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }

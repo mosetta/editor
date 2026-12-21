@@ -6,8 +6,10 @@ import '@mosetta/ui/select.css';
 import { PREFABS_BRANCH } from '../content/blockPickerModel';
 import type { IPickItem } from '../content/blockPickerModel';
 import type { IPickerCatalog, IPickerPalette } from '../content/usePickerCatalog';
-import { SpecimenCard, SpecimenGrid } from '../content/specimenCard';
+import { SpecimenCard, SpecimenGrid, SPECIMEN_CHROME_HEIGHT, specimenPlacementStyle } from '../content/specimenCard';
 import type { PreviewMountQueue } from '../content/previewMountQueue';
+import { PreviewSize, SPECIMEN_VIEWPORT_HEIGHT } from '../content/previewSize';
+import type { ISkylineItem, ISkylinePlacement } from '../content/skylinePacker';
 import '../content/distributions.css';
 
 interface IGridProps {
@@ -18,11 +20,12 @@ interface IGridProps {
   readonly onPick: (item: IPickItem) => void;
 }
 
-function InsertCard({ item, index, queue, grid }: {
+function InsertCard({ item, index, queue, grid, placement }: {
   readonly item: IPickItem;
   readonly index: number;
   readonly queue: PreviewMountQueue;
   readonly grid: IGridProps;
+  readonly placement?: ISkylinePlacement;
 }): ReactElement {
   const doc = item.prefab?.doc;
   const tree = useMemo(() => doc ? {
@@ -32,7 +35,8 @@ function InsertCard({ item, index, queue, grid }: {
   const ref = item.component?.reference;
   const badge = item.branch === PREFABS_BRANCH ? 'Prefabs' : item.branch;
   return (
-    <li data-active={index === active || undefined}
+    <li style={specimenPlacementStyle(placement)}
+        data-active={index === active || undefined}
         data-test-id={ref ? 'palette-item-row' : 'palette-prefab-row'}
         data-component={ref ? item.key : undefined}
         data-prefab={ref ? undefined : item.label}>
@@ -47,11 +51,30 @@ function InsertCard({ item, index, queue, grid }: {
   );
 }
 
+function insertSkylineItem(item: IPickItem, compact: boolean): ISkylineItem {
+  if (compact) return { id: item.key, span: 1, height: 112 + SPECIMEN_CHROME_HEIGHT };
+  if (item.component?.previewSize) {
+    const { wide, viewportHeight } = PreviewSize.grid(PreviewSize.resolve(item.component.previewSize));
+    return { id: item.key, span: wide ? 2 : 1, height: viewportHeight + SPECIMEN_CHROME_HEIGHT };
+  }
+  return { id: item.key, span: 1, height: SPECIMEN_VIEWPORT_HEIGHT + SPECIMEN_CHROME_HEIGHT };
+}
+
 export function TileInsertGrid(props: IGridProps): ReactElement {
+  const skylineItems = useMemo(
+    () => props.items.map((item) => insertSkylineItem(item, props.compact)),
+    [props.items, props.compact],
+  );
   return (
-    <SpecimenGrid picker>
-      {(queue) => props.items.map((item, index) => (
-        <InsertCard key={item.key} item={item} index={index} queue={queue} grid={props} />
+    <SpecimenGrid picker
+                  items={skylineItems}>
+      {(queue, layout) => props.items.map((item, index) => (
+        <InsertCard key={item.key}
+                    item={item}
+                    index={index}
+                    queue={queue}
+                    grid={props}
+                    placement={layout?.byId.get(item.key)} />
       ))}
     </SpecimenGrid>
   );

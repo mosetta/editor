@@ -4,7 +4,7 @@ import { Link } from '@mosetta/react';
 import { Select } from '@mosetta/ui';
 import '@mosetta/ui/select.css';
 import type { IPermissionScope } from '@mosetta/server-action/access';
-import { SettingsGearIcon, TrashIcon } from '../content/workbenchIcons';
+import { PlusIcon, SettingsGearIcon, TrashIcon } from '../content/workbenchIcons';
 import { SitePeopleModel } from './peopleModel';
 import type { IPermissionShown, ISitePeople, ISiteRole } from './peopleModel';
 
@@ -123,7 +123,7 @@ export function RoleCapabilitiesPanel({ list, allowances, permission, scopeId, d
           <button type="button"
                   className="wb-button"
                   disabled={disabled || !definition || alreadyAdded}
-                  onClick={onAdd}>Add capability</button>
+                  onClick={onAdd}><PlusIcon />Add capability</button>
         </>
       ) : null}
       {allowances.length ? (
@@ -139,7 +139,7 @@ export function RoleCapabilitiesPanel({ list, allowances, permission, scopeId, d
                           className="wb-button wb-access__danger-link"
                           aria-label={`Remove ${text}`}
                           disabled={disabled}
-                          onClick={() => onRemove(index)}>Remove</button>
+                          onClick={() => onRemove(index)}><TrashIcon />Remove</button>
                 ) : null}
               </li>
             );
@@ -178,10 +178,10 @@ export function RoleEffectivePanel({ list, effective, invalid, creating, hasTitl
   );
 }
 
-export function RolesTable({ data, href, busy, onAskDelete }: {
+export function RolesTable({ data, busy, onOpenRole, onAskDelete }: {
   data: ISitePeople;
-  href: (section: 'people' | 'roles', id?: string) => string;
   busy: boolean;
+  onOpenRole: (role: ISiteRole) => void;
   onAskDelete: (role: ISiteRole) => void;
 }): ReactElement {
   return (
@@ -206,8 +206,9 @@ export function RolesTable({ data, href, busy, onAskDelete }: {
                   data-role-id={role.id}>
                 <td>
                   <div className="wb-table__primary">
-                    <Link className="wb-table__title"
-                          href={href('roles', role.id)}>{role.title}</Link>
+                    <button type="button"
+                            className="wb-table__title-btn"
+                            onClick={() => onOpenRole(role)}>{role.title}</button>
                     {role.protected ? <span className="wb-pill">System</span> : null}
                   </div>
                 </td>
@@ -217,13 +218,14 @@ export function RolesTable({ data, href, busy, onAskDelete }: {
                 </td>
                 <td className="wb-data-table__col-actions">
                   <div className="wb-row-actions">
-                    <Link className="wb-icon-btn"
-                          href={href('roles', role.id)}
-                          aria-label={`${actionLabel} for ${role.title}`}
-                          title={actionLabel}
-                          data-test-id="role-settings">
+                    <button type="button"
+                            className="wb-icon-btn"
+                            aria-label={`${actionLabel} for ${role.title}`}
+                            title={actionLabel}
+                            data-test-id="role-settings"
+                            onClick={() => onOpenRole(role)}>
                       <SettingsGearIcon />
-                    </Link>
+                    </button>
                     {data.manage && !role.protected ? (
                       <button type="button"
                               className="wb-icon-btn wb-icon-btn--danger"

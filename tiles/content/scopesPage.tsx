@@ -14,6 +14,7 @@ import '../workbenchHome/workbenchAccess.css';
 import type { IScopeShown, IScopesShown, ScopeRequestError } from './scopesRepository';
 import { SCOPES_CHANGED } from './scopePicker';
 import type { IScopesHookState } from './scopePicker';
+import { PlusIcon, RefreshIcon, SaveCheckIcon, TrashIcon } from './workbenchIcons';
 import { WorkbenchSkeleton } from './workbenchSkeleton';
 import './workbenchPage.css';
 
@@ -29,7 +30,7 @@ function scopeDeleteBlockedReason(scope: IScopeShown | undefined): string | null
   return null;
 }
 
-function ScopeFormFooter({ creating, scope, disabled, busy, stale, canSave, onRequestDelete }: {
+function ScopeFormFooter({ creating, scope, disabled, busy, stale, canSave, onRequestDelete, onCancel }: {
   creating: boolean;
   scope: IScopeShown | undefined;
   disabled: boolean;
@@ -37,6 +38,7 @@ function ScopeFormFooter({ creating, scope, disabled, busy, stale, canSave, onRe
   stale: boolean;
   canSave: boolean;
   onRequestDelete: () => void;
+  onCancel?: () => void;
 }): ReactElement {
   const deleteBlocked = scopeDeleteBlockedReason(scope);
   return (
@@ -47,13 +49,20 @@ function ScopeFormFooter({ creating, scope, disabled, busy, stale, canSave, onRe
                 data-test-id="scope-delete-btn"
                 title={deleteBlocked ?? `Delete ${scope.title}`}
                 disabled={disabled || Boolean(deleteBlocked)}
-                onClick={onRequestDelete}>Delete scope</button>
+                onClick={onRequestDelete}><TrashIcon />Delete scope</button>
       ) : <span />}
       <div className="wb-form-footer__primary">
+        {onCancel ? (
+          <button type="button"
+                  className="wb-button"
+                  disabled={busy}
+                  onClick={onCancel}>Cancel</button>
+        ) : null}
         <button type="submit"
                 className="wb-button wb-button--main"
                 data-test-id="scope-save"
                 disabled={busy || stale || !canSave}>
+          {creating ? <PlusIcon /> : <SaveCheckIcon />}
           {busy ? 'Working…' : creating ? 'Create scope' : 'Save settings'}
         </button>
       </div>
@@ -63,22 +72,22 @@ function ScopeFormFooter({ creating, scope, disabled, busy, stale, canSave, onRe
 
 interface IScopeFormProps {
   creating: boolean; scope: IScopeShown | undefined; title: string | null; description: string | null;
-  permitted: boolean; stale: boolean; busy: boolean;
+  permitted: boolean; stale: boolean; busy: boolean; modal?: boolean;
   onTitle: (value: string) => void; onDescription: (value: string) => void;
-  onSubmit: () => void; onRequestDelete: () => void;
+  onSubmit: () => void; onRequestDelete: () => void; onCancel?: () => void;
 }
 
-function ScopeDetailsForm({ creating, scope, title, description, permitted, stale, busy, onTitle, onDescription, onSubmit, onRequestDelete }: IScopeFormProps): ReactElement {
+function ScopeDetailsForm({ creating, scope, title, description, permitted, stale, busy, modal, onTitle, onDescription, onSubmit, onRequestDelete, onCancel }: IScopeFormProps): ReactElement {
   const shownTitle = title ?? scope?.title ?? '';
   const shownDescription = description ?? scope?.description ?? '';
   const disabled = !permitted || stale || busy;
   return (
-    <form className="wb-panel"
+    <form className={modal ? 'wb-modal-form' : 'wb-panel'}
           onSubmit={(event) => {
             event.preventDefault();
             onSubmit();
           }}>
-      <h2 className="wb-panel__title">Scope details</h2>
+      {modal ? null : <h2 className="wb-panel__title">Scope details</h2>}
       <label className="wb-access__field">
         Title
         <input className="wb-input"
@@ -107,7 +116,8 @@ function ScopeDetailsForm({ creating, scope, title, description, permitted, stal
                          busy={busy}
                          stale={stale}
                          canSave={Boolean(shownTitle.trim())}
-                         onRequestDelete={onRequestDelete} />
+                         onRequestDelete={onRequestDelete}
+                         onCancel={onCancel} />
       ) : <p className="wb-access__note">You can view these settings.</p>}
     </form>
   );
@@ -179,9 +189,13 @@ interface IScopePageEditor {
 }
 
 function useScopePageEditor(options: {
-  readonly id: string; readonly base: string; readonly state: IScopesHookState; readonly scopesHref: (base: string, id?: string) => string;
+  readonly id: string;
+  readonly base: string;
+  readonly state: IScopesHookState;
+  readonly scopesHref: (base: string, id?: string) => string;
+  readonly onDone?: () => void;
 }): IScopePageEditor {
-  const { id, base, state, scopesHref } = options;
+  const { id, base, state, scopesHref, onDone } = options;
   const selected = useSelectedScope();
   const router = useRouter();
   const [baseline, setBaseline] = useState<IScopesShown | null>(null);
@@ -210,8 +224,12 @@ function useScopePageEditor(options: {
       const next = await state.reload();
       if (next) setBaseline(next);
       windowEvents.emit(SCOPES_CHANGED, undefined);
-      const href = WorkbenchAddress.scopeHref(scopesHref(base, result.id), selected);
-      if (!await router.navigate(href)) window.location.assign(href);
+      if (onDone) {
+        onDone();
+      } else {
+        const href = WorkbenchAddress.scopeHref(scopesHref(base, result.id), selected);
+        if (!await router.navigate(href)) window.location.assign(href);
+      }
     } catch (error) {
       if (AppError.isAppError<ScopeRequestError>(error, 'SCOPE_REQUEST') && error.status === 409) setStale(true);
       setProblem(Errors.toError(error).message);
@@ -231,8 +249,12 @@ function useScopePageEditor(options: {
       setConfirmDelete(false);
       await state.reload();
       windowEvents.emit(SCOPES_CHANGED, undefined);
-      const href = WorkbenchAddress.scopeHref(scopesHref(base), selected === scope.id ? 'common' : selected);
-      if (!await router.navigate(href)) window.location.assign(href);
+      if (onDone) {
+        onDone();
+      } else {
+        const href = WorkbenchAddress.scopeHref(scopesHref(base), selected === scope.id ? 'common' : selected);
+        if (!await router.navigate(href)) window.location.assign(href);
+      }
     } catch (error) {
       if (AppError.isAppError<ScopeRequestError>(error, 'SCOPE_REQUEST') && error.status === 409) setStale(true);
       setProblem(Errors.toError(error).message);
@@ -283,10 +305,67 @@ export function ScopePageView({ id, base, state, scopesHref }: {
       {editor.stale ? (
         <button type="button"
                 className="wb-button"
-                onClick={editor.reloadCurrent}>Reload current settings</button>
+                onClick={editor.reloadCurrent}><RefreshIcon />Reload current settings</button>
       ) : null}
       <ScopePageBody state={state}
                      editor={editor} />
     </section>
+  );
+}
+
+/** Modal body for creating or editing a scope directly over the Scopes table. */
+export function ScopeModalBody({ id, base, state, scopesHref, onClose }: {
+  id: string;
+  base: string;
+  state: IScopesHookState;
+  scopesHref: (base: string, id?: string) => string;
+  onClose: () => void;
+}): ReactElement {
+  const editor = useScopePageEditor({ id, base, state, scopesHref, onDone: onClose });
+  const shownProblem = editor.problem ?? state.problem;
+  return (
+    <div className={editor.busy ? 'wb-busy' : undefined}
+         data-test-id="workbench-scope-page"
+         aria-busy={editor.busy}
+         data-frozen={editor.busy || undefined}>
+      {shownProblem ? <p className="wb-problem"
+                         role="alert">{shownProblem}</p> : null}
+      {editor.stale ? (
+        <button type="button"
+                className="wb-button"
+                onClick={editor.reloadCurrent}><RefreshIcon />Reload current settings</button>
+      ) : null}
+      {state.data && !editor.creating && !editor.scope ? (
+        <div className="wb-empty wb-empty--open"><p>This scope is unavailable.</p></div>
+      ) : state.data ? (
+        <>
+          <ScopeDetailsForm creating={editor.creating}
+                            scope={editor.scope}
+                            title={editor.title}
+                            description={editor.description}
+                            permitted={editor.permitted}
+                            stale={editor.stale}
+                            busy={editor.busy}
+                            modal
+                            onTitle={editor.setTitle}
+                            onDescription={editor.setDescription}
+                            onSubmit={() => void editor.save()}
+                            onRequestDelete={() => editor.setConfirmDelete(true)}
+                            onCancel={onClose} />
+          <ConfirmDialog open={editor.confirmDelete}
+                         title={editor.scope ? `Delete ${editor.scope.title}?` : 'Delete scope?'}
+                         description="This empty scope will be removed permanently. Roles referencing this scope must be updated first."
+                         confirmLabel="Delete scope"
+                         tone="danger"
+                         busy={editor.busy}
+                         error={editor.problem}
+                         testId="scope-delete-dialog"
+                         onConfirm={() => void editor.remove()}
+                         onCancel={() => {
+                           if (!editor.busy) editor.setConfirmDelete(false);
+                         }} />
+        </>
+      ) : <WorkbenchSkeleton variant="form" label="Loading scope" />}
+    </div>
   );
 }

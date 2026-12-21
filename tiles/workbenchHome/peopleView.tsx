@@ -4,12 +4,14 @@
  */
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import { Link } from '@mosetta/react';
-import { ConfirmDialog, Select } from '@mosetta/ui';
+import { Link, useComponent } from '@mosetta/react';
+import { tileScopeClass } from '@mosetta/react/internal';
+import { ConfirmDialog, Modal, Select } from '@mosetta/ui';
 import '@mosetta/ui/select.css';
 import '@mosetta/ui/dialog.css';
-import { SettingsGearIcon } from '../content/workbenchIcons';
+import { PlusIcon, SettingsGearIcon, TrashIcon, UserPlusIcon } from '../content/workbenchIcons';
 import { WorkbenchSkeleton } from '../content/workbenchSkeleton';
+import { useHostDescription } from '../workbench/projectInfo';
 import { InvitationsView } from './invitationsView';
 import { SitePeopleModel } from './peopleModel';
 import type { ISitePeople, ISitePerson, ISiteRole, TPeopleChange } from './peopleModel';
@@ -25,12 +27,32 @@ function PersonAvatar({ login }: { login: string }): ReactElement {
 }
 
 export function PeopleView(): ReactElement {
-  const { data, problem, reload } = useMembers();
+  const { data, problem, change, reload } = useMembers();
+  const { info } = useHostDescription();
   const href = useMembersAddress();
+  const scopeClass = tileScopeClass(useComponent().reference);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [modalPersonId, setModalPersonId] = useState<string | null>(null);
+  const canInvite = Boolean(info?.capabilities.invitations && data?.assign);
+  const modalPerson = modalPersonId ? data?.people.find((one) => one.id === modalPersonId) : undefined;
+
   return <section className="wb-page wb-access"
                   data-test-id="workbench-people">
-    <header className="wb-page__header"><div><h1 className="wb-page__heading">People</h1>
-      <p className="wb-page__intro">See who has access to this project and which roles they hold.</p></div></header>
+    <header className="wb-page__header">
+      <div>
+        <h1 className="wb-page__heading">People</h1>
+        <p className="wb-page__intro">See who has access to this project and which roles they hold.</p>
+      </div>
+      {canInvite ? (
+        <button type="button"
+                className="wb-button wb-button--main"
+                data-test-id="invite-open"
+                onClick={() => setInviteOpen(true)}>
+          <UserPlusIcon />
+          <span>Invite</span>
+        </button>
+      ) : null}
+    </header>
     {problem ? <p className="wb-problem"
                   role="alert">{problem}</p> : null}
     {!data && !problem ? <WorkbenchSkeleton variant="table"
@@ -57,8 +79,9 @@ export function PeopleView(): ReactElement {
                     <td>
                       <div className="wb-access__identity">
                         <PersonAvatar login={person.login} />
-                        <Link className="wb-table__title"
-                              href={href('people', person.id)}>{person.login}</Link>
+                        <button type="button"
+                                className="wb-table__title-btn"
+                                onClick={() => setModalPersonId(person.id)}>{person.login}</button>
                       </div>
                     </td>
                     <td>
@@ -76,13 +99,14 @@ export function PeopleView(): ReactElement {
                     </td>
                     <td className="wb-data-table__col-actions">
                       <div className="wb-row-actions">
-                        <Link className="wb-icon-btn"
-                              href={href('people', person.id)}
-                              aria-label={`${actionLabel} for ${person.login}`}
-                              title={actionLabel}
-                              data-test-id="person-manage">
+                        <button type="button"
+                                className="wb-icon-btn"
+                                aria-label={`${actionLabel} for ${person.login}`}
+                                title={actionLabel}
+                                data-test-id="person-manage"
+                                onClick={() => setModalPersonId(person.id)}>
                           <SettingsGearIcon />
-                        </Link>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -91,9 +115,32 @@ export function PeopleView(): ReactElement {
             </tbody>
           </table>
         </div>
-      ) : <div className="wb-empty"><p>No project members to show.</p></div>}
+      ) : <div className="wb-empty wb-empty--open"><p>No project members to show.</p></div>}
       <InvitationsView people={data}
-                       reloadPeople={reload} />
+                       reloadPeople={reload}
+                       inviteOpen={inviteOpen}
+                       onCloseInvite={() => setInviteOpen(false)} />
+      <Modal open={modalPersonId !== null}
+             title={modalPerson?.login ?? 'Participant'}
+             description="Each assigned role grants all of its capabilities."
+             size="md"
+             className="wb-modal--wide"
+             scopeClassName={scopeClass}
+             testId="person-roles-modal"
+             onClose={() => {
+               setModalPersonId(null);
+               void reload();
+             }}>
+        {modalPersonId ? (
+          <PersonRoles key={modalPersonId}
+                       initial={data}
+                       personId={modalPersonId}
+                       change={change}
+                       reload={reload}
+                       modal
+                       onMutated={() => void reload()} />
+        ) : null}
+      </Modal>
     </> : null}
   </section>;
 }
@@ -127,7 +174,7 @@ function AssignedRolesSection({ list, person, disabled, href, onRevoke }: {
                   <button type="button"
                           className="wb-button wb-button--danger-muted"
                           disabled={disabled}
-                          onClick={() => onRevoke(held.roleId)}>Revoke role</button>
+                          onClick={() => onRevoke(held.roleId)}><TrashIcon />Revoke role</button>
                 ) : null}
               </li>
             );
@@ -169,15 +216,20 @@ function AssignRoleSection({ assignable, selected, disabled, onSelect, onAssign 
           </label>
           <button type="submit"
                   className="wb-button wb-button--main"
-                  disabled={!selected || disabled}>Assign role</button>
+                  disabled={!selected || disabled}><PlusIcon />Assign role</button>
         </form>
       ) : <p className="wb-access__note">This person already holds all available roles.</p>}
     </section>
   );
 }
 
-function PersonRoles({ initial, personId, change, reload }: {
-  initial: ISitePeople; personId: string; change: IMembersState['change']; reload: IMembersState['reload'];
+function PersonRoles({ initial, personId, change, reload, modal, onMutated }: {
+  initial: ISitePeople;
+  personId: string;
+  change: IMembersState['change'];
+  reload: IMembersState['reload'];
+  modal?: boolean;
+  onMutated?: () => void;
 }): ReactElement {
   const [list, setList] = useState(initial);
   const person = list.people.find((one) => one.id === personId);
@@ -199,28 +251,15 @@ function PersonRoles({ initial, personId, change, reload }: {
     if (next) {
       setList(next);
       setSelected('');
+      onMutated?.();
     }
   };
-  return (
-    <section className="wb-page wb-page--narrow wb-access"
-             data-test-id="workbench-person"
-             aria-busy={mutation.busy}
-             data-frozen={mutation.busy || undefined}>
-      <Link className="wb-back"
-            href={href('people')}>People</Link>
-      <header className="wb-page__header">
-        <div className="wb-access__identity">
-          {person ? <PersonAvatar login={person.login} /> : null}
-          <div>
-            <h1 className="wb-page__heading">{person?.login ?? 'Participant'}</h1>
-            <p className="wb-page__intro">Each assigned role grants all of its capabilities.</p>
-          </div>
-        </div>
-      </header>
+  const content = (
+    <>
       <MemberChangeProblem mutation={mutation}
                            list={list}
                            reload={refresh} />
-      {!person ? <div className="wb-empty"><p>This person no longer participates in the project.</p></div> : (
+      {!person ? <div className="wb-empty wb-empty--open"><p>This person no longer participates in the project.</p></div> : (
         <>
           <AssignedRolesSection list={list}
                                 person={person}
@@ -239,7 +278,7 @@ function PersonRoles({ initial, personId, change, reload }: {
               <button type="button"
                       className="wb-button wb-button--danger-muted"
                       disabled={disabled}
-                      onClick={() => setRemoving(true)}>Remove from project</button>
+                      onClick={() => setRemoving(true)}><TrashIcon />Remove from project</button>
             </div>
           ) : null}
           <ConfirmDialog open={removing}
@@ -255,6 +294,35 @@ function PersonRoles({ initial, personId, change, reload }: {
                          }} />
         </>
       )}
+    </>
+  );
+  if (modal) {
+    return (
+      <div className="wb-access"
+           data-test-id="workbench-person"
+           aria-busy={mutation.busy}
+           data-frozen={mutation.busy || undefined}>
+        {content}
+      </div>
+    );
+  }
+  return (
+    <section className="wb-page wb-page--narrow wb-access"
+             data-test-id="workbench-person"
+             aria-busy={mutation.busy}
+             data-frozen={mutation.busy || undefined}>
+      <Link className="wb-back"
+            href={href('people')}>People</Link>
+      <header className="wb-page__header">
+        <div className="wb-access__identity">
+          {person ? <PersonAvatar login={person.login} /> : null}
+          <div>
+            <h1 className="wb-page__heading">{person?.login ?? 'Participant'}</h1>
+            <p className="wb-page__intro">Each assigned role grants all of its capabilities.</p>
+          </div>
+        </div>
+      </header>
+      {content}
     </section>
   );
 }

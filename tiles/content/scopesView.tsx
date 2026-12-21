@@ -6,17 +6,17 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { Errors } from '@mosetta/core';
-import { Link, useRoute } from '@mosetta/react';
+import { useComponent, useRoute } from '@mosetta/react';
+import { tileScopeClass } from '@mosetta/react/internal';
 import { windowEvents } from '@mosetta/runtime/dom';
-import { ConfirmDialog } from '@mosetta/ui';
+import { ConfirmDialog, Modal } from '@mosetta/ui';
 import '@mosetta/ui/dialog.css';
-import { useSelectedScope } from '../workbench/selectedScope';
 import { NEW_ITEM, WorkbenchAddress } from '../workbench/workbenchAddress';
 import '../workbenchHome/workbenchAccess.css';
 import { SCOPES_CHANGED, ScopePicker, useScopes } from './scopePicker';
-import { ScopePageView } from './scopesPage';
+import { ScopeModalBody, ScopePageView } from './scopesPage';
 import type { IScopeShown } from './scopesRepository';
-import { SettingsGearIcon, TrashIcon } from './workbenchIcons';
+import { PlusIcon, RefreshIcon, SettingsGearIcon, TrashIcon } from './workbenchIcons';
 import { WorkbenchSkeleton } from './workbenchSkeleton';
 import './workbenchPage.css';
 import { HelpPoint } from './helpPoint';
@@ -41,10 +41,9 @@ function scopesHref(base: string, id?: string): string {
   return WorkbenchAddress.pathOfView(base, id ? { view: 'scopes', scopeId: id } : { view: 'scopes' }).pathname;
 }
 
-function ScopesTable({ scopes, base, selected, onAskDelete }: {
+function ScopesTable({ scopes, onEdit, onAskDelete }: {
   scopes: readonly IScopeShown[];
-  base: string;
-  selected: string;
+  onEdit: (scope: IScopeShown) => void;
   onAskDelete: (scope: IScopeShown) => void;
 }): ReactElement {
   return (
@@ -61,15 +60,15 @@ function ScopesTable({ scopes, base, selected, onAskDelete }: {
         <tbody>
           {scopes.map((scope) => {
             const blocked = deleteDisabledReason(scope);
-            const settingsHref = WorkbenchAddress.scopeHref(scopesHref(base, scope.id), selected);
             return (
               <tr key={scope.id}
                   data-test-id="scope-row"
                   data-scope-id={scope.id}>
                 <td>
                   <div className="wb-table__primary">
-                    <Link className="wb-table__title"
-                          href={settingsHref}>{scope.title}</Link>
+                    <button type="button"
+                            className="wb-table__title-btn"
+                            onClick={() => onEdit(scope)}>{scope.title}</button>
                     {scope.id === 'common' ? <span className="wb-pill">Default</span> : null}
                   </div>
                 </td>
@@ -79,13 +78,14 @@ function ScopesTable({ scopes, base, selected, onAskDelete }: {
                 </td>
                 <td className="wb-data-table__col-actions">
                   <div className="wb-row-actions">
-                    <Link className="wb-icon-btn"
-                          href={settingsHref}
-                          aria-label={`${scope.manage ? 'Settings' : 'Details'} for ${scope.title}`}
-                          title={scope.manage ? 'Settings' : 'Details'}
-                          data-test-id="scope-settings">
+                    <button type="button"
+                            className="wb-icon-btn"
+                            aria-label={`${scope.manage ? 'Settings' : 'Details'} for ${scope.title}`}
+                            title={scope.manage ? 'Settings' : 'Details'}
+                            data-test-id="scope-settings"
+                            onClick={() => onEdit(scope)}>
                       <SettingsGearIcon />
-                    </Link>
+                    </button>
                     <button type="button"
                             className="wb-icon-btn wb-icon-btn--danger"
                             aria-label={`Delete ${scope.title}`}
@@ -106,11 +106,13 @@ function ScopesTable({ scopes, base, selected, onAskDelete }: {
   );
 }
 
-/** Scope definitions as a compact aligned table; creating and editing opens a dedicated page. */
+/** Scope definitions as a compact aligned table; creating and editing opens a modal over the table. */
 export function ScopesView(): ReactElement {
   const base = useScopeBase();
-  const { path, data, repository, problem, reload } = useScopes();
-  const selected = useSelectedScope();
+  const state = useScopes();
+  const { path, data, repository, problem, reload } = state;
+  const scopeClass = tileScopeClass(useComponent().reference);
+  const [modalScopeId, setModalScopeId] = useState<string | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<IScopeShown | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -131,6 +133,10 @@ export function ScopesView(): ReactElement {
     }
   };
 
+  const editingScope = modalScopeId && modalScopeId !== NEW_ITEM
+    ? data?.scopes.find((one) => one.id === modalScopeId)
+    : undefined;
+
   return (
     <section className="wb-page wb-access"
              data-test-id="workbench-scopes">
@@ -143,9 +149,13 @@ export function ScopesView(): ReactElement {
           <p className="wb-page__intro">Group resources and give roles access to each group.</p>
         </div>
         {data?.create ? (
-          <Link className="wb-button wb-button--main"
-                href={WorkbenchAddress.scopeHref(scopesHref(base, NEW_ITEM), selected)}
-                data-test-id="scope-create">Create scope</Link>
+          <button type="button"
+                  className="wb-button wb-button--main"
+                  data-test-id="scope-create"
+                  onClick={() => setModalScopeId(NEW_ITEM)}>
+            <PlusIcon />
+            <span>Create scope</span>
+          </button>
         ) : null}
       </header>
       {problem ? (
@@ -154,7 +164,7 @@ export function ScopesView(): ReactElement {
           <span>{problem}</span>
           <button type="button"
                   className="wb-button"
-                  onClick={() => void reload().catch(() => undefined)}>Reload</button>
+                  onClick={() => void reload().catch(() => undefined)}><RefreshIcon />Reload</button>
         </div>
       ) : null}
       {!data && !problem ? (
@@ -163,13 +173,28 @@ export function ScopesView(): ReactElement {
       ) : null}
       {data?.scopes.length ? (
         <ScopesTable scopes={data.scopes}
-                     base={base}
-                     selected={selected}
+                     onEdit={(scope) => setModalScopeId(scope.id)}
                      onAskDelete={(scope) => {
                        setDeleteError(null);
                        setConfirmTarget(scope);
                      }} />
-      ) : data ? <div className="wb-empty"><p>No scopes available.</p></div> : null}
+      ) : data ? <div className="wb-empty wb-empty--open"><p>No scopes available.</p></div> : null}
+      <Modal open={modalScopeId !== null}
+             title={modalScopeId === NEW_ITEM ? 'Create scope' : editingScope?.title ?? 'Scope settings'}
+             description="Roles control access to the resources in this scope."
+             size="md"
+             scopeClassName={scopeClass}
+             testId="scope-editor-modal"
+             onClose={() => setModalScopeId(null)}>
+        {modalScopeId ? (
+          <ScopeModalBody key={modalScopeId}
+                          id={modalScopeId}
+                          base={base}
+                          state={state}
+                          scopesHref={scopesHref}
+                          onClose={() => setModalScopeId(null)} />
+        ) : null}
+      </Modal>
       <ConfirmDialog open={Boolean(confirmTarget)}
                      title={confirmTarget ? `Delete ${confirmTarget.title}?` : 'Delete scope?'}
                      description="This empty scope will be removed permanently. Roles referencing this scope must be updated first."
@@ -177,6 +202,7 @@ export function ScopesView(): ReactElement {
                      tone="danger"
                      busy={deleting}
                      error={deleteError}
+                     scopeClassName={scopeClass}
                      testId="scope-delete-dialog"
                      onConfirm={() => void confirmDelete()}
                      onCancel={() => {

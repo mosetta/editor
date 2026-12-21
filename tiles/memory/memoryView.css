@@ -99,6 +99,27 @@
   max-width: 100%;
 }
 
+.wb-memory__table {
+  table-layout: fixed;
+}
+
+.wb-memory__row {
+  cursor: pointer;
+}
+
+.wb-memory__row--active td {
+  background: var(--nc-accent-soft);
+}
+
+.wb-memory__row-excerpt {
+  margin-top: 2px;
+  font-size: 0.88em;
+}
+
+.wb-memory__detail-open {
+  min-width: 0;
+}
+
 .wb-memory__split {
   display: grid;
   grid-template-columns: minmax(260px, 0.92fr) minmax(0, 1.38fr);

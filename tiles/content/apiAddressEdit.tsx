@@ -14,11 +14,13 @@ import {
   publishPageToken,
   savePageDraftToken,
 } from './contentCommon';
+import { SaveCheckIcon, TrashIcon } from './workbenchIcons';
 
 export interface IAddressProps {
   readonly listed: IAddressListed;
   readonly offers: readonly IOffered[];
   readonly catalog: ICatalogCtx;
+  readonly modal?: boolean;
   readonly onChanged: () => void;
   readonly onDeleted: () => void;
 }
@@ -35,32 +37,36 @@ function AddressActionBar({ route, isAction, changed, busy, deleting, onPublish,
   onConfirmDelete: () => void;
 }): ReactElement {
   return (
-    <div className="api-view__actions">
-      <button type="button"
-              className="api-view__button api-view__button--main"
-              data-test-id="api-address-publish"
-              disabled={!changed || busy}
-              hidden={isAction}
-              onClick={onPublish}>{busy ? 'Publishing…' : 'Publish the settings'}</button>
-      {deleting ? (
-        <>
-          <span className="api-view__hint">{`Delete ${route}? Whoever calls it gets “gone”.`}</span>
+    <div className="wb-form-footer">
+      <div>
+        {deleting ? (
+          <div className="wb-actions">
+            <span className="api-view__hint">{`Delete ${route}? Whoever calls it gets “gone”.`}</span>
+            <button type="button"
+                    className="wb-button wb-button--danger"
+                    data-test-id="api-address-delete-confirm"
+                    disabled={busy}
+                    onClick={onConfirmDelete}><TrashIcon />Delete</button>
+            <button type="button"
+                    className="wb-button"
+                    onClick={onCancelDelete}>Keep it</button>
+          </div>
+        ) : (
           <button type="button"
-                  className="api-view__button api-view__button--danger"
-                  data-test-id="api-address-delete-confirm"
+                  className="wb-button wb-button--danger-muted"
+                  data-test-id="api-address-delete"
                   disabled={busy}
-                  onClick={onConfirmDelete}>Delete</button>
-          <button type="button"
-                  className="api-view__button"
-                  onClick={onCancelDelete}>Keep it</button>
-        </>
-      ) : (
+                  onClick={onAskDelete}><TrashIcon />Delete…</button>
+        )}
+      </div>
+      <div className="wb-form-footer__primary">
         <button type="button"
-                className="api-view__button"
-                data-test-id="api-address-delete"
-                disabled={busy}
-                onClick={onAskDelete}>Delete…</button>
-      )}
+                className="wb-button wb-button--main"
+                data-test-id="api-address-publish"
+                disabled={!changed || busy}
+                hidden={isAction}
+                onClick={onPublish}><SaveCheckIcon />{busy ? 'Publishing…' : 'Publish the settings'}</button>
+      </div>
     </div>
   );
 }
@@ -112,7 +118,7 @@ function useLoadedAddress(listed: IAddressListed): {
   return { doc, settings, setSettings, failed };
 }
 
-export function Address({ listed, offers, catalog, onChanged, onDeleted }: IAddressProps): ReactElement {
+export function Address({ listed, offers, catalog, modal, onChanged, onDeleted }: IAddressProps): ReactElement {
   const call = useContentCall();
   const { doc, settings, setSettings, failed } = useLoadedAddress(listed);
   const [busy, setBusy] = useState(false);
@@ -146,18 +152,18 @@ export function Address({ listed, offers, catalog, onChanged, onDeleted }: IAddr
     }
   };
 
-  if (failed) return <section className="api-view__pane"><p className="api-view__problem">{failed}</p></section>;
-  if (!doc || !settings) return <section className="api-view__pane api-view__pane--note">Reading the address…</section>;
+  if (failed) return <section className={modal ? 'wb-modal-form' : 'api-view__pane'}><p className="api-view__problem">{failed}</p></section>;
+  if (!doc || !settings) return <section className={modal ? 'wb-modal-form' : 'api-view__pane api-view__pane--note'}><p className="wb-note">Reading the address…</p></section>;
   const info = describeAddress(doc, offers);
   const url = typeof window === 'undefined' || !listed.route ? '' : `${window.location.origin}${listed.route}`;
   const changed = JSON.stringify(settings) !== JSON.stringify(doc.settings ?? {});
   return (
-    <section className={`api-view__pane${busy ? ' api-view__pane--busy' : ''}`}
+    <section className={`${modal ? 'wb-modal-form' : 'api-view__pane'}${busy ? ' api-view__pane--busy' : ''}`}
              data-test-id="api-address"
              data-address={listed.name}
              aria-busy={busy}>
       <div className="api-view__head">
-        <h2 className="api-view__title">{listed.route}</h2>
+        {modal ? null : <h2 className="api-view__title">{listed.route}</h2>}
         <span className="api-view__badge api-view__badge--handler">{info.called}</span>
         <span className="api-view__status">{listed.live ? `Live\u00A0· revision ${listed.live}` : 'Not published'}</span>
       </div>

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { Errors } from '@mosetta/core';
-import { ConfirmDialog, Select } from '@mosetta/ui';
+import { useComponent } from '@mosetta/react';
+import { tileScopeClass } from '@mosetta/react/internal';
+import { ConfirmDialog, Modal, Select } from '@mosetta/ui';
 import '@mosetta/ui/select.css';
 import '@mosetta/ui/dialog.css';
-import { CopyIcon, TrashIcon } from '../content/workbenchIcons';
+import { ClearXIcon, CopyIcon, RefreshIcon, TrashIcon, UserPlusIcon } from '../content/workbenchIcons';
 import { WorkbenchSkeleton } from '../content/workbenchSkeleton';
 import { useHostDescription } from '../workbench/projectInfo';
 import { InvitationsRepository } from './invitationsRepository';
@@ -50,23 +52,23 @@ function InvitationCreatedNotice({ made, onDismiss }: { made: ICreatedInvitation
                 onClick={() => void copyLink()}><CopyIcon /> {copied ? 'Copied' : 'Copy link'}</button>
         <button type="button"
                 className="wb-button"
-                onClick={onDismiss}>Dismiss link</button>
+                onClick={onDismiss}><ClearXIcon />Dismiss link</button>
       </div>
     </div>
   );
 }
 
-function InvitationForm({ people, selected, disabled, onChange, onSubmit }: {
+function InvitationForm({ people, selected, disabled, onChange, onSubmit, onCancel }: {
   people: ISitePeople; selected: readonly string[]; disabled: boolean;
-  onChange: (roleIds: string[]) => void; onSubmit: () => void;
+  onChange: (roleIds: string[]) => void; onSubmit: () => void; onCancel?: () => void;
 }): ReactElement {
   return (
-    <form className="wb-access__invite-form"
+    <form className="wb-modal-form"
           onSubmit={(event) => {
             event.preventDefault();
             if (selected.length) onSubmit();
           }}>
-      <label className="wb-access__field wb-access__invite-select">
+      <label className="wb-access__field">
         Roles to offer
         <Select multiple
                 searchable
@@ -79,9 +81,19 @@ function InvitationForm({ people, selected, disabled, onChange, onSubmit }: {
                 options={people.roles.map((role) => ({ value: role.id, label: role.title }))}
                 onChange={onChange} />
       </label>
-      <button type="submit"
-              className="wb-button wb-button--main"
-              disabled={disabled || !selected.length}>Create invitation</button>
+      <div className="wb-form-footer">
+        <span />
+        <div className="wb-form-footer__primary">
+          {onCancel ? (
+            <button type="button"
+                    className="wb-button"
+                    onClick={onCancel}>Cancel</button>
+          ) : null}
+          <button type="submit"
+                  className="wb-button wb-button--main"
+                  disabled={disabled || !selected.length}><UserPlusIcon />Create invitation</button>
+        </div>
+      </div>
     </form>
   );
 }
@@ -225,26 +237,38 @@ function InvitationNotice({ problem, needsReload, busy, onReload }: {
       <button type="button"
               className="wb-button"
               disabled={busy}
-              onClick={onReload}>Reload invitations and roles</button>
+              onClick={onReload}><RefreshIcon />Reload invitations and roles</button>
     </div>
   );
 }
 
 /** Mutations use the displayed revision and refresh both lists before unlocking the next action. */
-export function InvitationsView({ people, reloadPeople }: { people: ISitePeople; reloadPeople(): Promise<ISitePeople | null> }): ReactElement | null {
+export function InvitationsView({ people, reloadPeople, inviteOpen, onCloseInvite }: {
+  people: ISitePeople;
+  reloadPeople(): Promise<ISitePeople | null>;
+  inviteOpen: boolean;
+  onCloseInvite: () => void;
+}): ReactElement | null {
   const { info } = useHostDescription();
   const path = info?.capabilities.invitations;
+  const scopeClass = tileScopeClass(useComponent().reference);
   const state = useInvitationsController({ path, people, reloadPeople });
   if (!path || !people.assign) return null;
+  const closeInviteModal = (): void => {
+    if (state.busy) return;
+    state.setMade(null);
+    state.setSelected([]);
+    onCloseInvite();
+  };
   return (
-    <section className="wb-panel wb-section wb-access__invitations"
+    <section className="wb-section wb-access__invitations"
              aria-busy={state.busy}
              data-frozen={state.busy || undefined}
              data-test-id="project-invitations">
       <div className="wb-access__panel-bar">
         <div className="wb-access__panel-head">
-          <h2 className="wb-panel__title">Invitations</h2>
-          <p className="wb-panel__lead">Create a one-time link that grants the selected roles to the person who accepts it.</p>
+          <h2 className="wb-section__title">Invitations</h2>
+          <p className="wb-section__lead">One-time links that grant selected roles to the person who accepts them.</p>
         </div>
         {state.busy ? <span className="wb-access__note"
                             role="status">Working…</span> : !state.needsReload && !state.problem ? (
@@ -252,11 +276,11 @@ export function InvitationsView({ people, reloadPeople }: { people: ISitePeople;
                   className="wb-button"
                   aria-label="Reload invitations and roles"
                   disabled={state.busy}
-                  onClick={() => void state.reload()}>Reload</button>
+                  onClick={() => void state.reload()}><RefreshIcon />Reload</button>
         ) : null}
       </div>
-      {state.made ? <InvitationCreatedNotice made={state.made}
-                                             onDismiss={() => state.setMade(null)} /> : null}
+      {state.made && !inviteOpen ? <InvitationCreatedNotice made={state.made}
+                                                            onDismiss={() => state.setMade(null)} /> : null}
       {state.list || state.problem ? (
         <>
           <InvitationNotice problem={state.problem}
@@ -264,17 +288,10 @@ export function InvitationsView({ people, reloadPeople }: { people: ISitePeople;
                             busy={state.busy}
                             onReload={() => void state.reload()} />
           {state.list ? (
-            <>
-              <InvitationForm people={people}
-                              selected={state.selected}
-                              disabled={state.locked}
-                              onChange={state.setSelected}
-                              onSubmit={() => void state.change(async () => state.setMade(await state.repository.create(path, people.revision, state.selected)))} />
-              <InvitationRows list={state.list}
-                              people={people}
-                              disabled={state.locked}
-                              onAskRevoke={state.setRevokeTarget} />
-            </>
+            <InvitationRows list={state.list}
+                            people={people}
+                            disabled={state.locked}
+                            onAskRevoke={state.setRevokeTarget} />
           ) : null}
         </>
       ) : (
@@ -282,12 +299,39 @@ export function InvitationsView({ people, reloadPeople }: { people: ISitePeople;
                            rows={3}
                            label="Loading invitations" />
       )}
+      <Modal open={inviteOpen}
+             title="Create invitation"
+             description="Create a one-time link that grants the selected roles to the person who accepts it."
+             size="md"
+             scopeClassName={scopeClass}
+             testId="invite-modal"
+             closeDisabled={state.busy}
+             onClose={closeInviteModal}>
+        <div className="wb-modal-form">
+          <InvitationNotice problem={state.problem}
+                            needsReload={state.needsReload}
+                            busy={state.busy}
+                            onReload={() => void state.reload()} />
+          {state.made ? (
+            <InvitationCreatedNotice made={state.made}
+                                     onDismiss={closeInviteModal} />
+          ) : (
+            <InvitationForm people={people}
+                            selected={state.selected}
+                            disabled={state.locked}
+                            onChange={state.setSelected}
+                            onSubmit={() => void state.change(async () => state.setMade(await state.repository.create(path, people.revision, state.selected)))}
+                            onCancel={closeInviteModal} />
+          )}
+        </div>
+      </Modal>
       <ConfirmDialog open={Boolean(state.revokeTarget)}
                      title="Revoke invitation?"
                      description="Anyone holding this one-time link will no longer be able to accept it."
                      confirmLabel="Revoke invitation"
                      tone="danger"
                      busy={state.busy}
+                     scopeClassName={scopeClass}
                      testId="invitation-revoke-dialog"
                      onConfirm={() => {
                        if (state.revokeTarget) void state.change(() => state.repository.revoke(path, people.revision, state.revokeTarget!.id));

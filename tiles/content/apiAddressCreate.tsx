@@ -8,6 +8,7 @@ import { ApiOffersModel, useContentCall } from './apiClient';
 import type { ICatalogCtx, IOffered, TAddressSettings } from './apiClient';
 import { AddressSettings } from './apiSettingsForm';
 import { createPageToken, publishPageToken } from './contentCommon';
+import { PlusIcon } from './workbenchIcons';
 
 export interface IInstallTarget {
   readonly module: string;
@@ -20,6 +21,7 @@ export interface INewAddressProps {
   readonly catalog: ICatalogCtx;
   readonly taken: ReadonlySet<string>;
   readonly install: IInstallTarget | null;
+  readonly modal?: boolean;
   readonly onCreated: (name: string) => void;
   readonly onCancel: () => void;
 }
@@ -113,7 +115,7 @@ function useNewAddressState(offers: readonly IOffered[], install: IInstallTarget
   return { shown, hidden, everyAction, setEveryAction, chosenKey, chosen, route, setRoute, settings, setSettings, selectOffer };
 }
 
-export function NewAddress({ offers, catalog, taken, install, onCreated, onCancel }: INewAddressProps): ReactElement {
+export function NewAddress({ offers, catalog, taken, install, modal, onCreated, onCancel }: INewAddressProps): ReactElement {
   const scopeId = useSelectedScope();
   const call = useContentCall();
   const form = useNewAddressState(offers, install);
@@ -142,10 +144,10 @@ export function NewAddress({ offers, catalog, taken, install, onCreated, onCance
   }
   const previewUrl = form.route && !routeIssue && typeof window !== 'undefined' ? `${window.location.origin}${form.route}` : null;
   return (
-    <section className={`api-view__pane${busy ? ' api-view__pane--busy' : ''}`}
+    <section className={`${modal ? 'wb-modal-form' : 'api-view__pane'}${busy ? ' api-view__pane--busy' : ''}`}
              data-test-id="api-new"
              aria-busy={busy}>
-      <h2 className="api-view__title">A new address</h2>
+      {modal ? null : <h2 className="api-view__title">A new address</h2>}
       <HandlerKindPicker shown={form.shown}
                          chosenKey={form.chosenKey}
                          busy={busy}
@@ -175,16 +177,19 @@ export function NewAddress({ offers, catalog, taken, install, onCreated, onCance
       ) : null}
       {problem ? <p className="api-view__problem"
                     role="alert">{problem}</p> : null}
-      <div className="api-view__actions">
-        <button type="button"
-                className="api-view__button api-view__button--main"
-                data-test-id="api-new-create"
-                disabled={!form.chosen || Boolean(routeIssue) || busy}
-                onClick={() => void create()}>{busy ? 'Publishing…' : 'Create and publish'}</button>
-        <button type="button"
-                className="api-view__button"
-                disabled={busy}
-                onClick={onCancel}>Cancel</button>
+      <div className="wb-form-footer">
+        <span />
+        <div className="wb-form-footer__primary">
+          <button type="button"
+                  className="wb-button"
+                  disabled={busy}
+                  onClick={onCancel}>Cancel</button>
+          <button type="button"
+                  className="wb-button wb-button--main"
+                  data-test-id="api-new-create"
+                  disabled={!form.chosen || Boolean(routeIssue) || busy}
+                  onClick={() => void create()}><PlusIcon />{busy ? 'Publishing…' : 'Create and publish'}</button>
+        </div>
       </div>
     </section>
   );

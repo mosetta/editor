@@ -216,7 +216,18 @@
   color: var(--nc-danger);
 }
 
+.distributions__upgrade-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .distributions__upgrade-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 6px 12px;
   border: 1px solid var(--nc-accent-border);
   border-radius: 8px;
@@ -228,6 +239,10 @@
   cursor: pointer;
   white-space: nowrap;
   outline: none;
+}
+
+.distributions__upgrade-btn svg {
+  flex: none;
 }
 
 .distributions__upgrade-btn:hover {

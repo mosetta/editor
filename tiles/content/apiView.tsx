@@ -8,10 +8,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { IPageDoc } from '@mosetta/content';
-import { Link } from '@mosetta/react';
+import { Link, useComponent } from '@mosetta/react';
+import { tileScopeClass } from '@mosetta/react/internal';
+import { Modal } from '@mosetta/ui';
+import '@mosetta/ui/dialog.css';
 import { NEW_ITEM } from '../workbench/workbenchAddress';
 import './apiView.css';
 import './workbenchPage.css';
+import '../workbenchHome/workbenchAccess.css';
 import { NewAddress } from './apiAddressCreate';
 import type { IInstallTarget } from './apiAddressCreate';
 import { Address } from './apiAddressEdit';
@@ -28,21 +32,35 @@ import {
 import type { IAddressListed, ICatalogCtx, IOffered } from './apiClient';
 import { loadPageToken } from './contentCommon';
 import { HelpPoint } from './helpPoint';
+import { PlusIcon, SettingsGearIcon } from './workbenchIcons';
+import { WorkbenchSkeleton } from './workbenchSkeleton';
 
-function addressCardSummary(doc: IPageDoc | null, offers: readonly IOffered[], live: number | null): { readonly lead: string; readonly meta: string | null } {
-  if (!doc) return { lead: live ? 'Reading what answers it…' : 'Nothing answers it until it is published.', meta: null };
+function addressRowSummary(doc: IPageDoc | null, offers: readonly IOffered[], live: number | null): {
+  readonly description: string;
+  readonly handler: string;
+} {
+  if (!doc) {
+    return {
+      description: live ? 'Reading what answers it…' : 'Nothing answers it until it is published.',
+      handler: '—',
+    };
+  }
   const offered = ApiOffersModel.offeredFor(doc, offers);
   const parts = ApiOffersModel.moduleParts(doc.reference);
   const named = doc.endpoint?.kind === 'action' ? doc.endpoint.action : doc.endpoint?.handler ?? '';
-  const lead = offered
+  const description = offered
     ? `${offered.title}${offered.description ? ` — ${offered.description}` : ''}`
     : `${parts.name}.${named} — no longer among the site's palettes`;
-  const meta = `${doc.endpoint?.kind === 'action' ? 'Action' : 'Handler'} of ${parts.palette}`;
-  return { lead, meta };
+  const handler = `${parts.palette} · ${parts.name}.${named}`;
+  return { description, handler };
 }
 
-/** one address as a card: its route, what answers it, whether it is live — its own page opens it */
-function AddressCard({ listed, offers }: { listed: IAddressListed; offers: readonly IOffered[] }): ReactElement {
+/** One address as a DataTable row; clicking opens its settings modal over the table. */
+function AddressTableRow({ listed, offers, onEdit }: {
+  listed: IAddressListed;
+  offers: readonly IOffered[];
+  onEdit: (listed: IAddressListed) => void;
+}): ReactElement {
   const call = useContentCall();
   const [doc, setDoc] = useState<IPageDoc | null>(null);
   useEffect(() => {
@@ -55,37 +73,62 @@ function AddressCard({ listed, offers }: { listed: IAddressListed; offers: reado
       live = false;
     };
   }, [listed.name, listed.live]);
-  const summary = addressCardSummary(doc, offers, listed.live);
+  const summary = addressRowSummary(doc, offers, listed.live);
   return (
-    <li className="wb-card"
-        data-test-id="api-item"
+    <tr data-test-id="api-item"
         data-address={listed.name}>
-      <div className="wb-card__top">
-        <Link className="wb-card__title wb-card__title--mono"
-              href={ApiOffersModel.apiHref(listed.name)}>{listed.route ?? listed.name}</Link>
-        <span className={`wb-pill${listed.live ? ' wb-pill--on' : ''}`}>{listed.live ? 'Live' : 'Not published'}</span>
-      </div>
-      <p className="wb-card__lead">{summary.lead}</p>
-      <div className="wb-card__foot">
-        <span className="wb-card__meta">{summary.meta ?? listed.name}</span>
-        <Link className="wb-button"
-              data-test-id="api-item-edit"
-              href={ApiOffersModel.apiHref(listed.name)}>Edit</Link>
-      </div>
-    </li>
+      <td>
+        <button type="button"
+                className="wb-table__title-btn wb-table__title-btn--mono"
+                onClick={() => onEdit(listed)}>{listed.route ?? listed.name}</button>
+      </td>
+      <td>
+        <span className={`wb-pill${listed.live ? ' wb-pill--on' : ''}`}>
+          {listed.live ? 'Live' : 'Not published'}
+        </span>
+      </td>
+      <td>
+        <span className="wb-table__ellipsis"
+              title={summary.description}>{summary.description}</span>
+      </td>
+      <td>
+        <span className="wb-chip"
+              title={summary.handler}>{summary.handler}</span>
+      </td>
+      <td className="wb-data-table__col-actions">
+        <div className="wb-row-actions">
+          <button type="button"
+                  className="wb-icon-btn"
+                  aria-label={`Edit ${listed.route ?? listed.name}`}
+                  title="Edit address"
+                  data-test-id="api-item-edit"
+                  onClick={() => onEdit(listed)}>
+            <SettingsGearIcon />
+          </button>
+        </div>
+      </td>
+    </tr>
   );
 }
 
 export function ApiView(): ReactElement {
   const offers = useSiteOffers();
-  const { entries, failed } = useAddressEntries(0);
+  const catalog = useCatalogCtx();
+  const scopeClass = tileScopeClass(useComponent().reference);
+  const [round, setRound] = useState(0);
+  const { entries, failed } = useAddressEntries(round);
+  const [creating, setCreating] = useState(false);
+  const [editingName, setEditingName] = useState<string | null>(null);
   const addresses = useMemo(() => (entries ? ApiOffersModel.listedOf(entries) : []), [entries]);
   const offered = useMemo(() => ApiOffersModel.offeredOf(offers.modules ?? []), [offers.modules]);
+  const taken = useMemo(() => new Set([NEW_ITEM, ...(entries ?? []).map((e) => e.name)]), [entries]);
+  const editingListed = editingName ? addresses.find((a) => a.name === editingName) ?? null : null;
   const loading = entries === null || offers.modules === null;
+
   return (
-    <div className="wb-page"
-         data-test-id="api-view">
-      <div className="wb-page__header">
+    <section className="wb-page wb-access"
+             data-test-id="api-view">
+      <header className="wb-page__header">
         <div>
           <div className="wb-heading-row">
             <h1 className="wb-page__heading">API</h1>
@@ -93,32 +136,101 @@ export function ApiView(): ReactElement {
           </div>
           <p className="wb-page__intro">Addresses of the site that answer with its code instead of a page: a connector for assistants (MCP), a webhook, a feed. Each is published like a page and lives at its own route.</p>
         </div>
-        <Link className="wb-button wb-button--main"
-              data-test-id="api-new-open"
-              href={ApiOffersModel.apiHref(NEW_ITEM)}>New address</Link>
-      </div>
-      {failed || offers.failed ? <p className="wb-problem">{`Could not read the site's addresses: ${failed ?? offers.failed}`}</p> : null}
-      {loading && !failed && !offers.failed ? <p className="wb-note">Reading the site's addresses…</p> : null}
+        <button type="button"
+                className="wb-button wb-button--main"
+                data-test-id="api-new-open"
+                onClick={() => setCreating(true)}>
+          <PlusIcon />
+          <span>New address</span>
+        </button>
+      </header>
+      {failed || offers.failed ? <p className="wb-problem"
+                                    role="alert">{`Could not read the site's addresses: ${failed ?? offers.failed}`}</p> : null}
+      {loading && !failed && !offers.failed ? (
+        <WorkbenchSkeleton variant="table"
+                           label="Reading the site's addresses" />
+      ) : null}
       {!loading ? (
         addresses.length ? (
-          <ul className="wb-cards"
-              data-test-id="api-list">
-            {addresses.map((a) => (
-              <AddressCard key={a.name}
-                           listed={a}
-                           offers={offered} />
-            ))}
-          </ul>
+          <div className="wb-table-wrap">
+            <table className="wb-data-table"
+                   aria-label="Site API addresses"
+                   data-test-id="api-list">
+              <thead>
+                <tr>
+                  <th style={{ width: '20%' }}>Route</th>
+                  <th style={{ width: '130px' }}>Status</th>
+                  <th>Description</th>
+                  <th style={{ width: '24%' }}>Handler</th>
+                  <th className="wb-data-table__col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {addresses.map((a) => (
+                  <AddressTableRow key={a.name}
+                                   listed={a}
+                                   offers={offered}
+                                   onEdit={(item) => setEditingName(item.name)} />
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
-          <div className="wb-empty"
+          <div className="wb-empty wb-empty--open"
                data-test-id="api-list">
             <p>No addresses yet. An address is a route of the site answered by a handler one of its palettes offers — a connector for assistants, a webhook.</p>
-            <Link className="wb-button wb-button--main"
-                  href={ApiOffersModel.apiHref(NEW_ITEM)}>Create the first one</Link>
+            <button type="button"
+                    className="wb-button wb-button--main"
+                    onClick={() => setCreating(true)}>
+              <PlusIcon />
+              <span>Create the first one</span>
+            </button>
           </div>
         )
       ) : null}
-    </div>
+      <Modal open={creating}
+             title="New API address"
+             description="Expose a palette handler or action at a route on this site."
+             size="md"
+             className="wb-modal--wide"
+             scopeClassName={scopeClass}
+             testId="api-new-modal"
+             onClose={() => setCreating(false)}>
+        {catalog ? (
+          <NewAddress offers={offered}
+                      catalog={catalog}
+                      taken={taken}
+                      install={null}
+                      modal
+                      onCreated={(created) => {
+                        setCreating(false);
+                        setRound((n) => n + 1);
+                        setEditingName(created);
+                      }}
+                      onCancel={() => setCreating(false)} />
+        ) : <WorkbenchSkeleton variant="form" label="Loading catalog" />}
+      </Modal>
+      <Modal open={Boolean(editingListed)}
+             title={editingListed?.route ?? editingName ?? 'API address'}
+             size="md"
+             className="wb-modal--wide"
+             scopeClassName={scopeClass}
+             testId="api-editor-modal"
+             onClose={() => setEditingName(null)}>
+        {editingListed && catalog ? (
+          <Address key={editingListed.name}
+                   listed={editingListed}
+                   offers={offered}
+                   catalog={catalog}
+                   modal
+                   onChanged={() => setRound((n) => n + 1)}
+                   onDeleted={() => {
+                     setEditingName(null);
+                     setRound((n) => n + 1);
+                   }} />
+        ) : <WorkbenchSkeleton variant="form" label="Loading address" />}
+      </Modal>
+    </section>
   );
 }
 
