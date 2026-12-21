@@ -19,9 +19,12 @@ import type { IPathMatch } from './pagesSearch';
 import type { IRouteTreeNode } from './routeTree';
 
 export const PAGES_SEARCH_PARAM = 'pagesSearch';
+export const PAGES_VIEW_MODE_KEY = 'mosetta.workbench.pagesViewMode';
 export const LISTING_WAIT_MS = 5000;
 export const TAG_GAP = 4;
 export const LOCKED_TOOLTIP = 'The platform\'s page: it updates with the platform, so it cannot be edited, republished or deleted here';
+
+export type TPagesViewMode = 'tree' | 'flat';
 
 export interface IEntityWords {
   readonly kind: TContentKind;
@@ -111,10 +114,26 @@ export class PagesPanelModel {
     const walk = (nodes: readonly IRouteTreeNode<IRouteVm>[], depth: number): void => {
       for (const node of nodes) {
         rows.push({ node, depth });
-        if (searching || node.route || !folded.has(node.path)) walk(node.children, depth + 1);
+        if (searching || !folded.has(node.path)) walk(node.children, depth + 1);
       }
     };
     walk(tree, 0);
+    return rows;
+  }
+
+  /** Flattens a route tree into concrete route items in depth-first hierarchical order (no folder rows). */
+  static flattenHierarchicalRoutes(
+    tree: readonly IRouteTreeNode<IRouteVm>[],
+    matches: ReadonlyMap<IRouteVm, IPathMatch | null>,
+  ): Array<{ readonly route: IRouteVm; readonly lit: readonly number[] }> {
+    const rows: Array<{ readonly route: IRouteVm; readonly lit: readonly number[] }> = [];
+    const walk = (nodes: readonly IRouteTreeNode<IRouteVm>[]): void => {
+      for (const node of nodes) {
+        if (node.route) rows.push({ route: node.route, lit: matches.get(node.route)?.indices ?? [] });
+        walk(node.children);
+      }
+    };
+    walk(tree);
     return rows;
   }
 

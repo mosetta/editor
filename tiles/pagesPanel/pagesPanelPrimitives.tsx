@@ -8,7 +8,7 @@ import type { IPathMatch } from './pagesSearch';
 import type { IRouteTreeNode } from './routeTree';
 import { TAG_GAP } from './pagesPanelModel';
 import type { IRouteVm } from './pagesPanelModel';
-import { ChevronIcon } from './pagesPanelIcons';
+import { ChevronIcon, RefreshIcon } from './pagesPanelIcons';
 
 export function Lit({ text, indices }: { readonly text: string; readonly indices: readonly number[] }): ReactElement {
   if (indices.length === 0) return <>{text}</>;
@@ -134,7 +134,7 @@ export function ActionIcon({ testId, action, label, tooltip, disabled, onClick, 
   );
 }
 
-export function RefreshSiteButton(): ReactElement {
+export function RefreshSiteButton({ compact = false }: { readonly compact?: boolean } = {}): ReactElement {
   const refresh = useServerAction({ token: refreshLiveSiteToken, start: EServerActionStart.START_MANUAL });
   const [said, setSaid] = useState<string | null>(null);
   useEffect(() => {
@@ -151,21 +151,14 @@ export function RefreshSiteButton(): ReactElement {
               data-test-id="pages-panel-refreshed">{said}</span>
       ) : null}
       <button type="button"
-              className="pages-panel__create"
+              className={compact ? 'pages-panel__create' : 'pages-panel__toolbar-btn'}
               data-test-id="pages-panel-refresh-site"
               disabled={refresh.isLoading()}
               data-tooltip="Refresh the live site: what readers get is read anew from what is stored — after a change made to the store by hand"
               aria-label="Refresh the live site"
               onClick={() => refresh.start!({})}>
-        <svg viewBox="0 0 16 16"
-             aria-hidden="true">
-          <path d="M12.6 6.2A5 5 0 1 0 13 9.4M12.8 2.8v3.6H9.2"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round" />
-        </svg>
+        {RefreshIcon}
+        {compact ? null : <span>Refresh</span>}
       </button>
     </>
   );

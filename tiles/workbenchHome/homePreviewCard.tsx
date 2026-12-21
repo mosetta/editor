@@ -86,12 +86,61 @@ const LinkOutIcon = (
   </svg>
 );
 
+function DeviceToggle({ device, onChooseDevice }: {
+  readonly device: TPreviewDevice;
+  readonly onChooseDevice: (next: TPreviewDevice) => void;
+}): ReactElement {
+  return (
+    <div className="workbench__home-device-toggle"
+         role="group"
+         aria-label="Preview viewport">
+      <button type="button"
+              className={`workbench__home-device-btn${device === 'desktop' ? ' workbench__home-device-btn--active' : ''}`}
+              aria-label="Desktop preview"
+              aria-pressed={device === 'desktop'}
+              data-test-id="home-preview-device-desktop"
+              data-tooltip="Desktop (macOS Chrome)"
+              onClick={() => onChooseDevice('desktop')}>
+        {DesktopIcon}
+      </button>
+      <button type="button"
+              className={`workbench__home-device-btn${device === 'mobile' ? ' workbench__home-device-btn--active' : ''}`}
+              aria-label="Mobile preview"
+              aria-pressed={device === 'mobile'}
+              data-test-id="home-preview-device-mobile"
+              data-tooltip="Mobile (iPhone 390px)"
+              onClick={() => onChooseDevice('mobile')}>
+        {MobileIcon}
+      </button>
+    </div>
+  );
+}
+
 function PreviewChromeBars({ host, fullUrl, device, onChooseDevice }: {
   readonly host: string;
   readonly fullUrl: string;
   readonly device: TPreviewDevice;
   readonly onChooseDevice: (next: TPreviewDevice) => void;
 }): ReactElement {
+  if (device === 'mobile') {
+    return (
+      <div className="workbench__home-mobile-bar"
+           data-test-id="workbench-home-mobile-bar">
+        <DeviceToggle device={device}
+                      onChooseDevice={onChooseDevice} />
+        <a className="workbench__home-mobile-open"
+           href="/"
+           target="_blank"
+           rel="noreferrer"
+           aria-label="Open live site in a new tab"
+           data-test-id="workbench-home-open-site"
+           data-tooltip="Open live site in a new tab">
+          <span>Open</span>
+          {LinkOutIcon}
+        </a>
+      </div>
+    );
+  }
   return (
     <>
       <div className="workbench__home-chrome-titlebar">
@@ -102,28 +151,8 @@ function PreviewChromeBars({ host, fullUrl, device, onChooseDevice }: {
           <span className="workbench__home-chrome-dot workbench__home-chrome-dot--max" />
         </span>
         <span className="workbench__home-chrome-tab">{host}</span>
-        <div className="workbench__home-device-toggle"
-             role="group"
-             aria-label="Preview viewport">
-          <button type="button"
-                  className={`workbench__home-device-btn${device === 'desktop' ? ' workbench__home-device-btn--active' : ''}`}
-                  aria-label="Desktop preview"
-                  aria-pressed={device === 'desktop'}
-                  data-test-id="home-preview-device-desktop"
-                  data-tooltip="Desktop (macOS Chrome)"
-                  onClick={() => onChooseDevice('desktop')}>
-            {DesktopIcon}
-          </button>
-          <button type="button"
-                  className={`workbench__home-device-btn${device === 'mobile' ? ' workbench__home-device-btn--active' : ''}`}
-                  aria-label="Mobile preview"
-                  aria-pressed={device === 'mobile'}
-                  data-test-id="home-preview-device-mobile"
-                  data-tooltip="Mobile (iPhone 390px)"
-                  onClick={() => onChooseDevice('mobile')}>
-            {MobileIcon}
-          </button>
-        </div>
+        <DeviceToggle device={device}
+                      onChooseDevice={onChooseDevice} />
       </div>
 
       <div className="workbench__home-chrome-toolbar">
@@ -174,11 +203,11 @@ export function HomePreviewCard({ origin, publicOrigin, host }: {
   const fullUrl = `${(publicOrigin || origin || `https://${host}`).replace(/\/+$/, '')}/`;
   const desktopScale = previewSize.width ? Math.min(previewSize.width / DESKTOP_WIDTH, previewSize.height / DESKTOP_HEIGHT) : 1;
   const mobileScale = previewSize.width
-    ? Math.min(Math.max(120, previewSize.width - 48) / MOBILE_WIDTH, Math.max(200, previewSize.height - 44) / MOBILE_HEIGHT, 0.72)
-    : 0.45;
+    ? Math.min(Math.max(160, previewSize.width - 36) / MOBILE_WIDTH, Math.max(360, previewSize.height - 44) / MOBILE_HEIGHT, 0.78)
+    : 0.62;
 
   return (
-    <section className="workbench__home-card workbench__home-chrome"
+    <section className={`workbench__home-card workbench__home-chrome${device === 'mobile' ? ' workbench__home-chrome--mobile' : ''}`}
              data-test-id="workbench-home-preview-card"
              data-device={device}>
       <PreviewChromeBars host={host}

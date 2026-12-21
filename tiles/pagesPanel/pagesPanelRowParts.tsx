@@ -5,7 +5,7 @@ import { PublishModal } from '../content/publishModal';
 import { LOCKED_TOOLTIP, PagesPanelModel } from './pagesPanelModel';
 import type { IEntityWords, IRouteVm } from './pagesPanelModel';
 import type { IDocOpener } from './pagesPanelOpener';
-import { DeleteIcon, EditIcon, LockIcon, NewDraftIcon, OpenOutIcon } from './pagesPanelIcons';
+import { DeleteIcon, EditIcon, LockIcon, MoveIcon, NewDraftIcon, OpenOutIcon, VersionsIcon } from './pagesPanelIcons';
 import { RouteButton, useFittingTags } from './pagesPanelPrimitives';
 import { DeletePageModal, MoveResourceModal } from './pagesPanelModals';
 import type { IRouteRowController } from './pagesPanelRowActions';
@@ -81,15 +81,18 @@ export function FoldedRouteTags({ entity, live, locked, tagDrafts, opener, onExp
   );
 }
 
-export function RouteTreeActions({ words, pattern, live, locked, tagDrafts, busy, onEdit, onCloneLive, onDelete }: {
+export function RouteTreeActions({ words, pattern, live, locked, tagDrafts, versionsCount, busy, onEdit, onCloneLive, onVersions, onMove, onDelete }: {
   readonly words: IEntityWords;
   readonly pattern: string;
   readonly live: number | null;
   readonly locked: boolean;
   readonly tagDrafts: readonly IPageDraftListItem[];
+  readonly versionsCount: number;
   readonly busy: boolean;
   readonly onEdit: () => void;
   readonly onCloneLive: (rev: number) => void;
+  readonly onVersions: () => void;
+  readonly onMove: () => void;
   readonly onDelete: () => void;
 }): ReactElement {
   return (
@@ -126,6 +129,24 @@ export function RouteTreeActions({ words, pattern, live, locked, tagDrafts, busy
           New draft
         </RouteButton>
       ) : null}
+      <RouteButton testId="pages-route-versions"
+                   action="versions"
+                   tooltip={`View all ${versionsCount}\u00A0${versionsCount === 1 ? 'version' : 'versions'} of ${pattern} (revisions and drafts)`}
+                   disabled={busy}
+                   icon={VersionsIcon}
+                   onClick={onVersions}>
+        Versions
+      </RouteButton>
+      {locked ? null : (
+        <RouteButton testId="pages-route-move"
+                     action="move"
+                     tooltip={`Move or rename this ${words.noun}`}
+                     disabled={busy}
+                     icon={MoveIcon}
+                     onClick={onMove}>
+          Move
+        </RouteButton>
+      )}
       {locked ? null : (
         <RouteButton testId="pages-route-delete"
                      action="delete-page"

@@ -6,27 +6,150 @@
   font-size: var(--mosetta-wb-font);
 }
 
-/* the top bar: the search owns the width, the "+" keeps to the corner */
+/* the top bar: search capped at 50% width, actions + "?" help point anchored right */
 .pages-panel__bar {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 10px;
   align-items: center;
-  padding: 6px 8px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--nc-border);
+}
+
+.pages-panel--compact .pages-panel__bar {
+  padding: 8px 10px;
+  gap: 6px;
+}
+
+.pages-panel__search-wrap {
+  flex: 1 1 240px;
+  min-width: 0;
+  max-width: 50%;
+}
+
+.pages-panel__search-wrap--compact {
+  max-width: none;
+}
+
+.pages-panel__toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex: none;
 }
 
 .pages-panel__search {
   flex: 1;
   min-width: 0;
-  height: var(--mosetta-wb-icon-box);
-  padding: 0 8px;
+  height: 36px;
+  padding: 0 11px;
   border: 1px solid var(--nc-border-strong);
-  border-radius: 5px;
+  border-radius: 7px;
   font: inherit;
   font-size: var(--mosetta-wb-font-sm);
   color: var(--nc-ink);
   background: var(--nc-surface);
   outline: none;
+}
+
+.pages-panel--compact .pages-panel__search {
+  height: var(--mosetta-wb-icon-box);
+  padding: 0 8px;
+}
+
+.pages-panel__toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 7px;
+  font: inherit;
+  font-size: var(--mosetta-wb-font-sm);
+  font-weight: 500;
+  color: var(--nc-ink);
+  background: var(--nc-surface);
+  cursor: pointer;
+  white-space: nowrap;
+  outline: none;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.pages-panel__toolbar-btn svg {
+  width: var(--mosetta-wb-icon);
+  height: var(--mosetta-wb-icon);
+  flex: none;
+}
+
+.pages-panel__toolbar-btn:hover:not(:disabled) {
+  background: var(--nc-surface-hover);
+  border-color: var(--nc-ink-subtle);
+}
+
+.pages-panel__toolbar-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.pages-panel__toolbar-btn--primary {
+  border-color: var(--nc-accent);
+  background: var(--nc-accent);
+  color: var(--nc-accent-ink);
+}
+
+.pages-panel__toolbar-btn--primary:hover:not(:disabled) {
+  border-color: var(--nc-accent-hover);
+  background: var(--nc-accent-hover);
+}
+
+.pages-panel__view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 7px;
+  background: var(--nc-surface);
+  box-sizing: border-box;
+}
+
+.pages-panel__view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  font-size: var(--mosetta-wb-font-xs);
+  font-weight: 500;
+  color: var(--nc-muted);
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  outline: none;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.pages-panel__view-btn svg {
+  width: var(--mosetta-wb-icon-sm);
+  height: var(--mosetta-wb-icon-sm);
+  flex: none;
+}
+
+.pages-panel__view-btn:hover {
+  color: var(--nc-ink);
+  background: var(--nc-surface-hover);
+}
+
+.pages-panel__view-btn--active {
+  color: var(--nc-accent);
+  background: var(--nc-accent-soft);
 }
 
 .pages-panel__search:focus,
@@ -61,8 +184,17 @@
 }
 
 .pages-panel__groups {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding: 4px 0 8px;
+  padding: 6px 0 16px;
+}
+
+.pages-panel__virtual-spacer {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
 }
 
 /* groups keep path families (/a…, then /b…) together in the order; no gap between them — the
@@ -77,18 +209,31 @@
   margin: 0;
 }
 
-/* the route row OPENS the page; the chevron unfolds its versions; folded, the row names them as
-   tags right after the path — the path keeps its natural width, the tags take what is left */
+/* the route row OPENS the page; comfortable +20% height and spacing */
 .pages-panel__route {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   width: 100%;
-  padding: 3px 10px 3px 4px;
+  min-height: 46px;
+  padding: 6px 16px 6px 12px;
   color: var(--nc-ink);
   cursor: pointer;
   outline: none;
+}
+
+.pages-panel--compact .pages-panel__route {
+  min-height: 34px;
+  gap: 4px;
+  padding: 3px 10px 3px 10px;
+}
+
+.pages-panel__chevron-spacer {
+  display: inline-block;
+  flex: none;
+  width: var(--mosetta-wb-icon-box);
+  height: var(--mosetta-wb-icon-box);
 }
 
 .pages-panel__route:hover {
@@ -147,12 +292,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 5px;
   flex: none;
   height: var(--mosetta-wb-icon-box);
   margin-left: auto;
-  padding: 0 8px;
+  padding: 0 9px;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: 6px;
   font: inherit;
   font-size: var(--mosetta-wb-font-xs);
   font-weight: 500;
@@ -160,6 +306,12 @@
   background: none;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.pages-panel__move-btn svg {
+  width: var(--mosetta-wb-icon-sm);
+  height: var(--mosetta-wb-icon-sm);
+  flex: none;
 }
 
 .pages-panel__move-btn:hover {
@@ -820,4 +972,59 @@ button.pages-panel__tag:focus-visible,
 .pages-panel__managed-actions .pages-panel__route-button:focus-visible {
   background: var(--nc-surface-hover);
   box-shadow: inset 0 0 0 1px var(--nc-accent);
+}
+
+.pages-panel__empty-state {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.pages-panel__empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--nc-surface);
+  border: 1px solid var(--nc-border);
+  color: var(--nc-muted);
+}
+
+.pages-panel__empty-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--nc-ink);
+}
+
+.pages-panel__empty-desc {
+  margin: 0 0 4px;
+  max-width: 360px;
+  font-size: var(--mosetta-wb-font-sm);
+  line-height: 1.5;
+  color: var(--nc-muted);
+}
+
+.pages-panel__versions-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pages-panel__versions-modal-body .pages-panel__expander {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+  border-left: 0;
+}
+
+.pages-panel__toolbar-btn:focus-visible,
+.pages-panel__view-btn:focus-visible {
+  outline: none;
 }

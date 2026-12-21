@@ -35,14 +35,34 @@ import {
   LISTING_WAIT_MS,
   PAGE_WORDS,
   PAGES_SEARCH_PARAM,
+  PAGES_VIEW_MODE_KEY,
   PagesPanelModel,
   PREFAB_WORDS,
 } from './pagesPanelModel';
-import type { IEntityWords, IPagesPanelSettings, IPanelBusy } from './pagesPanelModel';
+import type { IEntityWords, IPagesPanelSettings, IPanelBusy, TPagesViewMode } from './pagesPanelModel';
 import { useDocOpener } from './pagesPanelOpener';
 import { CreateModal } from './pagesPanelCreateModal';
-import { EntityListBody, PanelToolbar } from './pagesPanelList';
+import { EntityListBody, PanelToolbar, VIRTUAL_ROW_HEIGHT } from './pagesPanelList';
 import { PagesPanelPreview } from './pagesPanelPreview';
+
+function readSavedViewMode(): TPagesViewMode {
+  if (typeof window === 'undefined') return 'tree';
+  try {
+    return window.localStorage.getItem(PAGES_VIEW_MODE_KEY) === 'flat' ? 'flat' : 'tree';
+  } catch {
+    // safe: localStorage may be blocked in restricted contexts
+    return 'tree';
+  }
+}
+
+function saveViewMode(mode: TPagesViewMode): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PAGES_VIEW_MODE_KEY, mode);
+  } catch {
+    // safe: persisting view mode preference is best-effort
+  }
+}
 
 export { PAGES_SEARCH_PARAM };
 
@@ -100,7 +120,13 @@ function useDerivedRoutes(options: {
     return RouteTreeBuilder.build(ranked.map(({ item }) => item), (r) => r.pattern, searching ? (r) => matches.get(r) ?? null : undefined);
   }, [ranked, searching]);
   const treeRows = useMemo(() => PagesPanelModel.flattenTreeRows(tree, folded, searching), [tree, folded, searching]);
-  return { routes, ranked, searching, groups, treeRows };
+  const flatRows = useMemo(() => {
+    const matches = new Map<typeof ranked[number]['item'], typeof ranked[number]['match'] | null>(
+      ranked.map(({ item, match }) => [item, searching ? match : null]),
+    );
+    return PagesPanelModel.flattenHierarchicalRoutes(tree, matches);
+  }, [tree, ranked, searching]);
+  return { routes, ranked, searching, groups, treeRows, flatRows };
 }
 
 function renderListingGuard(
@@ -140,8 +166,10 @@ function EntityPanel({ words, compact }: { readonly words: IEntityWords; readonl
 
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
+  const [viewMode, setViewModeState] = useState<TPagesViewMode>(readSavedViewMode);
   const [flash, setFlash] = useState<{ name: string; stamp: number } | null>(null);
   const [creating, setCreating] = useState(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const routeEls = useRef(new Map<string, HTMLLIElement>());
   const registerEl = (name: string, el: HTMLLIElement | null): void => {
     if (el) routeEls.current.set(name, el);
@@ -149,17 +177,33 @@ function EntityPanel({ words, compact }: { readonly words: IEntityWords; readonl
   };
   const opener = useDocOpener(words.kind);
   const { busyPanel, frozen } = usePanelFreeze(pages.isSuccess() ? pages.serverData : null);
+  const setViewMode = (next: TPagesViewMode): void => {
+    setViewModeState(next);
+    saveViewMode(next);
+  };
+
+  const rawPages = pages.isSuccess() && pages.serverData.ok ? pages.serverData.pages : [];
+  const { routes, ranked, searching, groups, treeRows, flatRows } = useDerivedRoutes({ rawPages, scopeId, kind: words.kind, term, folded });
 
   const reveal = (name: string): void => {
     setTerm('');
     setFolded(new Set());
     setExpanded((prev) => new Set(prev).add(name));
     setFlash({ name, stamp: Date.now() });
-    setTimeout(() => routeEls.current.get(name)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 0);
+    setTimeout(() => {
+      const existing = routeEls.current.get(name);
+      if (existing) {
+        existing.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        return;
+      }
+      const idx = words.kind === 'prefabs' || viewMode === 'flat'
+        ? flatRows.findIndex((row) => row.route.entity.name === name)
+        : treeRows.findIndex((row) => row.node.route?.entity.name === name);
+      if (idx >= 0 && scrollRef.current) {
+        scrollRef.current.scrollTop = Math.max(0, idx * VIRTUAL_ROW_HEIGHT - VIRTUAL_ROW_HEIGHT * 2);
+      }
+    }, 0);
   };
-
-  const rawPages = pages.isSuccess() && pages.serverData.ok ? pages.serverData.pages : [];
-  const { routes, ranked, searching, groups, treeRows } = useDerivedRoutes({ rawPages, scopeId, kind: words.kind, term, folded });
 
   const guard = renderListingGuard(pages, words.title.toLowerCase());
   if (guard !== undefined) return guard;
@@ -169,26 +213,33 @@ function EntityPanel({ words, compact }: { readonly words: IEntityWords; readonl
       <div className={`pages-panel${frozen ? ' pages-panel--frozen' : ''}${compact ? ' pages-panel--compact' : ' pages-panel--tree'}`}
            data-test-id="pages-panel"
            data-kind={words.kind}
-           data-layout={compact ? 'compact' : 'tree'}
+           data-layout={compact ? 'compact' : words.kind === 'prefabs' ? 'flat' : viewMode}
            data-frozen={frozen || undefined}
            aria-busy={frozen || undefined}>
         <PanelToolbar words={words}
+                      compact={compact}
+                      viewMode={viewMode}
+                      onViewModeChange={setViewMode}
                       term={term}
                       frozen={frozen}
                       onTermChange={setTerm}
                       onCreate={() => setCreating(true)} />
         <EntityListBody words={words}
                         compact={compact}
+                        viewMode={viewMode}
                         searching={searching}
                         rankedCount={ranked.length}
                         groups={groups}
                         treeRows={treeRows}
+                        flatRows={flatRows}
                         expanded={expanded}
                         folded={folded}
                         flashName={flash?.name ?? null}
                         busyPanel={busyPanel}
                         opener={opener}
+                        scrollRef={scrollRef}
                         registerEl={registerEl}
+                        onCreate={() => setCreating(true)}
                         onToggleExpanded={(name) => toggleSetKey(setExpanded, name)}
                         onExpandName={(name) => setExpanded((prev) => new Set(prev).add(name))}
                         onToggleFold={(path) => toggleSetKey(setFolded, path)} />

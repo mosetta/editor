@@ -217,6 +217,46 @@
   color: var(--nc-ink);
 }
 
+.workbench__home-chrome--mobile {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.workbench__home-mobile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 2px 0 12px;
+}
+
+.workbench__home-mobile-bar .workbench__home-device-toggle {
+  margin-left: 0;
+}
+
+.workbench__home-mobile-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--wb-border);
+  border-radius: 7px;
+  background: var(--nc-surface);
+  color: var(--wb-muted);
+  font-size: var(--mosetta-wb-font-xs);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.workbench__home-mobile-open:hover {
+  background: var(--nc-surface-hover);
+  color: var(--nc-ink);
+}
+
 /* the site at 16:10 of its half, stretching with Row 1 */
 .workbench__home-preview {
   position: relative;
@@ -232,8 +272,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  background: var(--nc-bg);
+  aspect-ratio: auto;
+  min-height: 540px;
+  max-height: 700px;
+  padding: 8px 16px 16px;
+  background: transparent;
+  overflow: visible;
 }
 
 /* iPhone chassis strictly via theme tokens */

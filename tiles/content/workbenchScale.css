@@ -7,11 +7,11 @@
    declares the same scale for its own subtree. The dock's tab row is not an editor panel: it has
    its own port (--mosetta-dock-font-size, see the dock's stylesheet). */
 * {
-  /* ---- the knobs ---- */
+  /* ---- the knobs (+20% standard from PM-0097) ---- */
   /* body text: rows, the tree, the palette, the canvas toolbar */
-  --mosetta-wb-font: 14px;
+  --mosetta-wb-font: 15px;
   /* an icon glyph: row actions, toolbar buttons */
-  --mosetta-wb-icon: 16px;
+  --mosetta-wb-icon: 18px;
 
   /* ---- derived: tune the knobs, not these ---- */
   /* secondary text: search fields, paths, panel headers */
@@ -23,7 +23,7 @@
   /* a compact glyph: chevrons, marks inside a row */
   --mosetta-wb-icon-sm: calc(var(--mosetta-wb-icon) - 4px);
   /* the square an icon button takes */
-  --mosetta-wb-icon-box: calc(var(--mosetta-wb-icon) + 8px);
+  --mosetta-wb-icon-box: calc(var(--mosetta-wb-icon) + 12px);
   /* One row of controls, two 4px insets and the dividing border. */
-  --mosetta-wb-header-height: calc(var(--mosetta-wb-icon-box) + 9px);
+  --mosetta-wb-header-height: calc(var(--mosetta-wb-icon-box) + 10px);
 }
