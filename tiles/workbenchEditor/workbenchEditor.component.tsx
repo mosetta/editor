@@ -19,8 +19,6 @@ import './workbenchEditor.css';
 import { AddressWorkspace, WORKSPACE_TOKEN } from '../workbench/workspace';
 import type { IWorkspaceState } from '../workbench/workspace';
 import { WorkbenchAddress } from '../workbench/workbenchAddress';
-import type { TWorkbenchView } from '../workbench/workbenchAddress';
-import { MediaDetails } from '../media/mediaDetails';
 import { EditorArea } from './workbenchEditorParts';
 
 const noSubscription = (): (() => void) => () => undefined;
@@ -64,28 +62,13 @@ function Editor(): ReactElement {
   );
 }
 
-function itemPageFor(view: TWorkbenchView): ReactElement | null {
-  if (view.view === 'media' && view.resourceId) return <MediaDetails key={view.resourceId}
-                                                                    resourceId={view.resourceId} />;
-  return null;
-}
-
-/** Routes direct media item fallback or falls through to the document editor. */
-function ItemOrEditor(): ReactElement {
-  const route = useRoute();
-  const pathname = route?.path ?? window.location.pathname;
-  const base = WorkbenchAddress.basePathOf(route?.pattern ?? null, pathname);
-  const view = WorkbenchAddress.parseWorkbenchPath(pathname, base, new URLSearchParams(route?.search ?? window.location.search));
-  return itemPageFor(view) ?? <Editor />;
-}
-
 export function WorkbenchEditorRoute(): ReactElement | null {
   if (useIsPreviewMode()) {
     return <div className="workbench-editor workbench-editor--bare"
                 data-workbench-preview-stub>An editor inside a preview does not expand</div>;
   }
   if (typeof window === 'undefined') return null; // nothing to show a server: the editor is the browser's
-  return <ItemOrEditor />;
+  return <Editor />;
 }
 
 export default markInternalTile(defineComponentSide({

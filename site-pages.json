@@ -138,50 +138,6 @@
     },
     {
       "kind": "pages",
-      "name": "workbenchMedia",
-      "document": {
-        "id": "workbenchMedia",
-        "reference": "@mosetta/editor@0.0.172/page",
-        "pattern": "/workbench/media",
-        "fallback": "@mosetta/editor@0.0.172/hostFallback",
-        "settings": {
-          "versions": {
-            "shared": {
-              "react": {
-                "singleton": true
-              },
-              "react-dom": {
-                "singleton": true
-              },
-              "scheduler": {
-                "singleton": true
-              },
-              "@mosetta/di": {
-                "singleton": true
-              },
-              "@mosetta/runtime": {
-                "singleton": true
-              }
-            }
-          }
-        },
-        "children": [
-          {
-            "id": "platform-workbench",
-            "reference": "@mosetta/editor@live/workbench/prefab",
-            "children": [
-              {
-                "id": "workbench-media",
-                "reference": "@mosetta/editor@0.0.172/media",
-                "children": []
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "kind": "pages",
       "name": "workbenchPalettes",
       "document": {
         "id": "workbenchPalettes",

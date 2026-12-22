@@ -4,7 +4,7 @@ import { EditingSession } from '@mosetta/content';
 import { Errors } from '@mosetta/core';
 import { Select } from '@mosetta/ui';
 import '@mosetta/ui/select.css';
-import { SchemaMediaField } from '../media/mediaPicker';
+import { SchemaMediaField } from './hostedMediaFields';
 import { COLOR_SWATCHES, SchemaFieldsModel } from './nodeSettingsSchemaModel';
 import type { ISchemaField } from './nodeSettingsSchemaModel';
 

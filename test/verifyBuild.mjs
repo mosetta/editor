@@ -29,7 +29,6 @@ for (const entry of sourcePages.entries) {
 const routes = new Map([
   ['workbench', ['/workbench/{...rest}', 'workbenchHome']],
   ['workbenchEditor', ['/workbench/{kind}/{name}', 'workbenchEditor']],
-  ['workbenchMedia', ['/workbench/media', 'media']],
   ['workbenchList', ['/workbench/{kind}', 'pagesPanel']],
   ['workbenchPalettes', ['/workbench/palettes/{...name}', 'palettes']],
   ['workbenchApi', ['/workbench/api/{...rest}', 'api']],

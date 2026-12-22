@@ -60,7 +60,8 @@
     "@mosetta/ui": "0.0.61-stage.20261217121546",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "zod": "^3.25.76"
+    "zod": "^3.25.76",
+    "@mosetta/media-picker": "stage"
   },
   "devDependencies": {
     "@mosetta/cli": "0.0.61-stage.20261217121546",

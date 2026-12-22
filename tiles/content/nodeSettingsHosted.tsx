@@ -9,7 +9,7 @@ import { useDi } from '@mosetta/react';
 import type { IRefTreeNode } from '@mosetta/runtime/client';
 import type { INodeSettingsIssue } from '@mosetta/settings/check';
 import { FORM_HOST_CLASS } from '../canvas/settingsTabs';
-import { HostedMediaFields } from '../media/mediaPicker';
+import { HostedMediaFields } from './hostedMediaFields';
 import { SettingsSection } from './nodeSettingsMeta';
 import { FieldRefs } from './nodeSettingsRefs';
 import { SchemaSettingsForm } from './nodeSettingsSchemaForm';
