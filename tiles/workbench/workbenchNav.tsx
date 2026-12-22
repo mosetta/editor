@@ -29,7 +29,6 @@ import {
   DomainsIcon,
   FoldIcon,
   HomeIcon,
-  MediaIcon,
   MemoryIcon,
   PagesIcon,
   PeopleIcon,
@@ -186,15 +185,6 @@ function SidebarNavLinks(props: TNavProps): ReactElement {
                icon={PrefabsIcon}
                nav={nav}
                tooltip={compact ? 'Prefabs' : undefined}>Prefabs</NavItem>
-      {project.capabilities.media ? (
-        <NavItem active={view.view === 'media'}
-                 target="media"
-                 href={pathTo('media')}
-                 testId="workbench-nav-media"
-                 icon={MediaIcon}
-                 nav={nav}
-                 tooltip={compact ? 'Media' : undefined}>Media</NavItem>
-      ) : null}
       <NavItem active={view.view === 'memory'}
                target="memory"
                href={pathTo('memory')}

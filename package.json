@@ -1,6 +1,6 @@
 {
   "name": "@mosetta/editor",
-  "version": "0.0.172",
+  "version": "0.0.173",
   "license": "MIT",
   "description": "mosetta visual editor tile palette: block picker, page tree, inspector, isolated draft preview and the content API behind them.",
   "repository": {
@@ -48,23 +48,23 @@
   "dependencies": {
     "@mosetta/app-kit": "0.0.1-stage.20261217204730",
     "@mosetta/browser-forge": "0.0.21-stage.20261217121546",
-    "@mosetta/content": "0.0.61-stage.20261217121546",
-    "@mosetta/core": "0.0.61-stage.20261217121546",
-    "@mosetta/di": "0.0.61-stage.20261217121546",
-    "@mosetta/identity": "0.0.61-stage.20261217121546",
-    "@mosetta/react": "0.0.61-stage.20261217121546",
-    "@mosetta/runtime": "0.0.61-stage.20261217121546",
-    "@mosetta/server-action": "0.0.61-stage.20261217121546",
-    "@mosetta/settings": "0.0.61-stage.20261217121546",
-    "@mosetta/tar": "0.0.61-stage.20261217121546",
-    "@mosetta/ui": "0.0.61-stage.20261217121546",
+    "@mosetta/content": "0.0.63",
+    "@mosetta/core": "0.0.63",
+    "@mosetta/di": "0.0.63",
+    "@mosetta/identity": "0.0.63",
+    "@mosetta/react": "0.0.63",
+    "@mosetta/runtime": "0.0.63",
+    "@mosetta/server-action": "0.0.63",
+    "@mosetta/settings": "0.0.63",
+    "@mosetta/tar": "0.0.63",
+    "@mosetta/ui": "0.0.63",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "zod": "^3.25.76",
-    "@mosetta/media-picker": "stage"
+    "@mosetta/media-picker": "0.0.1-stage.20261222101723"
   },
   "devDependencies": {
-    "@mosetta/cli": "0.0.61-stage.20261217121546",
+    "@mosetta/cli": "0.0.63",
     "@mosetta/i18n-kit": "0.0.19",
     "@mosetta/testing": "0.0.11-stage.20261217121546",
     "@types/node": "^24",
