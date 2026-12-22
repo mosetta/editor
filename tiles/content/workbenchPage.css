@@ -278,6 +278,7 @@
   outline: none;
   border-color: var(--nc-accent);
   background: var(--nc-surface);
+  box-shadow: var(--nc-focus-shadow);
 }
 
 select.wb-input {

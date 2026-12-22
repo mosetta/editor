@@ -255,7 +255,7 @@ export function InvitationsView({ people, reloadPeople, inviteOpen, onCloseInvit
   const state = useInvitationsController({ path, people, reloadPeople });
   if (!path || !people.assign) return null;
   const closeInviteModal = (): void => {
-    if (state.busy) return;
+    if (state.busy && !state.made) return;
     state.setMade(null);
     state.setSelected([]);
     onCloseInvite();
@@ -305,7 +305,7 @@ export function InvitationsView({ people, reloadPeople, inviteOpen, onCloseInvit
              size="md"
              scopeClassName={scopeClass}
              testId="invite-modal"
-             closeDisabled={state.busy}
+             closeDisabled={state.busy && !state.made}
              onClose={closeInviteModal}>
         <div className="wb-modal-form">
           <InvitationNotice problem={state.problem}
