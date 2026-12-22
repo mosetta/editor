@@ -1,5 +1,9 @@
 # @mosetta/editor
 
+## 0.0.177
+
+- Measure the read, filter and total execution times of the Workbench page list without recording page data.
+
 ## 0.0.166
 
 - Forward active draft palette overrides (`previewOverride`) from `build_draft` and `share_preview` into Assistant Playground (`PageScene`, `OptionsScene`) and Feed (`FeedPageCard`) previews until `release_code` or `discard_code`.

@@ -14,7 +14,8 @@ import {
 } from '@mosetta/content';
 import type { IContentMutationTarget, IContentReusePort, IContentTransport, TContentKind } from '@mosetta/content';
 import { CONFIG_PATH, draftPath } from '@mosetta/content/paths';
-import { DiInject, DiServerAction, ICreateSchema } from '@mosetta/server-action/server';
+import { DiInject, DiServerAction, ICreateSchema, TELEMETRY_TOKEN } from '@mosetta/server-action/server';
+import type { ITelemetry } from '@mosetta/server-action/server';
 import type { ZodType } from 'zod';
 import { CONTENT_PUBLISH, ContentAction, editedFormOf } from './contentBase';
 import { listWorkbenchEntries } from './listWorkbenchEntries';
@@ -47,6 +48,7 @@ export class ListPagesAction extends ContentAction<TListPagesInput, TListPagesOu
   constructor(
     @DiInject(CONTENT_REPOSITORY_TOKEN) content: ContentRepository,
     @DiInject(CONTENT_TRANSPORT_TOKEN) private readonly transport: IContentTransport,
+    @DiInject(TELEMETRY_TOKEN) private readonly telemetry?: Pick<ITelemetry, 'event'>,
   ) {
     super(content);
   }
@@ -63,28 +65,47 @@ export class ListPagesAction extends ContentAction<TListPagesInput, TListPagesOu
     return (scopeId === undefined || entry.meta.scopeId === scopeId) && this.readable(entry.meta);
   }
 
-  protected async run({ kind = 'pages', kinds, scopeId }: TListPagesInput): Promise<TListPagesOutput> {
+  private async readEntries({ kind = 'pages', kinds }: TListPagesInput): Promise<TListPagesOutput> {
     const wanted = kinds ? new Set(kinds) : null;
     if (wanted && wanted.has('pages') && wanted.has('prefabs')) {
       const projected = await this.transport.read('_workbench/all.json') as { pages: IPageListEntry[]; prefabs: IPageListEntry[] } | null;
-      if (projected !== null) {
-        return {
-          pages: projected.pages.filter((entry) => this.visible(entry, scopeId)),
-          prefabs: projected.prefabs.filter((entry) => this.visible(entry, scopeId)),
-        };
-      }
+      if (projected !== null) return projected;
       const [pages, prefabs] = await Promise.all([
         listWorkbenchEntries(this.transport, 'pages'),
         listWorkbenchEntries(this.transport, 'prefabs'),
       ]);
-      return {
-        pages: pages.filter((entry) => this.visible(entry, scopeId)),
-        prefabs: prefabs.filter((entry) => this.visible(entry, scopeId)),
-      };
+      return { pages, prefabs };
     }
     const single = wanted?.size === 1 ? ([...wanted][0] ?? kind) : kind;
-    const pages = await listWorkbenchEntries(this.transport, single);
-    return { pages: pages.filter((entry) => this.visible(entry, scopeId)) };
+    return { pages: await listWorkbenchEntries(this.transport, single) };
+  }
+
+  private record(phase: 'read' | 'filter' | 'total', durationMs: number): void {
+    try {
+      this.telemetry?.event('workbench.list.phase', { phase }, { durationMs: Math.max(0, durationMs) });
+    } catch {
+      // A diagnostics failure must not obscure the listing or its original error.
+    }
+  }
+
+  protected async run(input: TListPagesInput): Promise<TListPagesOutput> {
+    const start = Date.now();
+    let filtering: number | undefined;
+    try {
+      const { pages, prefabs } = await this.readEntries(input);
+      filtering = Date.now();
+      const visible = (entry: IPageListEntry) => this.visible(entry, input.scopeId);
+      return {
+        pages: pages.filter(visible),
+        ...(prefabs ? { prefabs: prefabs.filter(visible) } : {}),
+      };
+    } finally {
+      // Include fallback reads in a single interval and exclude telemetry from every duration.
+      const end = Date.now();
+      this.record('read', (filtering ?? end) - start);
+      if (filtering !== undefined) this.record('filter', end - filtering);
+      this.record('total', end - start);
+    }
   }
 }
 
