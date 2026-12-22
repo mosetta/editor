@@ -238,6 +238,22 @@
   inset: auto auto 0 calc(100% + 8px);
 }
 
+.workbench__sidebar--compact .workbench__footer-controls {
+  flex-direction: column;
+  width: 100%;
+  align-items: center;
+}
+
+.workbench__sidebar--compact .workbench__lang-trigger {
+  padding: 0 5px;
+  font-size: 11px;
+}
+
+.workbench__sidebar--compact .workbench__lang-panel {
+  left: calc(100% + 8px);
+  right: auto;
+}
+
 .workbench__nav-item,
 .workbench__recent-item {
   display: flex;

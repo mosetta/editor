@@ -169,7 +169,7 @@
 }
 
 .wb-pill--on {
-  background: var(--nc-success-soft);
+  background: color-mix(in srgb, var(--nc-success) 10%, var(--nc-surface));
   color: var(--nc-success);
 }
 
@@ -178,8 +178,12 @@
   color: var(--nc-warning);
 }
 
+[data-theme='dark'] .wb-pill--warn {
+  background: color-mix(in srgb, var(--nc-warning) 16%, var(--nc-surface));
+}
+
 .wb-pill--off {
-  background: var(--nc-danger-soft);
+  background: color-mix(in srgb, var(--nc-danger) 10%, var(--nc-surface));
   color: var(--nc-danger);
 }
 
