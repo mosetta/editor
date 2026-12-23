@@ -1,9 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { Link } from '@mosetta/react';
 import { Select } from '@mosetta/ui';
 import '@mosetta/ui/select.css';
 import { useHostCapability } from '../workbench/projectInfo';
+import {
+  hasInstallDeepLinkQuery,
+  isLocalhostHost,
+  normalizeCatalogBaseUrl,
+  parseInstallDeepLink,
+  resolveInstallCatalogTarget,
+} from './installLink';
 import { paletteRequest } from './paletteConsentClient';
 import type { IExternalCatalog, IExternalCatalogPalette, IExternalTileHostsResponse, IPaletteReleaseOffers } from './paletteConsentClient';
 import { ReviewRelease } from './externalPaletteReview';
@@ -11,14 +18,13 @@ import { ExternalPaletteContentPage } from './externalPaletteContentPage';
 import { PaletteServerModel } from './paletteServerClient';
 import './paletteConsent.css';
 
+function allowLocalhostCatalog(): boolean {
+  return typeof window !== 'undefined' && isLocalhostHost(window.location.hostname);
+}
+
 function catalogAddress(value: string): string | null {
-  try {
-    const url = new URL(value.trim());
-    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
-  } catch {
-    // safe: invalid URLs leave the form disabled until corrected
-    return null;
-  }
+  const normalized = normalizeCatalogBaseUrl(value, { allowLocalhost: allowLocalhostCatalog() });
+  return normalized.ok ? normalized.url : null;
 }
 
 function CatalogSearch({ initialUrl, busy, onInspect }: {
@@ -87,16 +93,91 @@ function CatalogReleasePicker({ palette, busy, onInspect }: {
   );
 }
 
+function selectDeepLinkPalette(
+  palettes: readonly IExternalCatalogPalette[],
+  preferredPalette?: string,
+  preferredVersion?: string,
+): { readonly palette: string; readonly version: string } | null {
+  const chosen = preferredPalette
+    ? palettes.find((entry) => entry.palette === preferredPalette)
+    : (palettes.length === 1 ? palettes[0] : undefined);
+  if (!chosen) return null;
+  const version = preferredVersion && chosen.versions.includes(preferredVersion) ? preferredVersion : chosen.latest;
+  return version ? { palette: chosen.palette, version } : null;
+}
+
 function ExternalCatalogPicker({ palettesPath }: { readonly palettesPath: string }): ReactElement {
   const upgradeId = PaletteServerModel.readQuery('upgrade');
   const upgradePalette = PaletteServerModel.readQuery('palette');
   const previous = PaletteServerModel.readQuery('version');
   const initialUrl = PaletteServerModel.readQuery('url') ?? '';
+  const deepLinkSearch = typeof window === 'undefined' ? '' : window.location.search;
+  const isDeepLink = !upgradeId && hasInstallDeepLinkQuery(deepLinkSearch);
   const [catalog, setCatalog] = useState<IExternalCatalog | null>(null);
   const [release, setRelease] = useState<IPaletteReleaseOffers | null>(null);
   const [access, setAccess] = useState({ owner: false, publish: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isDeepLink) return undefined;
+    const allowLocalhost = allowLocalhostCatalog();
+    const parsed = parseInstallDeepLink(deepLinkSearch, { allowLocalhost });
+    if (!parsed.ok) {
+      setError(parsed.message);
+      return undefined;
+    }
+    const controller = new AbortController();
+    const run = async (): Promise<void> => {
+      setBusy(true);
+      setError(null);
+      // Security invariant: GET deep-link navigation runs ONLY read-only discovery + catalog + inspect.
+      // It NEVER triggers install, connect, upgrade, or capability mutation until the user clicks Connect.
+      const resolved = await resolveInstallCatalogTarget(parsed.link, { allowLocalhost, signal: controller.signal });
+      if (controller.signal.aborted) return;
+      if (!resolved.ok) {
+        setBusy(false);
+        setError(resolved.message);
+        return;
+      }
+      const catalogReply = await paletteRequest<IExternalCatalog & Pick<IExternalTileHostsResponse, 'owner' | 'publish'>>(
+        `${palettesPath}/external`,
+        'POST',
+        { body: { operation: 'catalog', url: resolved.target.catalogUrl }, signal: controller.signal },
+      );
+      if (controller.signal.aborted) return;
+      if (!catalogReply.ok) {
+        setBusy(false);
+        setError(catalogReply.message);
+        return;
+      }
+      setCatalog(catalogReply.value);
+      setAccess({ owner: catalogReply.value.owner, publish: catalogReply.value.publish });
+      const chosen = selectDeepLinkPalette(
+        catalogReply.value.palettes,
+        resolved.target.selectedPalette,
+        resolved.target.selectedVersion,
+      );
+      if (!chosen) {
+        setBusy(false);
+        if (resolved.target.selectedPalette) {
+          setError(`Palette "${resolved.target.selectedPalette}" was not found in this catalog.`);
+        }
+        return;
+      }
+      const inspectReply = await paletteRequest<IPaletteReleaseOffers>(
+        `${palettesPath}/external`,
+        'POST',
+        { body: { operation: 'inspect', url: catalogReply.value.url, palette: chosen.palette, version: chosen.version }, signal: controller.signal },
+      );
+      if (controller.signal.aborted) return;
+      setBusy(false);
+      if (inspectReply.ok) setRelease(inspectReply.value);
+      else setError(inspectReply.message);
+    };
+    void run();
+    return () => controller.abort();
+  }, [deepLinkSearch, isDeepLink, palettesPath]);
 
   const request = async <T,>(input: unknown, accept: (data: T) => void): Promise<void> => {
     if (busy) return;

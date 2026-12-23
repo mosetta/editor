@@ -91,7 +91,7 @@ export function PalettesNotAdded({ servers }: { servers: IPaletteServers }): Rea
 /** adding a palette from another site, on a page of its own (`/workbench/palettes/new`) */
 export function AddPalettePage(): ReactElement {
   const servers = usePaletteServers();
-  const external = PaletteServerModel.readQuery(EXTERNAL_CATALOG_PARAM) === '1';
+  const external = Boolean(PaletteServerModel.readQuery(EXTERNAL_CATALOG_PARAM) || PaletteServerModel.readQuery('from'));
   const body = external ? <ExternalPaletteInstallPage /> : (() => {
     if (servers.known && !servers.path) return <p className="wb-note">This site's host adds no palettes from other sites: every palette's server is the site's own code.</p>;
     if (servers.failed) return <p className="wb-problem">{`Could not read the site's palettes: ${servers.failed}`}</p>;
