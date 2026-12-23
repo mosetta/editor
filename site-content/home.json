@@ -1,0 +1,34 @@
+{
+  "id": "home",
+  "reference": "@mosetta/editor@0.0.177/page",
+  "pattern": "/",
+  "fallback": "@mosetta/editor@0.0.177/hostFallback",
+  "ssr": true,
+  "meta": {
+    "title": "Mosetta Editor — Visual Workbench Tile Palette",
+    "description": "Visual page editor, prefab inspector, isolated drafts, palette consent, and project administration for Mosetta sites."
+  },
+  "settings": {
+    "versions": {
+      "shared": {
+        "react": { "singleton": true },
+        "react-dom": { "singleton": true },
+        "scheduler": { "singleton": true },
+        "@mosetta/di": { "singleton": true },
+        "@mosetta/runtime": { "singleton": true }
+      }
+    }
+  },
+  "children": [
+    {
+      "id": "editor-showcase",
+      "reference": "@mosetta/editor@0.0.177/editorShowcase",
+      "children": [],
+      "settings": {
+        "cabinetOrigin": "https://platform.mosetta.link",
+        "docsOrigin": "https://docs.mosetta.dev",
+        "projectOrigin": "https://editor.mosetta.link"
+      }
+    }
+  ]
+}

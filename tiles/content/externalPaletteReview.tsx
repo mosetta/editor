@@ -209,7 +209,7 @@ function ReviewReleaseFooter({ release, upgradeId, onBack, model }: {
                   className="wb-button wb-button--main wb-form-footer__primary"
                   data-test-id="external-tile-host-install"
                   disabled={busy || !selectedPages}
-                  onClick={() => void install()}>{upgradeId ? 'Upgrade palette' : 'Install client palette'}</button>
+                  onClick={() => void install()}>{upgradeId ? 'Upgrade palette' : 'Connect'}</button>
         </>
       )}
     </div>
