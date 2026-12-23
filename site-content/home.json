@@ -1,8 +1,8 @@
 {
   "id": "home",
-  "reference": "@mosetta/editor@0.0.177/page",
+  "reference": "@mosetta/editor@0.0.178/page",
   "pattern": "/",
-  "fallback": "@mosetta/editor@0.0.177/hostFallback",
+  "fallback": "@mosetta/editor@0.0.178/hostFallback",
   "ssr": true,
   "meta": {
     "title": "Mosetta Editor — Visual Workbench Tile Palette",
@@ -22,7 +22,7 @@
   "children": [
     {
       "id": "editor-showcase",
-      "reference": "@mosetta/editor@0.0.177/editorShowcase",
+      "reference": "@mosetta/editor@0.0.178/editorShowcase",
       "children": [],
       "settings": {
         "cabinetOrigin": "https://platform.mosetta.link",

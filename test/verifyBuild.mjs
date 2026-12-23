@@ -59,7 +59,7 @@ for (const { kind, name, document } of pages.entries) {
   routes.delete(name);
 }
 assert.equal(prefab.root.children[0].reference, palette + '/workbench');
-assert.equal(prefab.root.children[0].children[0].reference, '@mosetta/ui-kit-react@0.0.15/outlet');
+assert.equal(prefab.root.children[0].children[0].reference, '@mosetta/ui-kit-react@0.0.17/outlet');
 
 const actionsOf = (tile) => server.entities.find(({ id }) => id === palette + '/' + tile + '/server').offers.actions;
 const content = actionsOf('content');

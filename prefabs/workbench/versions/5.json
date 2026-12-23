@@ -9,7 +9,7 @@
         "children": [
           {
             "id": "workbench-outlet",
-            "reference": "@mosetta/ui-kit-react@0.0.15/outlet",
+            "reference": "@mosetta/ui-kit-react@0.0.17/outlet",
             "children": []
           },
           {
