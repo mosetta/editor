@@ -17,7 +17,7 @@ export { PreviewDomInspector };
 
 // The greeting repeats until the embedder answers: the agent may mount before the editor listens.
 const HELLO_INTERVAL_MS = 300;
-const HELLO_ATTEMPTS = 20;
+const HELLO_ATTEMPTS = 100;
 
 // Events swallowed while armed; pointer and touch events stay untouched so native scroll/hover work.
 const SUPPRESSED_EVENTS = ['click', 'auxclick', 'dblclick', 'mousedown', 'mouseup', 'submit'] as const;

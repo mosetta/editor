@@ -176,9 +176,12 @@ export class CatalogService {
   async entries(types?: string[], refs?: readonly string[]): Promise<ICatalogEntry[]> {
     const all = await this.descriptors(refs);
     const editors = new Map<string, IModuleDescriptor & { readonly integrity?: string }>();
+    const internalDistributions = new Set<string>();
     for (const descriptor of all) {
       if (descriptor.reference.type === 'editor') {
         editors.set(facetKey(descriptor), descriptor as IModuleDescriptor & { readonly integrity?: string });
+      } else if (descriptor.reference.type === 'distribution' && (descriptor as { internal?: unknown }).internal === true) {
+        internalDistributions.add(descriptor.reference.namespace);
       }
     }
     const wanted = new Set(types && types.length ? types : ['component']);
@@ -193,8 +196,10 @@ export class CatalogService {
         const previewSize = d.previewSize ?? editor?.previewSize;
         const editorCssAssets = editor?.assets?.filter((asset) => asset.endsWith('.css'));
         const editorCssDeps = editor?.dependencies?.filter((dep) => dep.endsWith('.css'));
+        const fromInternalDistribution = internalDistributions.has(d.reference.namespace);
         return {
           ...d,
+          ...(fromInternalDistribution ? { internal: true } : {}),
           hasEditor: Boolean(editor),
           ...(previewSize !== undefined ? { previewSize } : {}),
           ...(editor?.integrity ? { editorIntegrity: editor.integrity } : {}),
