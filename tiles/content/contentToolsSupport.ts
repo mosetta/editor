@@ -139,7 +139,10 @@ export class ContentToolsSupport {
   /** Resolves the default page root reference for a new page or prefab. */
   static async pageRootOf(catalog: CatalogService): Promise<string> {
     const roots = ContentToolsSupport.latestBy(
-      (await catalog.entries()).filter((c) => (c as { isRoot?: boolean }).isRoot),
+      (await catalog.entries()).filter((c) => {
+        const meta = c as { isRoot?: boolean; internal?: boolean };
+        return meta.isRoot && (!meta.internal || c.reference.namespace === ContentToolsSupport.EDITOR_PALETTE);
+      }),
       (c) => `${c.reference.namespace}/${c.reference.name}`,
       (c) => c.reference.version,
     );

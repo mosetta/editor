@@ -235,8 +235,9 @@ export function RootSettingsView({ session, state, node, components, self, upgra
   anchorDraft: string | undefined;
 }): ReactElement {
   const fallback = formatBlueprintRef({ pkg: self.namespace, version: self.version, tile: 'page' });
-  const several = (c: ICatalogEntry): boolean => components.some((o) => o.isRoot && o.reference.name === c.reference.name && o.reference.namespace === c.reference.namespace && o.id !== c.id);
-  const roots = components.filter((c) => c.isRoot).map((c) => ({ id: c.id, label: several(c) ? `${c.reference.name} ${c.reference.version}` : c.reference.name }));
+  const visibleRoot = (c: ICatalogEntry): boolean => Boolean(c.isRoot && (!c.internal || c.reference.namespace === self.namespace));
+  const several = (c: ICatalogEntry): boolean => components.some((o) => visibleRoot(o) && o.reference.name === c.reference.name && o.reference.namespace === c.reference.namespace && o.id !== c.id);
+  const roots = components.filter(visibleRoot).map((c) => ({ id: c.id, label: several(c) ? `${c.reference.name} ${c.reference.version}` : c.reference.name }));
   if (!roots.some((root) => root.id === fallback)) roots.push({ id: fallback, label: 'page (editor default)' });
   if (!roots.some((root) => root.id === node.reference)) roots.push({ id: node.reference, label: node.reference });
   return (

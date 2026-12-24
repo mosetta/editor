@@ -88,7 +88,9 @@ function useCreateDraftSetup(own: ITileReference) {
     ? components.serverError.code
     : components.isSuccess() && !components.serverData.ok ? components.serverData.code : null;
   const rootId = useMemo(() => {
-    const listed = availableComponents?.filter((c) => c.isRoot).map((c) => c.id) ?? [];
+    const listed = availableComponents
+      ?.filter((c) => c.isRoot && (!c.internal || c.reference.namespace === own.namespace))
+      .map((c) => c.id) ?? [];
     const fallback = formatBlueprintRef({ pkg: own.namespace, version: own.version, tile: 'page' });
     return listed.find((id) => parseBlueprintRef(id)?.pkg !== own.namespace) ?? listed[0] ?? fallback;
   }, [availableComponents, own.namespace, own.version]);
