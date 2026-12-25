@@ -57,6 +57,13 @@ export interface IPaletteReleaseOffers {
   readonly pages?: { readonly digest: string; readonly entries: readonly IPaletteContentOffer[] };
 }
 
+export interface IPaletteHostGrants {
+  readonly database: boolean;
+  readonly secrets: boolean;
+  readonly telemetry: boolean;
+  readonly contentWrite: boolean;
+}
+
 export interface IPaletteCapabilitySnapshot {
   readonly owner: boolean;
   readonly palette: string;
@@ -64,8 +71,10 @@ export interface IPaletteCapabilitySnapshot {
   readonly version: string;
   readonly revision: number;
   readonly reviewedVersion: string | null;
+  readonly tiles?: readonly { readonly id: string; readonly tile: string }[];
   readonly actions: readonly IPaletteActionOffer[];
   readonly capabilities: readonly IPaletteCapabilityOffer[];
+  readonly hostGrants?: IPaletteHostGrants;
   readonly external?: { readonly id: string; readonly allowServerActions: boolean; readonly enabled: boolean };
 }
 
