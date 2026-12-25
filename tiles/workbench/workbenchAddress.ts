@@ -20,6 +20,8 @@ export const DISTRIBUTIONS_SEGMENT = 'palettes';
 export const API_SEGMENT = 'api';
 /** the address segment of the server actions explorer: `/workbench/actions` */
 export const ACTIONS_SEGMENT = 'actions';
+/** the address segment of the project database browser: `/workbench/database` */
+export const DATABASE_SEGMENT = 'database';
 export const SCOPES_SEGMENT = 'scopes';
 export const PEOPLE_SEGMENT = 'people';
 export const ROLES_SEGMENT = 'roles';
@@ -62,6 +64,7 @@ export type TWorkbenchView
   | { readonly view: 'domains' }
   | { readonly view: 'memory' }
   | { readonly view: 'actions' }
+  | { readonly view: 'database' }
   | { readonly view: 'api'; readonly address?: string };
 
 /** what the editor's address says: the document in front, every open tab, the tree's width, the tool open */
@@ -80,7 +83,7 @@ const PREFAB_ENTRY_PREFIX = 'prefab.';
 const REVISION_RE = /^r\.([1-9]\d{0,8})$/;
 const REST_TAIL_RE = /\/\{\.\.\.[^}]*\}$/;
 const KNOWN_WORKBENCH_SECTIONS = new Set<string>([
-  'pages', 'prefabs', DISTRIBUTIONS_SEGMENT, API_SEGMENT, ACTIONS_SEGMENT, SCOPES_SEGMENT,
+  'pages', 'prefabs', DISTRIBUTIONS_SEGMENT, API_SEGMENT, ACTIONS_SEGMENT, DATABASE_SEGMENT, SCOPES_SEGMENT,
   PEOPLE_SEGMENT, ROLES_SEGMENT, SECRETS_SEGMENT, DOMAINS_SEGMENT, MEDIA_SEGMENT, MEMORY_SEGMENT, STUDIO_SEGMENT,
 ]);
 
@@ -104,6 +107,7 @@ const SIMPLE_SECTION_PARSERS: Readonly<Record<string, (page: string | undefined)
   [STUDIO_SEGMENT]: (page) => (!page ? { view: 'studio' } : null),
   [API_SEGMENT]: (page) => (page ? { view: 'api', address: page } : { view: 'api' }),
   [ACTIONS_SEGMENT]: (page) => (!page ? { view: 'actions' } : null),
+  [DATABASE_SEGMENT]: (page) => (!page ? { view: 'database' } : null),
   [SCOPES_SEGMENT]: (page) => (page ? { view: 'scopes', scopeId: page } : { view: 'scopes' }),
   [PEOPLE_SEGMENT]: (page) => (page ? { view: 'people', personId: page } : { view: 'people' }),
   [ROLES_SEGMENT]: (page) => (page ? { view: 'roles', roleId: page } : { view: 'roles' }),
@@ -130,6 +134,7 @@ function sectionPathOf(root: string, view: Exclude<TWorkbenchView, { view: 'home
     case 'studio': return `${root}/${STUDIO_SEGMENT}`;
     case 'api': return `${root}/${API_SEGMENT}${encodedSuffix(view.address)}`;
     case 'actions': return `${root}/${ACTIONS_SEGMENT}`;
+    case 'database': return `${root}/${DATABASE_SEGMENT}`;
     case 'scopes': return `${root}/${SCOPES_SEGMENT}${encodedSuffix(view.scopeId)}`;
     case 'people': return `${root}/${PEOPLE_SEGMENT}${encodedSuffix(view.personId)}`;
     case 'roles': return `${root}/${ROLES_SEGMENT}${encodedSuffix(view.roleId)}`;

@@ -36,6 +36,25 @@ export const ServerActionsIcon = (
   </svg>
 );
 
+export const DatabaseIcon = (
+  <svg viewBox="0 0 16 16"
+       aria-hidden="true">
+    <ellipse cx="8"
+             cy="4.2"
+             rx="5"
+             ry="1.8"
+             fill="none"
+             stroke="currentColor"
+             strokeWidth="1.35" />
+    <path d="M3 4.2v7.6c0 1 2.24 1.8 5 1.8s5-.8 5-1.8V4.2M3 8c0 1 2.24 1.8 5 1.8s5-.8 5-1.8"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.35"
+          strokeLinecap="round"
+          strokeLinejoin="round" />
+  </svg>
+);
+
 export const DistributionsIcon = (
   <svg viewBox="0 0 16 16"
        aria-hidden="true">
