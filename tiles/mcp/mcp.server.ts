@@ -1,6 +1,7 @@
 // A site's MCP endpoint discovers and calls tools through its invocation's SITE_TOKEN.
 // The trusted host retains credentials and bounds each callback; actions retain their own
 // authorization checks. Endpoint settings choose the advertised name, tools and sign-in policy.
+import { ProjectAccess } from '@mosetta/server-action/access';
 import type { ISiteOfCall } from '@mosetta/server-action/core';
 import { DiInject, DiServerEndpoint, defineServerSide, ServerEndpoint, SITE_TOKEN } from '@mosetta/server-action/server';
 import type { IServerEndpointCall } from '@mosetta/server-action/server';
@@ -38,6 +39,17 @@ class McpEndpoint extends ServerEndpoint {
   async handle({ request, caller, endpoint }: IServerEndpointCall): Promise<Response> {
     const settings = endpoint.settings as IMcpSettings;
     if (!caller && settings.signIn !== 'optional') return signInFirst(request);
+    if (caller && settings.signIn !== 'optional') {
+      const policy = ProjectAccess.of(request);
+      const hasProjectAccess = !policy || (Array.isArray(caller.may)
+        && caller.may.some((grant) => grant?.projectId === policy.projectId));
+      if (!hasProjectAccess) {
+        return Response.json(
+          { error: { code: 'FORBIDDEN', message: 'You do not have access to this site' } },
+          { status: 403, headers: { 'cache-control': 'no-store' } },
+        );
+      }
+    }
     const only = settings.tools ?? null;
     const name = settings.title?.trim() || new URL(request.url).hostname;
     let denied = false;
