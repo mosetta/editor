@@ -37,6 +37,7 @@ import {
   RolesIcon,
   ScopesIcon,
   SecretsIcon,
+  ServerActionsIcon,
   UnfoldIcon,
   WorkbenchFlags,
 } from './workbenchIcons';
@@ -55,7 +56,7 @@ export interface ISidebarProps {
   readonly onCompact: (compact: boolean) => void;
   readonly onPinned: (pinned: boolean) => void;
 }
-type TNavTarget = 'home' | 'distributions' | 'studio' | 'api' | 'scopes' | 'people' | 'roles' | 'secrets' | 'domains' | 'media' | 'memory' | TContentKind;
+type TNavTarget = 'home' | 'distributions' | 'studio' | 'api' | 'actions' | 'scopes' | 'people' | 'roles' | 'secrets' | 'domains' | 'media' | 'memory' | TContentKind;
 
 function viewOfNavTarget(target: TNavTarget): TWorkbenchView {
   return target === 'pages' || target === 'prefabs' ? { view: 'list', kind: target } : { view: target };
@@ -199,6 +200,13 @@ function SidebarNavLinks(props: TNavProps): ReactElement {
                icon={ApiIcon}
                nav={nav}
                tooltip={compact ? 'API — the site\'s addresses for other programs' : 'Addresses other programs connect to: webhooks, feeds, assistants (MCP)'}>API</NavItem>
+      <NavItem active={view.view === 'actions'}
+               target="actions"
+               href={pathTo('actions')}
+               testId="workbench-nav-actions"
+               icon={ServerActionsIcon}
+               nav={nav}
+               tooltip={compact ? 'Server actions — every action across connected palettes' : undefined}>Server actions</NavItem>
       <NavItem active={view.view === 'distributions'}
                target="distributions"
                href={pathTo('distributions')}

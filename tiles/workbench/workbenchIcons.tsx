@@ -24,6 +24,18 @@ export const ApiIcon = (
   </svg>
 );
 
+export const ServerActionsIcon = (
+  <svg viewBox="0 0 16 16"
+       aria-hidden="true">
+    <path d="M9.25 2L3.5 9h4.25L6.75 14l5.75-7H8.25L9.25 2z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.35"
+          strokeLinecap="round"
+          strokeLinejoin="round" />
+  </svg>
+);
+
 export const DistributionsIcon = (
   <svg viewBox="0 0 16 16"
        aria-hidden="true">

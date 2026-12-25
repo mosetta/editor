@@ -75,6 +75,11 @@ describe('workbench address', () => {
     expect(WorkbenchAddress.pathOfView('/workbench', { view: 'memory' }).pathname).toBe('/workbench/memory');
     expect(WorkbenchAddress.basePathOf('/admin/workbench/memory', '/admin/workbench/memory')).toBe('/admin/workbench');
     expect(WorkbenchAddress.parseWorkbenchPath('/workbench/memory/other', '/workbench', query(''))).toEqual({ view: 'home' });
+
+    expect(WorkbenchAddress.parseWorkbenchPath('/workbench/actions', '/workbench', query('scope=blog'))).toEqual({ view: 'actions' });
+    expect(WorkbenchAddress.pathOfView('/workbench', { view: 'actions' }).pathname).toBe('/workbench/actions');
+    expect(WorkbenchAddress.basePathOf('/admin/workbench/actions', '/admin/workbench/actions')).toBe('/admin/workbench');
+    expect(WorkbenchAddress.parseWorkbenchPath('/workbench/actions/other', '/workbench', query(''))).toEqual({ view: 'home' });
   });
 
   it('the assistant\'s room has an address of its own', () => {

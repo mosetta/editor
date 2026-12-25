@@ -32,6 +32,7 @@ const routes = new Map([
   ['workbenchList', ['/workbench/{kind}', 'pagesPanel']],
   ['workbenchPalettes', ['/workbench/palettes/{...name}', 'palettes']],
   ['workbenchApi', ['/workbench/api/{...rest}', 'api']],
+  ['workbenchActions', ['/workbench/actions', 'actions']],
   ['workbenchDomains', ['/workbench/domains', 'domains']],
   ['workbenchSecrets', ['/workbench/secrets', 'secrets']],
   ['workbenchScopes', ['/workbench/scopes/{...rest}', 'scopes']],
