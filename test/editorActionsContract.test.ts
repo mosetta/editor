@@ -14,7 +14,7 @@ import type {
   IPageDoc,
   IPrefabDoc,
 } from '@mosetta/content';
-import { ProjectAccess } from '@mosetta/server-action/access';
+import { PROJECT_ACCESS_HEADER, ProjectAccess } from '@mosetta/server-action/access';
 import { ENDPOINT_HEADER, IDENTITY_HEADER } from '@mosetta/server-action/core';
 import type { ICaller, IPersonalMemory } from '@mosetta/server-action/core';
 import type { IAdminApi } from '@mosetta/server-action/admin';
@@ -1194,6 +1194,36 @@ describe('mcp.server endpoint contract', () => {
     );
     expect(unknownMethodRes.status).toBe(200);
     expect(await unknownMethodRes.json()).toMatchObject({ jsonrpc: '2.0', id: 2, error: { code: -32601 } });
+
+    // Cross-tenant Bearer token or non-member cookie must be rejected with 403 before tools/list when signIn is required.
+    const projectAccessHeader = JSON.stringify({ projectId: 'proj-target', scopeIds: ['common'] });
+    const crossTenantReq = new Request('https://site.test/mcp', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        [IDENTITY_HEADER]: JSON.stringify({ id: 'u_outsider', may: [{ projectId: 'proj-other', permission: '*', scopeId: '*' }] }),
+        [PROJECT_ACCESS_HEADER]: projectAccessHeader,
+        [ENDPOINT_HEADER]: endpointHeader,
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/list', params: {} }),
+    });
+    const crossTenantRes = await mcpServer.fetch(crossTenantReq, { CALLER_OUTBOUND: outbound });
+    expect(crossTenantRes.status).toBe(403);
+    expect(await crossTenantRes.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+
+    // Project member with a grant on proj-target is admitted.
+    const memberReq = new Request('https://site.test/mcp', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        [IDENTITY_HEADER]: JSON.stringify({ id: 'u_member', may: [{ projectId: 'proj-target', permission: 'content.read', scopeId: 'common' }] }),
+        [PROJECT_ACCESS_HEADER]: projectAccessHeader,
+        [ENDPOINT_HEADER]: endpointHeader,
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'initialize', params: {} }),
+    });
+    const memberRes = await mcpServer.fetch(memberReq, { CALLER_OUTBOUND: outbound });
+    expect(memberRes.status).toBe(200);
   });
 });
 
