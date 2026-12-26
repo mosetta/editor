@@ -9,6 +9,7 @@ import { PALETTE_PREVIEW, PREVIEW_TYPE_TOKEN } from '@mosetta/runtime/client';
 import palettesTile from '../tiles/palettes/palettes.component';
 import apiTile from '../tiles/api/api.component';
 import actionsTile from '../tiles/actions/actions.component';
+import databaseTile from '../tiles/database/database.component';
 import domainsTile from '../tiles/domains/domains.component';
 import secretsTile from '../tiles/secrets/secrets.component';
 import scopesTile from '../tiles/scopes/scopes.component';
@@ -23,6 +24,7 @@ const SECTION_TILES = [
   ['palettes', palettesTile, 'Tile palettes'],
   ['api', apiTile, 'API'],
   ['actions', actionsTile, 'Server actions'],
+  ['database', databaseTile, 'Database'],
   ['domains', domainsTile, 'Domains'],
   ['secrets', secretsTile, 'Secrets'],
   ['scopes', scopesTile, 'Scopes'],

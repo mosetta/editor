@@ -25,6 +25,7 @@ import {
   ApiIcon,
   AssistantIcon,
   BackIcon,
+  DatabaseIcon,
   DistributionsIcon,
   DomainsIcon,
   FoldIcon,
@@ -56,7 +57,7 @@ export interface ISidebarProps {
   readonly onCompact: (compact: boolean) => void;
   readonly onPinned: (pinned: boolean) => void;
 }
-type TNavTarget = 'home' | 'distributions' | 'studio' | 'api' | 'actions' | 'scopes' | 'people' | 'roles' | 'secrets' | 'domains' | 'media' | 'memory' | TContentKind;
+type TNavTarget = 'home' | 'distributions' | 'studio' | 'api' | 'actions' | 'database' | 'scopes' | 'people' | 'roles' | 'secrets' | 'domains' | 'media' | 'memory' | TContentKind;
 
 function viewOfNavTarget(target: TNavTarget): TWorkbenchView {
   return target === 'pages' || target === 'prefabs' ? { view: 'list', kind: target } : { view: target };
@@ -207,6 +208,13 @@ function SidebarNavLinks(props: TNavProps): ReactElement {
                icon={ServerActionsIcon}
                nav={nav}
                tooltip={compact ? 'Server actions — every action across connected palettes' : undefined}>Server actions</NavItem>
+      <NavItem active={view.view === 'database'}
+               target="database"
+               href={pathTo('database')}
+               testId="workbench-nav-database"
+               icon={DatabaseIcon}
+               nav={nav}
+               tooltip={compact ? 'Database — inspect project tables, migrations, and run read-only SQL' : undefined}>Database</NavItem>
       <NavItem active={view.view === 'distributions'}
                target="distributions"
                href={pathTo('distributions')}

@@ -34,7 +34,7 @@ import { ONBOARDING_PARAM } from './onboarding';
 import { Sidebar, WORKBENCH_SIDEBAR_LINKS } from './workbenchNav';
 import { useSidebarLayout, useWorkbenchNavigation, WorkbenchNavOverlays } from './workbenchNavigation';
 import type { IWorkbenchNavigation } from './workbenchNavigation';
-import { ApiIcon, DistributionsIcon, HomeIcon, PagesIcon, PrefabsIcon, ServerActionsIcon } from './workbenchIcons';
+import { ApiIcon, DatabaseIcon, DistributionsIcon, HomeIcon, PagesIcon, PrefabsIcon, ServerActionsIcon } from './workbenchIcons';
 import { EntityBadgesProvider } from './entityBadgesProvider';
 
 function useRecent(): readonly IRecentEntry[] {
@@ -172,6 +172,7 @@ const PREVIEW_NAV_ITEMS = [
   { id: 'prefabs', label: 'Prefabs', icon: PrefabsIcon, active: false },
   { id: 'api', label: 'API', icon: ApiIcon, active: false },
   { id: 'actions', label: 'Server actions', icon: ServerActionsIcon, active: false },
+  { id: 'database', label: 'Database', icon: DatabaseIcon, active: false },
   { id: 'distributions', label: 'Tile palettes', icon: DistributionsIcon, active: false },
 ] as const;
 
