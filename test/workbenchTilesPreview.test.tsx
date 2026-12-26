@@ -10,6 +10,7 @@ import palettesTile from '../tiles/palettes/palettes.component';
 import apiTile from '../tiles/api/api.component';
 import actionsTile from '../tiles/actions/actions.component';
 import databaseTile from '../tiles/database/database.component';
+import mcpTile from '../tiles/mcp/mcp.component';
 import domainsTile from '../tiles/domains/domains.component';
 import secretsTile from '../tiles/secrets/secrets.component';
 import scopesTile from '../tiles/scopes/scopes.component';
@@ -25,6 +26,7 @@ const SECTION_TILES = [
   ['api', apiTile, 'API'],
   ['actions', actionsTile, 'Server actions'],
   ['database', databaseTile, 'Database'],
+  ['mcp', mcpTile, 'MCP'],
   ['domains', domainsTile, 'Domains'],
   ['secrets', secretsTile, 'Secrets'],
   ['scopes', scopesTile, 'Scopes'],

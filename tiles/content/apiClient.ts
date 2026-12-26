@@ -109,6 +109,9 @@ export class ApiOffersModel {
     if (!route.startsWith('/')) return 'A route starts with /';
     if (/\s/.test(route)) return 'A route has no spaces';
     const lower = route.toLowerCase();
+    if (lower === '/mcp' || lower.startsWith('/mcp/')) {
+      return 'Route /mcp is reserved for the built-in site MCP server — configure it in the MCP tab';
+    }
     if (lower === '/__mosetta__' || lower.startsWith('/__mosetta__/') || lower.startsWith('/api/server-action')) {
       return 'This route belongs to the site\'s host';
     }

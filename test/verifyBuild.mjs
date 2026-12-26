@@ -34,6 +34,7 @@ const routes = new Map([
   ['workbenchApi', ['/workbench/api/{...rest}', 'api']],
   ['workbenchActions', ['/workbench/actions', 'actions']],
   ['workbenchDatabase', ['/workbench/database', 'database']],
+  ['workbenchMcp', ['/workbench/mcp', 'mcp']],
   ['workbenchDomains', ['/workbench/domains', 'domains']],
   ['workbenchSecrets', ['/workbench/secrets', 'secrets']],
   ['workbenchScopes', ['/workbench/scopes/{...rest}', 'scopes']],

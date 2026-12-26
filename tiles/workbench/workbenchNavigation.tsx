@@ -14,7 +14,7 @@ export { WorkbenchNavOverlays } from './workbenchNavOverlays';
 export const SLOW_NAVIGATION_MS = 250;
 
 const LIST_VIEW_KINDS = new Set<TWorkbenchView['view']>([
-  'list', 'distributions', 'api', 'actions', 'database', 'scopes', 'people', 'roles', 'secrets', 'domains', 'memory',
+  'list', 'distributions', 'api', 'actions', 'database', 'mcp', 'scopes', 'people', 'roles', 'secrets', 'domains', 'memory',
 ]);
 
 export interface INavigationError {

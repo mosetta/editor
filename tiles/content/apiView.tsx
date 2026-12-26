@@ -134,7 +134,7 @@ export function ApiView(): ReactElement {
             <h1 className="wb-page__heading">API</h1>
             <HelpPoint topic="mcp" />
           </div>
-          <p className="wb-page__intro">Addresses of the site that answer with its code instead of a page: a connector for assistants (MCP), a webhook, a feed. Each is published like a page and lives at its own route.</p>
+          <p className="wb-page__intro">Custom site routes answered by code instead of a page: webhooks, feeds, or handlers. The built-in /mcp endpoint is configured in the MCP tab.</p>
         </div>
         <button type="button"
                 className="wb-button wb-button--main"

@@ -30,6 +30,7 @@ import {
   DomainsIcon,
   FoldIcon,
   HomeIcon,
+  McpIcon,
   MemoryIcon,
   PagesIcon,
   PeopleIcon,
@@ -57,7 +58,7 @@ export interface ISidebarProps {
   readonly onCompact: (compact: boolean) => void;
   readonly onPinned: (pinned: boolean) => void;
 }
-type TNavTarget = 'home' | 'distributions' | 'studio' | 'api' | 'actions' | 'database' | 'scopes' | 'people' | 'roles' | 'secrets' | 'domains' | 'media' | 'memory' | TContentKind;
+type TNavTarget = 'home' | 'distributions' | 'studio' | 'api' | 'actions' | 'database' | 'mcp' | 'scopes' | 'people' | 'roles' | 'secrets' | 'domains' | 'media' | 'memory' | TContentKind;
 
 function viewOfNavTarget(target: TNavTarget): TWorkbenchView {
   return target === 'pages' || target === 'prefabs' ? { view: 'list', kind: target } : { view: target };
@@ -200,7 +201,14 @@ function SidebarNavLinks(props: TNavProps): ReactElement {
                testId="workbench-nav-api"
                icon={ApiIcon}
                nav={nav}
-               tooltip={compact ? 'API — the site\'s addresses for other programs' : 'Addresses other programs connect to: webhooks, feeds, assistants (MCP)'}>API</NavItem>
+               tooltip={compact ? 'API — custom site routes for webhooks and feeds' : 'Custom routes for webhooks, feeds, and handlers'}>API</NavItem>
+      <NavItem active={view.view === 'mcp'}
+               target="mcp"
+               href={pathTo('mcp')}
+               testId="workbench-nav-mcp"
+               icon={McpIcon}
+               nav={nav}
+               tooltip={compact ? 'MCP — built-in /mcp endpoint and tool toggles' : 'Built-in /mcp server and tool access per palette'}>MCP</NavItem>
       <NavItem active={view.view === 'actions'}
                target="actions"
                href={pathTo('actions')}
