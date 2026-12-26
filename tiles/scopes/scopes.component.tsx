@@ -45,6 +45,7 @@ function ScopesRoute(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: ScopesRoute,
   defaultSettings() {
     return {};

@@ -168,6 +168,7 @@ function TreeView(): ReactElement {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: TreeView,
   defaultSettings() {
     return {};

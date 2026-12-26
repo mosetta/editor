@@ -71,6 +71,33 @@
   border-top: 1px solid var(--nc-border);
 }
 
+.wb-domains__redirects {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--nc-border);
+}
+
+.wb-domains__section-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.wb-domains__section-heading {
+  margin: 0 0 4px;
+  font-size: var(--mosetta-wb-font-lg, 16px);
+  font-weight: 600;
+  color: var(--nc-ink);
+}
+
+.wb-domains__origin-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+
 .wb-domains .wb-note {
   margin: 0;
   line-height: 1.5;

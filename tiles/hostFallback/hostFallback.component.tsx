@@ -17,6 +17,7 @@ import './hostFallback.css';
 import { TooltipHost } from '../content/tooltips';
 
 export default markInternalTile(defineFallbackSide({
+  private: true,
   Component() {
     const error = useError();
     return (

@@ -223,6 +223,7 @@ function PageModules(): ReactElement {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: PageModules,
   defaultSettings() {
     return { label: 'Tiles of this page' };

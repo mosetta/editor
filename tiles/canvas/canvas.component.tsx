@@ -262,6 +262,7 @@ function Canvas(): ReactElement {
 }
 
 export default markInternalTile(defineComponentSide<ICanvasSettings>({
+  private: true,
   Component: Canvas,
   defaultSettings() {
     return {};

@@ -28,6 +28,7 @@ function SecretsRoute(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: SecretsRoute,
   defaultSettings() {
     return {};

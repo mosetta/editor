@@ -45,6 +45,7 @@ function PeopleRoute(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: PeopleRoute,
   defaultSettings() {
     return {};

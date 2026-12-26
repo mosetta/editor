@@ -28,6 +28,7 @@ function MemoryRoute(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: MemoryRoute,
   defaultSettings() {
     return {};

@@ -321,6 +321,7 @@ function PagesPanel(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide<IPagesPanelSettings>({
+  private: true,
   Component: PagesPanel,
   defaultSettings() {
     return { compact: false };

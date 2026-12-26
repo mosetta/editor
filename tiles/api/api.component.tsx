@@ -45,6 +45,7 @@ function ApiRoute(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: ApiRoute,
   defaultSettings() {
     return {};

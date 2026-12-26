@@ -15,6 +15,7 @@ import { ExternalLinkIcon, PlusIcon, RefreshIcon } from '../content/workbenchIco
 import { WorkbenchSkeleton } from '../content/workbenchSkeleton';
 import { useHostDescription } from '../workbench/projectInfo';
 import { AddDomainForm, DomainRow } from './domainRows';
+import { RedirectOriginsSection } from './redirectOriginsSection';
 import { addProjectDomainToken, listProjectDomainsToken, removeProjectDomainToken, verifyProjectDomainToken } from './domainsCommon';
 import type { IDomainsSnapshot } from './domainsCommon';
 import '../content/workbenchPage.css';
@@ -229,6 +230,7 @@ export function DomainsView(): ReactElement {
             ) : null}
           </>
         )}
+        <RedirectOriginsSection scopeClass={scopeClass} />
         {info?.domainsOrigin ? <VercelRewrites origin={info.domainsOrigin} /> : null}
       </div>
       <Modal open={addOpen}

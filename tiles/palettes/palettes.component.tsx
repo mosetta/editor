@@ -56,6 +56,7 @@ function PalettesRoute(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: PalettesRoute,
   defaultSettings() {
     return {};
