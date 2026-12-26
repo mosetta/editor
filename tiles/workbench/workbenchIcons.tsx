@@ -55,6 +55,35 @@ export const DatabaseIcon = (
   </svg>
 );
 
+export const McpIcon = (
+  <svg viewBox="0 0 16 16"
+       aria-hidden="true">
+    <circle cx="4"
+            cy="8"
+            r="1.8"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35" />
+    <circle cx="12"
+            cy="4"
+            r="1.8"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35" />
+    <circle cx="12"
+            cy="12"
+            r="1.8"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35" />
+    <path d="M5.6 7.2L10.3 4.8M5.6 8.8l4.7 2.4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.35"
+          strokeLinecap="round" />
+  </svg>
+);
+
 export const DistributionsIcon = (
   <svg viewBox="0 0 16 16"
        aria-hidden="true">
