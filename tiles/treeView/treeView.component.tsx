@@ -149,6 +149,8 @@ function TreeViewLive(): ReactElement {
                  movingFamily={movingFamily}
                  readOnly={readOnly}
                  prefabTreeOf={project.treeOf}
+                 projectNamespace={project.namespace}
+                 prefabsReady={project.ready}
                  folded={foldedHere}
                  onFold={toggleFold}
                  off={off}
