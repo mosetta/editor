@@ -1,5 +1,5 @@
 // Single route row for PagesPanel (full screen uses Versions modal; compact picker keeps inline expansion).
-import { ReactElement, useCallback, useState } from 'react';
+import { CSSProperties, ReactElement, useCallback, useState } from 'react';
 import type { IPageDraftListItem } from '../content/contentCommon';
 import { PagesPanelModel } from './pagesPanelModel';
 import type { IEntityWords, IPanelBusy, IRouteVm } from './pagesPanelModel';
@@ -118,13 +118,15 @@ function RouteRowLine(options: {
     onToggleBranch, depth, expanded, onToggle, opener,
   } = props;
   const rowAction = tree ? onEdit : onOpenPage;
-  const paddingLeft = showChevronColumn ? `${8 + depth * 20}px` : undefined;
+  const routeStyle = showChevronColumn
+    ? { paddingLeft: `${8 + depth * 20}px`, '--pages-depth': String(depth) } as CSSProperties
+    : undefined;
 
   return (
     <div className="pages-panel__route"
          role="button"
          tabIndex={0}
-         style={paddingLeft ? { paddingLeft } : undefined}
+         style={routeStyle}
          data-action="open-page"
          data-tooltip={rowTooltipOf({ pattern: route.pattern, live, tagDrafts })}
          onClick={rowAction}

@@ -1028,3 +1028,67 @@ button.pages-panel__tag:focus-visible,
 .pages-panel__view-btn:focus-visible {
   outline: none;
 }
+
+/* Mobile and narrow viewports (e.g. 375x812): stack toolbar and split route rows into two clean
+   lines so route paths, revision badges, and action buttons never collapse to 0px or clip. */
+@media (max-width: 720px) {
+  .pages-panel__bar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .pages-panel__search-wrap {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .pages-panel__toolbar-actions {
+    width: 100%;
+    margin-left: 0;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pages-panel__toolbar-btn {
+    padding: 0 10px;
+  }
+
+  .pages-panel--tree .pages-panel__groups {
+    padding: 6px 6px 12px;
+  }
+
+  .pages-panel__route {
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 6px;
+    column-gap: 6px;
+    padding: 8px 10px;
+    padding-left: calc(8px + min(var(--pages-depth, 0), 4) * 12px) !important;
+  }
+
+  .pages-panel__path {
+    flex: 1 1 0;
+    min-width: 120px;
+  }
+
+  .pages-panel__tags {
+    flex: 0 1 auto;
+    margin-left: 0;
+    overflow: visible;
+    flex-wrap: wrap;
+  }
+
+  .pages-panel__route-actions {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-left: 0;
+    padding-top: 2px;
+  }
+
+  .pages-panel__route-button {
+    height: 28px;
+    padding: 0 7px 0 5px;
+    white-space: nowrap;
+  }
+}
