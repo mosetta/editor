@@ -118,6 +118,28 @@
   line-height: 16px;
 }
 
+/* a block referencing a deleted/unpublished prefab: struck through with a clear badge and visible remove action */
+.tree-view__node--missing .tree-view__label {
+  color: var(--nc-subtle);
+  text-decoration: line-through;
+}
+
+.tree-view__missing {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 3px;
+  border: 1px solid var(--nc-danger-border);
+  background: var(--nc-danger-soft);
+  color: var(--nc-danger);
+  font-size: var(--mosetta-wb-font-xs);
+  line-height: 16px;
+}
+
+.tree-view__node--missing .tree-view__row-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 /* a block with a newer version: its row names it, quietly blue */
 .tree-view__up {
   flex: none;
