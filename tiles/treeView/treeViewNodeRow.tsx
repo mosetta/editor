@@ -1,6 +1,6 @@
 // Recursive tree node row for TreeView; top-level so React preserves row identity and scroll.
 import { Fragment, ReactElement, ReactNode, useMemo } from 'react';
-import { EditingSession, IBlueprintNodeDoc, ICatalogEntry, IEditingState, IPageDoc } from '@mosetta/content';
+import { EditingSession, IBlueprintNodeDoc, ICatalogEntry, IEditingState, IPageDoc, unitOf } from '@mosetta/content';
 import { EditingNotices } from '../content/editingNotices';
 import { disconnectedOf } from '../content/disconnected';
 import type { IUpgrade } from '../content/catalogVersions';
@@ -25,6 +25,8 @@ export interface INodeRowProps {
   readonly movingFamily: ReadonlySet<string>;
   readonly readOnly: boolean;
   readonly prefabTreeOf: (reference: string) => IPrefabTree | null;
+  readonly projectNamespace?: string | null;
+  readonly prefabsReady?: boolean;
   readonly folded: ReadonlySet<string>;
   readonly onFold: (nodeId: string) => void;
   readonly off: readonly string[];
@@ -83,6 +85,7 @@ function rowClassName(flags: {
   readonly hovered: boolean;
   readonly moving: boolean;
   readonly disconnected: boolean;
+  readonly missingPrefab: boolean;
 }): string {
   const classes = ['tree-view__node'];
   if (flags.selected) classes.push('tree-view__node--selected');
@@ -90,14 +93,16 @@ function rowClassName(flags: {
   if (flags.hovered) classes.push('tree-view__node--hovered');
   if (flags.moving) classes.push('tree-view__node--moving');
   if (flags.disconnected) classes.push('tree-view__node--off');
+  if (flags.missingPrefab) classes.push('tree-view__node--missing');
   return classes.join(' ');
 }
 
-function NodeRowHeader({ props, foldable, isFolded, disconnected }: {
+function NodeRowHeader({ props, foldable, isFolded, disconnected, missingPrefab }: {
   readonly props: IBranchProps;
   readonly foldable: boolean;
   readonly isFolded: boolean;
   readonly disconnected: string | null;
+  readonly missingPrefab: string | null;
 }): ReactElement {
   const { node, depth, doc, state, session, notices, movingFamily, readOnly, onFold, upgrades, components, switchesById, switchEntry } = props;
   const movingId = state.movingNodeId;
@@ -125,6 +130,7 @@ function NodeRowHeader({ props, foldable, isFolded, disconnected }: {
     hovered: isHovered,
     moving: isMoving,
     disconnected: disconnected !== null,
+    missingPrefab: missingPrefab !== null,
   });
   const rootTooltip = isRoot && state.kind === 'prefabs'
     ? 'The prefab’s frame: it previews the blocks here; on a page, only the blocks are placed'
@@ -137,6 +143,7 @@ function NodeRowHeader({ props, foldable, isFolded, disconnected }: {
          data-reference={node.reference}
          data-depth={depth}
          data-disconnected={disconnected ?? undefined}
+         data-missing-prefab={missingPrefab ?? undefined}
          data-selected={isSelected || undefined}
          data-multi-selected={inMulti || undefined}
          data-hovered={isHovered || undefined}
@@ -165,6 +172,7 @@ function NodeRowHeader({ props, foldable, isFolded, disconnected }: {
       <NodeRowBadges nodeId={node.id}
                      upgrade={upgrades.get(node.id)}
                      disconnected={disconnected}
+                     missingPrefab={missingPrefab}
                      variantSwitch={variantSwitch && activeVariantBranch ? { info: variantSwitch, activeBranch: activeVariantBranch } : undefined}
                      onCreateAb={onCreateAb}
                      showActions={!isRoot && !movingId && !readOnly}
@@ -192,6 +200,10 @@ function NodeBranch(props: IBranchProps): ReactElement {
   const foldable = !isRoot && (sections.size > 0 || prefab !== null);
   const isFolded = foldable && folded.has(node.id);
   const disconnected = isRoot ? null : disconnectedOf(node.reference, off);
+  const unit = isRoot ? null : unitOf(node.reference);
+  const missingPrefab = unit !== null && prefab === null && props.prefabsReady === true && unit.namespace === props.projectNamespace
+    ? unit.name
+    : null;
   const nodeSwitch = switchesById?.get(node.id);
 
   const renderBody = (base: number): ReactNode => [...sections].map(([slot, slotChildren]) => {
@@ -241,7 +253,8 @@ function NodeBranch(props: IBranchProps): ReactElement {
       <NodeRowHeader props={props}
                      foldable={foldable}
                      isFolded={isFolded}
-                     disconnected={disconnected} />
+                     disconnected={disconnected}
+                     missingPrefab={missingPrefab} />
       {isFolded ? null : prefab ? (
         <>
           <PrefabRows nodes={prefab.doc.children}

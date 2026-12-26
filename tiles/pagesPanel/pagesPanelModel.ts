@@ -84,11 +84,29 @@ export class PagesPanelModel {
     readonly token: string;
   }): string {
     const { kind, pattern, name, token } = options;
-    return previewOpenHref(`${kind === 'prefabs' ? `prefab.${name}` : name}.${token}`, pattern);
+    const safePath = kind === 'prefabs' ? pattern : PagesPanelModel.safeLiveHref(pattern);
+    return previewOpenHref(`${kind === 'prefabs' ? `prefab.${name}` : name}.${token}`, safePath);
   }
 
   static isConcreteRoute(pattern: string): boolean {
     return !pattern.includes('{');
+  }
+
+  /** True when `pattern` is a valid site-relative page route without leading or repeated slashes (`//`). */
+  static isValidPageRoute(pattern: string): boolean {
+    if (!pattern || pattern.length > 2000 || /[\s\\#]/.test(pattern)) return false;
+    const queryAt = pattern.indexOf('?');
+    const pathPart = queryAt === -1 ? pattern : pattern.slice(0, queryAt);
+    return pathPart.startsWith('/') && !pathPart.includes('//');
+  }
+
+  /** Returns a safe same-origin single-leading-slash href, never a protocol-relative `//host` URL. */
+  static safeLiveHref(pattern: string): string {
+    const queryAt = pattern.indexOf('?');
+    const rawPath = queryAt === -1 ? pattern : pattern.slice(0, queryAt);
+    const query = queryAt === -1 ? '' : pattern.slice(queryAt);
+    const cleanPath = '/' + rawPath.replace(/\\/g, '/').replace(/^\/+/, '').replace(/\/{2,}/g, '/');
+    return `${cleanPath}${query}`;
   }
 
   static groupRankedRoutes(

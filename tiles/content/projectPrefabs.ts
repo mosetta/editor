@@ -14,6 +14,8 @@ import { ensurePrefabTrees } from './prefabParts';
 export interface IProjectPrefabs {
   /** the project's namespace — null until the config is in, or when it names none */
   readonly namespace: string | null;
+  /** true once the published prefabs listing and their trees have resolved */
+  readonly ready: boolean;
   /** the published prefabs with their live trees, by name */
   readonly prefabs: readonly IPrefabTree[];
   /** the tree a prefab node embeds, when the prefab is the project's and published */
@@ -39,15 +41,17 @@ export function useProjectPrefabs(enabled = true): IProjectPrefabs {
   const names = known.current;
   const trees = useServerAction({ token: prefabTreesToken, input: { names }, ...start });
   const namespace = listing.isSuccess() && listing.serverData.ok ? listing.serverData.namespace : null;
+  const ready = Boolean(listing.isSuccess() && listing.serverData.ok && trees.isSuccess() && trees.serverData.ok);
   const prefabs = useMemo(() => (trees.isSuccess() && trees.serverData.ok ? trees.serverData.prefabs : []), [trees]);
   return useMemo(() => ({
     namespace,
+    ready,
     prefabs,
     treeOf(reference: string) {
       const unit = unitOf(reference);
       return unit && unit.namespace === namespace ? prefabs.find((p) => p.name === unit.name) ?? null : null;
     },
-  }), [namespace, prefabs]);
+  }), [namespace, ready, prefabs]);
 }
 
 /** the trees handed to the workbench's PrefabTrees — code without hooks reads a prefab's blocks there */
