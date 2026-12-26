@@ -28,6 +28,7 @@ function ActionsRoute(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: ActionsRoute,
   defaultSettings() {
     return {};

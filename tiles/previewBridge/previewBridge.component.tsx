@@ -162,6 +162,7 @@ function BridgeComponent() {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: BridgeComponent,
   defaultSettings() {
     return {};

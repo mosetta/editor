@@ -36,6 +36,13 @@ import { useSidebarLayout, useWorkbenchNavigation, WorkbenchNavOverlays } from '
 import type { IWorkbenchNavigation } from './workbenchNavigation';
 import { ApiIcon, DatabaseIcon, DistributionsIcon, HomeIcon, McpIcon, PagesIcon, PrefabsIcon, ServerActionsIcon } from './workbenchIcons';
 import { EntityBadgesProvider } from './entityBadgesProvider';
+import {
+  buildWorkbenchReturnPath,
+  evaluateWorkbenchSsrGate,
+  useWorkbenchHttpResponse,
+  useWorkbenchSsrContext,
+} from './workbenchHttpResponse';
+import type { IHttpResponseControl } from './workbenchHttpResponse';
 
 function useRecent(): readonly IRecentEntry[] {
   const [held, setHeld] = useState<readonly IRecentEntry[]>(() => RecentDocumentsStore.read(window));
@@ -64,6 +71,34 @@ function useToolsScope(): BlockScope {
   });
   useEffect(() => () => di.disposeScope(scope), [di, scope]);
   return scope;
+}
+
+const NOOP_SUBSCRIBE = (): (() => void) => () => undefined;
+const CLIENT_SNAPSHOT = (): boolean => true;
+const SERVER_SNAPSHOT = (): boolean => false;
+
+function useWorkbenchClientRedirect(project: IProjectInfo, httpResponse: IHttpResponseControl): void {
+  const redirected = useRef(false);
+  useEffect(() => {
+    if (redirected.current || !project.described || typeof window === 'undefined') return;
+    const returnPath = buildWorkbenchReturnPath(window.location.pathname, window.location.search);
+    if (project.domainsOrigin) {
+      try {
+        const canonical = new URL(project.domainsOrigin);
+        if (canonical.host.toLowerCase() !== window.location.host.toLowerCase()) {
+          redirected.current = true;
+          httpResponse.redirect(new URL(returnPath, canonical.origin).toString(), 302);
+          return;
+        }
+      } catch {
+        // ignore malformed domainsOrigin
+      }
+    }
+    if (project.authOrigin && !project.signedIn) {
+      redirected.current = true;
+      httpResponse.redirect(`/__mosetta__/identity/start?return=${encodeURIComponent(returnPath)}`, 302);
+    }
+  }, [project.described, project.domainsOrigin, project.authOrigin, project.signedIn, httpResponse]);
 }
 
 function useOnboardingRedirect({ project, hasAssistant, studio, base, nav }: {
@@ -104,6 +139,7 @@ function Shell(): ReactElement {
   const di = useDi(DI_CONTAINER_TOKEN);
   const route = useRoute();
   const project = useProjectInfo();
+  const httpResponse = useWorkbenchHttpResponse();
   const children = useChildren({ max: 'many' });
   const toolsScope = useToolsScope();
   const pathname = route?.path ?? window.location.pathname;
@@ -127,6 +163,7 @@ function Shell(): ReactElement {
   const recent = useRecent();
   const hasAssistant = Boolean(roleRouteOf(palettesState.palettes, 'assistant'));
   const studio = view.view === 'studio';
+  useWorkbenchClientRedirect(project, httpResponse);
   useOnboardingRedirect({ project, hasAssistant, studio, base, nav });
   const dataKind = view.view === 'list' || view.view === 'editor' ? view.kind : undefined;
   const { theme } = usePlatformTheme('dark');
@@ -216,14 +253,43 @@ function PreviewShell(): ReactElement {
   );
 }
 
-function WorkbenchBlock(): ReactElement | null {
+function WorkbenchForbidden(): ReactElement {
+  return (
+    <div className="workbench workbench--bare"
+         data-test-id="workbench-forbidden"
+         role="alert">
+      <h1 className="workbench__preview-title">Access denied</h1>
+      <p className="workbench__preview-meta">Your account does not have permission to open this project&apos;s Workbench.</p>
+    </div>
+  );
+}
+
+export function WorkbenchBlock(): ReactElement | null {
   useAddToHead()('nc-theme-boot', 'script', {}, PlatformTheme.bootstrapScript());
-  if (useIsPreviewMode()) return <PreviewShell />;
-  if (typeof window === 'undefined') return null; // nothing to show a server: the shell is the browser's
+  const preview = useIsPreviewMode();
+  const isClient = useSyncExternalStore(NOOP_SUBSCRIBE, CLIENT_SNAPSHOT, SERVER_SNAPSHOT);
+  const httpResponse = useWorkbenchHttpResponse();
+  const ssrContext = useWorkbenchSsrContext();
+  const route = useRoute();
+  if (preview) return <PreviewShell />;
+  if (!isClient) {
+    const returnPath = buildWorkbenchReturnPath(route?.path, route?.search);
+    const gate = evaluateWorkbenchSsrGate({ channel: ssrContext, returnPath });
+    if (gate.action === 'redirect') {
+      httpResponse.redirect(gate.location, gate.status);
+      return null;
+    }
+    if (gate.action === 'forbidden') {
+      httpResponse.setStatus(403);
+      return <WorkbenchForbidden />;
+    }
+    return null;
+  }
   return <Shell />;
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: WorkbenchBlock,
   definesSlots: [WORKBENCH_SIDEBAR_LINKS],
   defaultSettings() {

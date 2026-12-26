@@ -45,6 +45,7 @@ function RolesRoute(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: RolesRoute,
   defaultSettings() {
     return {};

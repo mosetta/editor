@@ -28,6 +28,7 @@ function DomainsRoute(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: DomainsRoute,
   defaultSettings() {
     return {};

@@ -35,6 +35,7 @@ function DatabaseRoute(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: DatabaseRoute,
   defaultSettings() {
     return {};

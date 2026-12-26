@@ -72,6 +72,7 @@ export function WorkbenchEditorRoute(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: WorkbenchEditorRoute,
   defaultSettings() {
     return {};

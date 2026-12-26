@@ -28,6 +28,7 @@ function McpRoute(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: McpRoute,
   defaultSettings() {
     return {};

@@ -107,6 +107,7 @@ function WorkbenchAssistantRoute(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: WorkbenchAssistantRoute,
   defaultSettings() {
     return {};

@@ -274,6 +274,7 @@ function HomeBlock(): ReactElement | null {
 }
 
 export default markInternalTile(defineComponentSide({
+  private: true,
   Component: HomeBlock,
   definesSlots: [WORKBENCH_HOME_BANNERS_SLOT],
   defaultSettings() {
