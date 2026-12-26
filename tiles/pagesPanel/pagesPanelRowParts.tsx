@@ -114,7 +114,7 @@ export function RouteTreeActions({ words, pattern, live, locked, tagDrafts, vers
         <RouteButton testId="pages-route-open"
                      action="open-live"
                      tooltip={`Open the live page ${pattern} in a new tab, as a reader sees it`}
-                     href={pattern}
+                     href={PagesPanelModel.safeLiveHref(pattern)}
                      icon={OpenOutIcon}>
           Open
         </RouteButton>

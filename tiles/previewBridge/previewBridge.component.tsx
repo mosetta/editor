@@ -10,6 +10,7 @@ import { defineComponentSide } from '@mosetta/react';
 import { markInternalTile } from '@mosetta/react/internal';
 import { withOverrides } from '@mosetta/content/preview';
 import type { TOverrides } from '@mosetta/content/preview';
+import { unitNameOf } from '@mosetta/content/units';
 import { useComponent, usePreviewType, PALETTE_PREVIEW, useSettings } from '@mosetta/react';
 import { parseReference } from '@mosetta/react/internal';
 import { useDi } from '@mosetta/react';
@@ -77,15 +78,20 @@ function BridgeLive({ disconnected }: { disconnected: readonly string[] }) {
  * nothing there, the editor shows this — the block's name and why it is not on the site. Which
  * distribution it was, by its title, the editor's settings say (the realm knows no titles).
  */
-function StandIn({ reference }: { reference: string }) {
-  let name = reference;
-  try {
-    ({ name } = parseReference(reference));
-  } catch {
-    // fallback: a reference that is no module's (a prefab's) is shown as it is
+function StandIn({ reference, reason }: { reference: string; reason?: 'disconnected' | 'missing-prefab' }) {
+  const isMissingPrefab = reason === 'missing-prefab' || unitNameOf(reference) !== null;
+  let name = unitNameOf(reference) ?? reference;
+  if (!isMissingPrefab) {
+    try {
+      ({ name } = parseReference(reference));
+    } catch {
+      // fallback: a reference that is no module's (a prefab's) is shown as it is
+    }
   }
   return (
     <div {...{ [STAND_IN_ATTRIBUTE]: reference }}
+         data-test-id={isMissingPrefab ? 'preview-missing-prefab' : 'preview-disconnected-block'}
+         data-stand-in-reason={isMissingPrefab ? 'missing-prefab' : 'disconnected'}
          style={{
            display: 'flex',
            flexDirection: 'column',
@@ -93,15 +99,23 @@ function StandIn({ reference }: { reference: string }) {
            boxSizing: 'border-box',
            minHeight: '64px',
            padding: '12px 16px',
-           border: '1px dashed var(--nc-border-strong, currentColor)',
+           border: isMissingPrefab ? '1px dashed var(--nc-warning, #b45309)' : '1px dashed var(--nc-border-strong, currentColor)',
            borderRadius: '6px',
-           background: 'repeating-linear-gradient(135deg, var(--nc-surface, transparent) 0 8px, var(--nc-surface-2, color-mix(in srgb, currentColor 6%, transparent)) 8px 16px)',
+           background: isMissingPrefab
+             ? 'var(--nc-warning-soft, color-mix(in srgb, #f59e0b 10%, transparent))'
+             : 'repeating-linear-gradient(135deg, var(--nc-surface, transparent) 0 8px, var(--nc-surface-2, color-mix(in srgb, currentColor 6%, transparent)) 8px 16px)',
            color: 'var(--nc-muted)',
            font: '13px/1.45 ui-sans-serif, system-ui, sans-serif',
            justifyContent: 'center',
          }}>
-      <strong style={{ color: 'var(--nc-ink)', fontWeight: 600 }}>{name}</strong>
-      <span>Its tile palette is disconnected from this project — the site does not show this block.</span>
+      <strong style={{ color: isMissingPrefab ? 'var(--nc-warning, #b45309)' : 'var(--nc-ink)', fontWeight: 600 }}>
+        {isMissingPrefab ? `Deleted prefab · ${name}` : name}
+      </strong>
+      <span>
+        {isMissingPrefab
+          ? 'This prefab was deleted or is not published — the live site hides it. Remove this block to clear the broken link.'
+          : 'Its tile palette is disconnected from this project — the site does not show this block.'}
+      </span>
     </div>
   );
 }
@@ -135,10 +149,15 @@ const NONE: readonly string[] = [];
 // this module WORKS — branching on useIsPreviewMode() would turn the agent into a description
 // card at its own workplace. Only a palette specimen means there is no realm to serve.
 function BridgeComponent() {
-  const { landing, standIn, disconnected } = useSettings<{ landing?: boolean; standIn?: string; disconnected?: readonly string[] }>();
+  const { landing, standIn, standInReason, disconnected } = useSettings<{
+    landing?: boolean;
+    standIn?: string;
+    standInReason?: 'disconnected' | 'missing-prefab';
+    disconnected?: readonly string[];
+  }>();
   const type = usePreviewType();
   if (landing) return <LandingSpace />;
-  if (standIn) return <StandIn reference={standIn} />;
+  if (standIn) return <StandIn reference={standIn} reason={standInReason} />;
   return type === PALETTE_PREVIEW ? <BridgeAbout /> : <BridgeLive disconnected={disconnected ?? NONE} />;
 }
 

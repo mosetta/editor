@@ -11,6 +11,7 @@ import { createPageToken, listComponentsToken } from '../content/contentCommon';
 import { noticesOf } from '../content/editingNotices';
 import { useSelectedScope } from '../workbench/selectedScope';
 import { PagesSearch } from './pagesSearch';
+import { PagesPanelModel } from './pagesPanelModel';
 import type { IEntityWords, IRouteVm } from './pagesPanelModel';
 import { HighlightedPath } from './pagesPanelPrimitives';
 
@@ -23,8 +24,7 @@ export interface ICreateModalProps {
   readonly onCreated: (name: string, draftId: string) => void;
 }
 
-const CREATABLE_PATTERN_RE = /^\/\S*$/;
-const PATH_REFUSED_RE = /[\s#]/;
+const PATH_REFUSED_RE = /[\s#\\]/;
 const NAME_REFUSED_RE = /[^A-Za-z0-9]/;
 
 function CreateModalFeedback({ byName, trimmed, exact, existing, creatable, name, onJump }: {
@@ -75,6 +75,12 @@ function CreateModalFeedback({ byName, trimmed, exact, existing, creatable, name
         <div className="pages-panel__modal-hint"
              data-test-id="pages-create-name-hint">
           A prefab's name: a lowercase letter first, then letters and digits — blogFrame, buyButton
+        </div>
+      ) : null}
+      {!byName && trimmed && !exact && !creatable ? (
+        <div className="pages-panel__modal-hint"
+             data-test-id="pages-create-route-hint">
+          A page route must start with a single "/" and cannot contain "//", spaces, "#" or "\".
         </div>
       ) : null}
     </>
@@ -134,7 +140,7 @@ export function CreateModal({ words, routes, own, onClose, onJump, onCreated }: 
   const trimmed = value.trim();
   const existing = useMemo(() => PagesSearch.rankPaths(routes, trimmed, (route) => route.pattern), [routes, trimmed]);
   const exact = routes.find((route) => route.pattern === trimmed) ?? null;
-  const creatable = !exact && (byName ? ENTITY_NAME_RE.test(trimmed) : CREATABLE_PATTERN_RE.test(trimmed));
+  const creatable = !exact && (byName ? ENTITY_NAME_RE.test(trimmed) : PagesPanelModel.isValidPageRoute(trimmed));
   const taken = useMemo(() => new Set(routes.map((route) => route.entity.name)), [routes]);
   const name = creatable ? (byName ? trimmed : PagesSearch.nameFromPattern(trimmed, taken)) : null;
 

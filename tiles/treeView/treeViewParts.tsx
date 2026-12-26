@@ -175,10 +175,11 @@ export function TreeMoveZone({ ownerId, slotName, index, zoneDepth, kids, moving
   );
 }
 
-export function NodeRowBadges({ nodeId, upgrade, disconnected, variantSwitch, onCreateAb, showActions, session }: {
+export function NodeRowBadges({ nodeId, upgrade, disconnected, missingPrefab, variantSwitch, onCreateAb, showActions, session }: {
   readonly nodeId: string;
   readonly upgrade: IUpgrade | undefined;
   readonly disconnected: string | null;
+  readonly missingPrefab?: string | null;
   readonly variantSwitch?: { readonly info: IVariantSwitchInfo; readonly activeBranch: string };
   readonly onCreateAb?: () => void;
   readonly showActions: boolean;
@@ -207,6 +208,13 @@ export function NodeRowBadges({ nodeId, upgrade, disconnected, variantSwitch, on
               data-test-id="tree-disconnected"
               data-tooltip="Its tile palette is disconnected from this project: the site does not show this block">
           off
+        </span>
+      ) : null}
+      {missingPrefab ? (
+        <span className="tree-view__missing"
+              data-test-id="tree-missing-prefab"
+              data-tooltip={`The prefab "${missingPrefab}" was deleted or is not published — remove this block to clear the broken link`}>
+          deleted
         </span>
       ) : null}
       {(showActions || onCreateAb) && (
