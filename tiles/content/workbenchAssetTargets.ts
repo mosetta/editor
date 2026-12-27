@@ -5,6 +5,10 @@ import { depCdnPath, formatTileId, parseBlueprintRef, tileArtifactPath } from '@
 
 const SLOW_NETWORK_TYPES = new Set(['slow-2g', '2g']);
 
+/** Safe fallback delay when `requestIdleCallback` is unavailable. */
+export const IDLE_FALLBACK_MS = 1500;
+const IDLE_TIMEOUT_MS = 2500;
+
 export interface IPrefetchAsset {
   readonly url: string;
   readonly kind: 'script' | 'style';
@@ -84,6 +88,55 @@ export function isDataSaverEnabled(nav: Navigator | undefined = typeof navigator
   if (!conn) return false;
   if (conn.saveData === true) return true;
   return typeof conn.effectiveType === 'string' && SLOW_NETWORK_TYPES.has(conn.effectiveType);
+}
+
+/** True once the browser document has completed initial load (or outside a DOM environment). */
+export function isDocumentLoaded(doc: Document | undefined = typeof document === 'undefined' ? undefined : document): boolean {
+  if (!doc) return true;
+  return doc.readyState === 'complete';
+}
+
+/** Runs `onReady` once `document.readyState === 'complete'` or the window `load` event fires. */
+export function waitForWindowLoad(
+  onReady: () => void,
+  win: Window | undefined = typeof window === 'undefined' ? undefined : window,
+): () => void {
+  if (!win || isDocumentLoaded(win.document)) {
+    onReady();
+    return () => undefined;
+  }
+  const onLoad = (): void => {
+    win.removeEventListener('load', onLoad);
+    onReady();
+  };
+  win.addEventListener('load', onLoad, { once: true });
+  return () => win.removeEventListener('load', onLoad);
+}
+
+/** Schedules work in a browser idle slice via `requestIdleCallback`, falling back to `setTimeout(..., 1500)`. */
+export function schedulePoliteIdle(
+  cb: () => void,
+  win: Window | undefined = typeof window === 'undefined' ? undefined : window,
+): () => void {
+  if (win && typeof win.requestIdleCallback === 'function') {
+    const id = win.requestIdleCallback(() => cb(), { timeout: IDLE_TIMEOUT_MS });
+    return () => win.cancelIdleCallback?.(id);
+  }
+  const timer = setTimeout(cb, IDLE_FALLBACK_MS);
+  return () => clearTimeout(timer);
+}
+
+/** Defers work until after the next browser paint frame so primary tab render is never delayed. */
+export function scheduleAfterPaint(
+  cb: () => void,
+  win: Window | undefined = typeof window === 'undefined' ? undefined : window,
+): () => void {
+  if (win && typeof win.requestAnimationFrame === 'function') {
+    const id = win.requestAnimationFrame(() => cb());
+    return () => win.cancelAnimationFrame?.(id);
+  }
+  const timer = setTimeout(cb, 0);
+  return () => clearTimeout(timer);
 }
 
 /** Collects URLs already present in `<script>`, `<link>`, or browser resource timing to avoid duplicate requests. */

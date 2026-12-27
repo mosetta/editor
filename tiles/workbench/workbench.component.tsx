@@ -196,6 +196,7 @@ function Shell(): ReactElement {
   useWorkbenchClientRedirect(project, httpResponse);
   useOnboardingRedirect({ project, hasAssistant, studio, base, nav });
   const dataKind = view.view === 'list' || view.view === 'editor' ? view.kind : undefined;
+  const routeKey = `${view.view}:${dataKind ?? ''}:${pathname}`;
   const { theme } = usePlatformTheme('dark');
   return (
     <TooltipHost>
@@ -208,6 +209,7 @@ function Shell(): ReactElement {
         <WorkbenchAssetPrefetch enabled={project.described && !palettesState.loading}
                                 paused={nav.pending}
                                 isBusy={isBusy}
+                                routeKey={routeKey}
                                 disabledDistributions={project.disabledDistributions} />
         {studio ? null : (
           <Sidebar view={view}
