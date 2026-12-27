@@ -40,7 +40,7 @@ function renderWorkbenchSsr(options: {
   const di = createAppContainer({
     moduleTreeNode: {
       id: 'workbench',
-      reference: '@mosetta/editor@0.0.184/page',
+      reference: '@mosetta/editor@0.0.188/page',
       children: [],
       route: {
         pattern: '/workbench/{...rest}',
@@ -54,10 +54,11 @@ function renderWorkbenchSsr(options: {
       addToHead: () => undefined,
       beginAction: () => undefined,
       completeAction: () => undefined,
+      redirect: (location: string, status?: number) => control.redirect(location, status as never),
+      setStatus: (status: number) => control.setStatus(status),
       ...options.channel,
     } as never,
   });
-  di.registerValueOfToken(WORKBENCH_HTTP_RESPONSE_TOKEN, control);
 
   const html = renderToStaticMarkup(
     createElement(
