@@ -93,6 +93,7 @@ function makeSnapshot(overrides: Partial<IMcpCatalogSnapshot> = {}): IMcpCatalog
 }
 
 async function mountMcpView(client: IMcpSettingsClient): Promise<{ container: HTMLDivElement; unmount: () => Promise<void> }> {
+  window.history.replaceState(null, '', '/workbench/mcp');
   const di = new DiContainer();
   di.registerValueOfToken(DI_CONTAINER_TOKEN, di);
   di.registerValueOfToken(ROUTER_TOKEN, new InertRouter());
@@ -136,7 +137,7 @@ describe('McpView (/workbench/mcp)', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows static /mcp URL, CopyButton, palette groups, readOnly badges, capability status, and toggles overrides', async () => {
+  it('hides EndpointHero on page, opens Connect modal with harness tabs, collapses palettes by default, and toggles overrides on 4-column grid', async () => {
     const mutations: IMcpOverrideMutation[] = [];
     const client: IMcpSettingsClient = {
       readCatalog: vi.fn(async () => makeSnapshot()),
@@ -148,12 +149,66 @@ describe('McpView (/workbench/mcp)', () => {
 
     const { container, unmount } = await mountMcpView(client);
 
-    expect(container.querySelector('[data-test-id="mcp-endpoint-url"]')?.textContent).toBe('https://shop.mosetta.dev/mcp');
-    expect(container.querySelector('[data-test-id="mcp-copy-url"]')).not.toBeNull();
-    expect(container.querySelector('[data-test-id="mcp-cli-command"]')?.textContent).toContain('claude mcp add --transport http shop https://shop.mosetta.dev/mcp');
+    // No top ENDPOINT URL hero banner on the page
+    expect(container.querySelector('[data-test-id="mcp-endpoint-hero"]')).toBeNull();
+    expect(container.querySelector('[data-test-id="mcp-endpoint-url"]')).toBeNull();
+
+    // Palettes are collapsed by default on a unified 4-column grid
+    const editorPaletteRow = container.querySelector('[data-test-id="mcp-palette-@mosetta/editor"]');
+    const shopPaletteRow = container.querySelector('[data-test-id="mcp-palette-@acme/shop"]');
+    expect(editorPaletteRow?.querySelectorAll('td')).toHaveLength(4);
+    expect(shopPaletteRow?.querySelectorAll('td')).toHaveLength(4);
+    expect(container.querySelector('[data-test-id="mcp-tool-list_pages"]')).toBeNull();
+    expect(container.querySelector('[data-test-id="mcp-tool-cancel_order"]')).toBeNull();
+
+    // Stable Clear slot is always rendered (disabled/hidden when inactive)
+    const clearBtn = container.querySelector<HTMLButtonElement>('[data-test-id="mcp-filter-clear"]');
+    expect(clearBtn).not.toBeNull();
+    expect(clearBtn?.disabled).toBe(true);
+
+    // Manage capabilities link points to /workbench/palettes/<pkg>?tab=capabilities
+    const manageLink = container.querySelector<HTMLAnchorElement>('[data-test-id="mcp-manage-cap-@acme/shop"]');
+    expect(manageLink?.getAttribute('href')).toBe('/workbench/palettes/@acme/shop?tab=capabilities');
+
+    // Open Connect modal and switch between client harnesses
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('[data-test-id="mcp-connect-open"]')?.click();
+    });
+    const modal = document.body.querySelector('[data-test-id="mcp-connect-modal"]');
+    expect(modal).not.toBeNull();
+    expect(modal?.querySelector('[data-test-id="mcp-endpoint-url"]')?.textContent).toBe('https://shop.mosetta.dev/mcp');
+    expect(modal?.querySelector('[data-test-id="mcp-copy-url"]')).not.toBeNull();
+    expect(modal?.querySelector('[data-test-id="mcp-cli-command"]')?.textContent)
+      .toContain('claude mcp add --transport http shop https://shop.mosetta.dev/mcp');
+
+    await act(async () => {
+      modal?.querySelector<HTMLButtonElement>('[data-test-id="mcp-connect-tabs-codex"]')?.click();
+    });
+    expect(modal?.querySelector('[data-test-id="mcp-connect-snippet"]')?.textContent)
+      .toContain('codex mcp add shop --url https://shop.mosetta.dev/mcp');
+
+    await act(async () => {
+      modal?.querySelector<HTMLButtonElement>('[data-test-id="mcp-connect-tabs-cursor"]')?.click();
+    });
+    expect(modal?.querySelector('[data-test-id="mcp-connect-snippet"]')?.textContent).toContain('"mcpServers"');
+
+    await act(async () => {
+      modal?.querySelector<HTMLButtonElement>('[data-test-id="mcp-connect-tabs-http"]')?.click();
+    });
+    expect(modal?.querySelector('[data-test-id="mcp-connect-snippet"]')?.textContent).toContain('Authorization: Bearer');
+
+    await act(async () => {
+      modal?.querySelector<HTMLButtonElement>('[data-test-id="mcp-connect-close"]')?.click();
+    });
+    expect(document.body.querySelector('[data-test-id="mcp-connect-modal"]')).toBeNull();
+
+    // Expand palettes to inspect tools and toggle overrides
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('[data-test-id="mcp-palette-toggle-@mosetta/editor"]')?.click();
+      container.querySelector<HTMLButtonElement>('[data-test-id="mcp-palette-toggle-@acme/shop"]')?.click();
+    });
     expect(container.querySelector('[data-test-id="mcp-tool-readonly-list_pages"]')?.textContent).toBe('readOnly');
     expect(container.querySelector('[data-test-id="mcp-tool-readonly-cancel_order"]')).toBeNull();
-    expect(container.querySelector('[data-test-id="mcp-manage-cap-@acme/shop"]')).not.toBeNull();
 
     // Toggle individual action off
     const cancelSwitch = container.querySelector('[data-test-id="mcp-tool-switch-cancel_order"]') as HTMLButtonElement;

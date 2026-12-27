@@ -97,3 +97,79 @@
 .palette-consent :is(.wb-button, summary):focus-visible {
   box-shadow: inset 0 0 0 2px var(--nc-ink);
 }
+
+/* Tabbed tabular palette settings (PM-0159) */
+.palette-tab-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1120px;
+}
+
+.palette-tab-section__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.palette-table__col-name {
+  width: 28%;
+}
+
+.palette-table__col-mode,
+.palette-table__col-version {
+  width: 18%;
+}
+
+.palette-table__col-desc {
+  width: 44%;
+}
+
+.palette-table__col-toggle {
+  width: 10%;
+  text-align: right;
+}
+
+.palette-table th.palette-table__col-toggle,
+.palette-table td.palette-table__col-toggle {
+  text-align: right;
+}
+
+.palette-table__name-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.palette-table__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--mosetta-wb-font-sm);
+  font-weight: 600;
+  color: var(--nc-ink);
+  overflow-wrap: anywhere;
+}
+
+.palette-table__row--disabled .palette-table__code {
+  color: var(--nc-muted);
+}
+
+.palette-table__desc {
+  margin: 0;
+  color: var(--nc-muted);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.palette-table__check {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--nc-accent);
+  cursor: pointer;
+}
+
+.palette-table__check:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}

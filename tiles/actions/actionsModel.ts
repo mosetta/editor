@@ -276,8 +276,9 @@ export function filterActionsTree(palettes: readonly IPaletteActionsGroup[], fil
   return { palettes: filteredPalettes, totalActions, matchedActions, totalPending };
 }
 
-/** Builds the Workbench URL to a palette's settings and capability management screen. */
+/** Builds the Workbench URL to a palette's capabilities tab. */
 export function paletteManageHref(base: string, palette: string): string {
   const root = base === '/' ? '' : base;
-  return `${root}/${DISTRIBUTIONS_SEGMENT}?${new URLSearchParams({ palette }).toString()}`;
+  const encodedPath = palette.split('/').map((segment) => encodeURIComponent(segment).replace(/^%40/, '@')).join('/');
+  return `${root}/${DISTRIBUTIONS_SEGMENT}/${encodedPath}?tab=capabilities`;
 }

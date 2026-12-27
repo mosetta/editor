@@ -303,6 +303,24 @@ export const AssistantIcon = (
   </svg>
 );
 
+export const ClockIcon = (
+  <svg viewBox="0 0 16 16"
+       aria-hidden="true">
+    <circle cx="8"
+            cy="8"
+            r="5.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35" />
+    <path d="M8 4.8V8l2.2 1.4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.35"
+          strokeLinecap="round"
+          strokeLinejoin="round" />
+  </svg>
+);
+
 export const SIDEBAR_PINNED_KEY = 'mosetta-workbench-sidebar-pinned';
 
 /** Reads and persists boolean UI preferences for the workbench shell in localStorage. */

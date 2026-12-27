@@ -19,6 +19,7 @@ interface IPaletteSettingsProps {
   readonly palettes: string;
   readonly path: string;
   readonly initial: IPaletteCapabilitySnapshot;
+  readonly tabular?: boolean;
 }
 
 function choicesOf(snapshot: IPaletteCapabilitySnapshot): Set<TActionCapability> {
@@ -153,7 +154,7 @@ function EditPaletteCapabilitySettings(props: IPaletteSettingsProps): ReactEleme
   const { snapshot, selected, busy, asking, error, note, pendingConsent, toggle } = model;
   const server = snapshot.external;
   return (
-    <PaletteSettingsPanel topic="capabilities" busy={busy}>
+    <PaletteSettingsPanel topic="capabilities" busy={busy} tabular={props.tabular}>
       {server ? <p className="wb-panel__lead">{server.allowServerActions ? 'Server actions are enabled.' : 'This palette runs in client-only mode.'}</p> : null}
       {!snapshot.owner ? <p className="wb-panel__lead">A project owner manages these grants.</p> : null}
       {pendingConsent ? (
@@ -179,13 +180,23 @@ function EditPaletteCapabilitySettings(props: IPaletteSettingsProps): ReactEleme
   );
 }
 
-export function PaletteCapabilitySettings({ palette, version }: { readonly palette: string; readonly version: string }): ReactElement {
+export function PaletteCapabilitySettings({
+  palette,
+  version,
+  tabular = false,
+  includeNativeContent = true,
+}: {
+  readonly palette: string;
+  readonly version: string;
+  readonly tabular?: boolean;
+  readonly includeNativeContent?: boolean;
+}): ReactElement {
   const palettes = useHostCapability('palettes');
   const path = palettes ? paletteCapabilityPath(palettes, { palette, version }) : null;
   const { loaded, retry } = usePaletteSettings<IPaletteCapabilitySnapshot>(path);
   if (!palettes || !path || !loaded?.ok) {
     return (
-      <PaletteSettingsPanel topic="capabilities">
+      <PaletteSettingsPanel topic="capabilities" tabular={tabular}>
         <PaletteSettingsStatus path={path} loaded={loaded} retry={retry} />
       </PaletteSettingsPanel>
     );
@@ -194,13 +205,13 @@ export function PaletteCapabilitySettings({ palette, version }: { readonly palet
   return (
     <>
       {settings.external || settings.capabilities.length ? (
-        <EditPaletteCapabilitySettings palettes={palettes} path={path} initial={settings} />
+        <EditPaletteCapabilitySettings palettes={palettes} path={path} initial={settings} tabular={tabular} />
       ) : (
-        <PaletteSettingsPanel topic="capabilities">
+        <PaletteSettingsPanel topic="capabilities" tabular={tabular}>
           <p className="wb-panel__lead">No server capabilities requested — blocks in this palette run without extra host permissions.</p>
         </PaletteSettingsPanel>
       )}
-      {settings.external ? null : <NativePaletteContent palette={palette} version={version} />}
+      {includeNativeContent && !settings.external ? <NativePaletteContent palette={palette} version={version} /> : null}
     </>
   );
 }

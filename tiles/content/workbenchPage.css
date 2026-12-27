@@ -339,13 +339,97 @@ select.wb-input {
 }
 
 .wb-modal--wide {
-  max-width: min(760px, calc(100vw - 32px));
+  width: min(800px, calc(100vw - 48px));
+  max-width: min(800px, calc(100vw - 48px));
+}
+
+/* Modal physical boundaries, comfortable widths, and unified surface (code-conventions §23.6). */
+.nc-dialog {
+  box-sizing: border-box;
+  width: min(640px, calc(100vw - 48px));
+  max-width: calc(100vw - 48px);
+  max-height: calc(100dvh - 64px);
+  overflow: hidden;
+  background: var(--nc-surface, var(--dui-card));
+}
+
+.nc-dialog--sm {
+  width: min(480px, calc(100vw - 48px));
+}
+
+.nc-dialog--md {
+  width: min(640px, calc(100vw - 48px));
+}
+
+.nc-dialog--lg,
+.nc-dialog.wb-modal--wide {
+  width: min(800px, calc(100vw - 48px));
+}
+
+.nc-dialog__header,
+.nc-dialog__desc,
+.nc-dialog__footer {
+  flex: none;
+  background: transparent;
+}
+
+.nc-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  background: transparent;
+}
+
+.nc-dialog .wb-access {
+  background: transparent;
 }
 
 .wb-modal-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+}
+
+.wb-modal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--nc-border);
+}
+
+.wb-modal-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.wb-modal-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wb-modal-section__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--nc-ink);
+}
+
+.wb-modal-table-wrap {
+  border: 1px solid var(--nc-border);
+  border-radius: 8px;
+  background: transparent;
+  overflow-x: auto;
+}
+
+.wb-modal-table-wrap .wb-data-table th {
+  background: var(--nc-surface-2);
+}
+
+.wb-modal-table-wrap .wb-data-table td {
+  background: transparent;
 }
 
 .wb-table__title-btn {
@@ -832,12 +916,26 @@ select.wb-input {
   background: var(--nc-surface-2);
 }
 
+.wb-skel--delayed {
+  opacity: 0;
+  animation: wb-skel-reveal 120ms ease-out 150ms forwards;
+}
+
+@keyframes wb-skel-reveal {
+  to { opacity: 1; }
+}
+
 @keyframes wb-skel-shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .wb-skel--delayed {
+    opacity: 1;
+    animation: none;
+  }
+
   .wb-skel__bar,
   .wb-skel__cover {
     animation: none;

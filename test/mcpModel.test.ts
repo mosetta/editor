@@ -137,13 +137,21 @@ describe('McpCatalogModel', () => {
     expect(paletteReenabled.palettes[0].tools.every((tool) => tool.effectiveEnabled)).toBe(true);
   });
 
-  it('builds CLI command, capabilities link, and rejects /mcp in custom API routes', () => {
+  it('builds CLI/JSON/HTTP snippets, capabilities link, and rejects /mcp in custom API routes', () => {
     expect(McpCatalogModel.claudeCliCommand('https://shop.mosetta.dev/mcp'))
       .toBe('claude mcp add --transport http shop https://shop.mosetta.dev/mcp');
     expect(McpCatalogModel.claudeCliCommand('http://127.0.0.1:4123/mcp'))
       .toBe('claude mcp add --transport http mosetta-site http://127.0.0.1:4123/mcp');
+    expect(McpCatalogModel.codexCliCommand('https://shop.mosetta.dev/mcp'))
+      .toBe('codex mcp add shop --url https://shop.mosetta.dev/mcp');
+    expect(JSON.parse(McpCatalogModel.cursorJsonConfig('https://shop.mosetta.dev/mcp')))
+      .toEqual({ mcpServers: { shop: { url: 'https://shop.mosetta.dev/mcp' } } });
+    expect(McpCatalogModel.genericHttpSnippet('https://shop.mosetta.dev/mcp'))
+      .toContain('POST https://shop.mosetta.dev/mcp');
+    expect(McpCatalogModel.genericHttpSnippet('https://shop.mosetta.dev/mcp'))
+      .toContain('Authorization: Bearer');
     expect(McpCatalogModel.paletteCapabilitiesHref('/workbench', '@acme/shop'))
-      .toBe('/workbench/palettes?palette=%40acme%2Fshop');
+      .toBe('/workbench/palettes/@acme/shop?tab=capabilities');
     expect(McpCatalogModel.pluralize(1, 'palette', 'palettes')).toBe('1\u00A0palette');
     expect(McpCatalogModel.pluralize(3, 'palette', 'palettes')).toBe('3\u00A0palettes');
 

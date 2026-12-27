@@ -7,7 +7,8 @@
  * @ui-case workbench.shell.theme-toggle — Workbench opens in dark theme by default, toggles light and dark via sidebar button and keyboard, persists choice without affecting preview content
  * @ui-case workbench.shell.navigation-loading — Workbench shows instant progress bar and sidebar pending state on slow navigation, delayed 250ms skeleton without white flash, cancels races on rapid clicks and Back/Forward, and recovers from navigation errors
  */
-// Sidebar navigation and recent documents list for WorkbenchShell.
+// Sidebar navigation and compact Recent modal trigger for WorkbenchShell.
+import { useState } from 'react';
 import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import { ExtensionSlot, Link } from '@mosetta/react';
 import { Mosaic } from '@mosetta/ui';
@@ -21,10 +22,12 @@ import type { TWorkbenchView } from './workbenchAddress';
 import { SidebarAccount } from './workbenchAccount';
 import { WorkbenchNavPolicy } from './workbenchNavigation';
 import type { IWorkbenchNavigation } from './workbenchNavigation';
+import { WorkbenchRecentModal } from './workbenchRecentModal';
 import {
   ApiIcon,
   AssistantIcon,
   BackIcon,
+  ClockIcon,
   DatabaseIcon,
   DistributionsIcon,
   DomainsIcon,
@@ -54,6 +57,7 @@ export interface ISidebarProps {
   readonly recent: readonly IRecentEntry[];
   readonly project: IProjectInfo;
   readonly assistant: boolean;
+  readonly scopeClassName?: string;
   readonly nav?: IWorkbenchNavigation;
   readonly onCompact: (compact: boolean) => void;
   readonly onPinned: (pinned: boolean) => void;
@@ -95,26 +99,6 @@ function NavItem({ active, target, href, icon, children, testId, tooltip, nav }:
   );
 }
 
-function SidebarRecent({ recent, base, selectedScope }: { recent: readonly IRecentEntry[]; base: string; selectedScope: string }): ReactElement {
-  return (
-    <div className="workbench__recent"
-         data-test-id="workbench-recent">
-      <div className="workbench__recent-title">Recent</div>
-      {recent.map((entry) => (
-        <Link key={`${entry.kind}:${entry.page}`}
-              className="workbench__recent-item"
-              href={WorkbenchAddress.scopeHref(WorkbenchAddress.pathOfView(base, { view: 'editor', kind: entry.kind, page: entry.page }).pathname, selectedScope)}
-              data-recent-kind={entry.kind}
-              data-recent-page={entry.page}
-              data-tooltip={entry.kind === 'prefabs' ? `Open the prefab ${entry.title}` : `Open ${entry.title}`}>
-          <span className="workbench__nav-icon">{entry.kind === 'prefabs' ? PrefabsIcon : PagesIcon}</span>
-          <span className="workbench__recent-label">{entry.title}</span>
-        </Link>
-      ))}
-    </div>
-  );
-}
-
 type TNavProps = Pick<ISidebarProps, 'view' | 'base' | 'project' | 'compact' | 'assistant' | 'nav'> & { pathTo: (target: TNavTarget) => string };
 
 function SidebarCapabilityLinks({ view, project, compact, assistant, pathTo, nav, base }: TNavProps): ReactElement {
@@ -128,8 +112,6 @@ function SidebarCapabilityLinks({ view, project, compact, assistant, pathTo, nav
                                               icon={ScopesIcon}
                                               nav={nav}
                                               tooltip={compact ? 'Scopes' : undefined}>Scopes</NavItem> : null}
-      <ExtensionSlot name={WORKBENCH_SIDEBAR_LINKS}
-                     context={{ base, scopeId, compact, host: project.host, signedIn: Boolean(project.signedIn), pages: project.pages }} />
       {project.capabilities.members ? (
         <>
           <NavItem active={view.view === 'people'}
@@ -157,6 +139,9 @@ function SidebarCapabilityLinks({ view, project, compact, assistant, pathTo, nav
                  nav={nav}
                  tooltip={compact ? 'Assistant' : undefined}>Assistant</NavItem>
       ) : null}
+      {/* Extensions render last so late-arriving slots never shift core navigation items vertically. */}
+      <ExtensionSlot name={WORKBENCH_SIDEBAR_LINKS}
+                     context={{ base, scopeId, compact, host: project.host, signedIn: Boolean(project.signedIn), pages: project.pages }} />
     </>
   );
 }
@@ -245,8 +230,9 @@ function SidebarNavLinks(props: TNavProps): ReactElement {
   );
 }
 
-export function Sidebar({ view, base, compact, pinned, recent, project, assistant, nav, onCompact, onPinned }: ISidebarProps): ReactElement {
+export function Sidebar({ view, base, compact, pinned, recent, project, assistant, scopeClassName, nav, onCompact, onPinned }: ISidebarProps): ReactElement {
   const selectedScope = useSelectedScope();
+  const [recentOpen, setRecentOpen] = useState(false);
   const name = WorkbenchFlags.projectNameOf(project.host);
   const pathTo = (target: TNavTarget): string => WorkbenchAddress.scopeHref(
     WorkbenchAddress.pathOfView(base, viewOfNavTarget(target)).pathname,
@@ -314,9 +300,29 @@ export function Sidebar({ view, base, compact, pinned, recent, project, assistan
                        assistant={assistant}
                        pathTo={pathTo}
                        nav={nav} />
-      {recent.length > 0 && !compact ? <SidebarRecent recent={recent}
-                                                      base={base}
-                                                      selectedScope={selectedScope} /> : null}
+      <div className="workbench__recent-bar">
+        <button type="button"
+                className="workbench__nav-item workbench__recent-trigger"
+                data-test-id="workbench-recent-trigger"
+                aria-label="Recent pages and prefabs"
+                aria-haspopup="dialog"
+                data-tooltip={compact ? 'Recent' : 'Open recently visited pages and prefabs'}
+                onClick={() => setRecentOpen(true)}>
+          <span className="workbench__nav-icon">{ClockIcon}</span>
+          <span className="workbench__nav-label">Recent</span>
+          {!compact && recent.length > 0 ? (
+            <span className="workbench__recent-count"
+                  data-test-id="workbench-recent-count">{recent.length}</span>
+          ) : null}
+        </button>
+      </div>
+      <WorkbenchRecentModal open={recentOpen}
+                            recent={recent}
+                            base={base}
+                            selectedScope={selectedScope}
+                            scopeClassName={scopeClassName}
+                            nav={nav}
+                            onClose={() => setRecentOpen(false)} />
       <SidebarAccount project={project}
                       compact={compact} />
     </nav>

@@ -54,37 +54,57 @@ export function PaletteCapabilityFields({ offers, actions, selected, disabled, o
 }): ReactElement {
   if (!offers.length) return <p className="wb-panel__lead">This release requests no capabilities.</p>;
   return (
-    <ul className="palette-consent__fields"
-        data-test-id="palette-capability-matrix">
-      {offers.map(({ name, required, needsConsent }) => {
-        const enabled = selected.has(name);
-        const affected = actions.filter((action) => action.required.includes(name));
-        return (
-          <li key={name}
-              className="palette-consent__choice"
-              data-test-id="palette-capability-row"
-              data-capability={name}>
-            <label className="palette-consent__check">
-              <input type="checkbox"
-                     data-test-id="palette-capability-toggle"
-                     checked={enabled}
-                     disabled={disabled}
-                     onChange={(event) => onToggle(name, event.target.checked)} />
-              <span className="palette-consent__label">{name}</span>
-              <span className={`wb-pill${needsConsent ? ' wb-pill--warn' : ''}`}>
-                {needsConsent ? 'Approval required' : required ? 'Required' : 'Optional'}
-              </span>
-            </label>
-            <p className="palette-consent__hint">{CAPABILITY_DESCRIPTION[name]}</p>
-            {!enabled && affected.length > 0 ? (
-              <p className="palette-consent__hint palette-consent__hint--warning"
-                 data-test-id="palette-capability-affected">
-                {`These actions are unavailable without this capability: ${Array.from(new Set(affected.map(paletteActionLabel))).join(', ')}.`}
-              </p>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+    <div className="wb-table-wrap"
+         data-test-id="palette-capability-matrix">
+      <table className="wb-data-table palette-table"
+             aria-label="Palette server capabilities">
+        <thead>
+          <tr>
+            <th className="palette-table__col-name">Capability</th>
+            <th className="palette-table__col-mode">Mode</th>
+            <th className="palette-table__col-desc">Description</th>
+            <th className="palette-table__col-toggle">Granted</th>
+          </tr>
+        </thead>
+        <tbody>
+          {offers.map(({ name, required, needsConsent }) => {
+            const enabled = selected.has(name);
+            const affected = actions.filter((action) => action.required.includes(name));
+            return (
+              <tr key={name}
+                  data-test-id="palette-capability-row"
+                  data-capability={name}>
+                <td>
+                  <code className="palette-table__code">{name}</code>
+                </td>
+                <td>
+                  <span className={`wb-pill${needsConsent ? ' wb-pill--warn' : ''}`}>
+                    {needsConsent ? 'Approval required' : required ? 'Required' : 'Optional'}
+                  </span>
+                </td>
+                <td>
+                  <p className="palette-table__desc">{CAPABILITY_DESCRIPTION[name]}</p>
+                  {!enabled && affected.length > 0 ? (
+                    <p className="palette-consent__hint palette-consent__hint--warning"
+                       data-test-id="palette-capability-affected">
+                      {`These actions are unavailable without this capability: ${Array.from(new Set(affected.map(paletteActionLabel))).join(', ')}.`}
+                    </p>
+                  ) : null}
+                </td>
+                <td className="palette-table__col-toggle">
+                  <input type="checkbox"
+                         className="palette-table__check"
+                         aria-label={`Grant ${name}`}
+                         data-test-id="palette-capability-toggle"
+                         checked={enabled}
+                         disabled={disabled}
+                         onChange={(event) => onToggle(name, event.target.checked)} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }

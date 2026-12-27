@@ -309,7 +309,7 @@ export function MemoryView(): ReactElement {
                  title={notes?.text.trim() ? 'Edit project notes' : 'Create project note'}
                  description="Shared Markdown context loaded at the start of every assistant session for this project."
                  size="md"
-                 className="wb-modal--wide"
+                 className="nc-dialog--lg wb-modal--wide"
                  scopeClassName={scopeClass}
                  testId="wb-memory-notes-modal"
                  onClose={() => setNotesModalOpen(false)}>

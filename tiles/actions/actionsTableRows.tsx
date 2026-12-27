@@ -127,40 +127,44 @@ export function PaletteGroupRow({ palette, expanded, base, onToggle }: {
         data-test-id="sa-palette-row"
         data-palette={palette.palette}
         data-expanded={expanded ? 'true' : 'false'}>
-      <td colSpan={3}>
-        <div className="sa-group-row__inner">
-          <button type="button"
-                  className="sa-group-toggle"
-                  aria-expanded={expanded}
-                  data-test-id="sa-palette-toggle"
-                  onClick={onToggle}>
-            <ChevronIcon open={expanded} />
-            <span className="sa-palette-name">{palette.palette}</span>
-            {palette.version ? <span className="sa-palette-version">{`@${palette.version}`}</span> : null}
-            <span className="sa-group-meta">
-              {`${pluralizeCount(palette.tileCount, 'tile', 'tiles')}\u00A0· ${pluralizeCount(palette.actionCount, 'action', 'actions')}`}
+      <td className="sa-palette-cell">
+        <button type="button"
+                className="sa-group-toggle"
+                aria-expanded={expanded}
+                data-test-id="sa-palette-toggle"
+                onClick={onToggle}>
+          <ChevronIcon open={expanded} />
+          <span className="sa-palette-name">{palette.palette}</span>
+          {palette.version ? <span className="sa-palette-version">{`@${palette.version}`}</span> : null}
+          <span className="sa-group-meta">
+            {`${pluralizeCount(palette.tileCount, 'tile', 'tiles')}\u00A0· ${pluralizeCount(palette.actionCount, 'action', 'actions')}`}
+          </span>
+        </button>
+      </td>
+      <td className="sa-palette-integrations-cell">
+        <div className="sa-chip-list">
+          <span className="sa-chip sa-chip--unavailable">{serverModeLabel(palette)}</span>
+        </div>
+      </td>
+      <td className="sa-palette-capabilities-cell">
+        <div className="sa-chip-list">
+          {palette.hostGrants.map((grant) => (
+            <span key={`${grant.kind}:${grant.name}`}
+                  className={`sa-chip sa-chip--${grant.status}`}
+                  data-tooltip={grant.reason}
+                  data-test-id="sa-palette-grant-chip"
+                  data-grant={grant.name}
+                  data-status={grant.status}>
+              {grant.name}
             </span>
-            <span className="sa-chip sa-chip--unavailable">{serverModeLabel(palette)}</span>
-          </button>
-          <div className="sa-group-row__right">
-            {palette.hostGrants.map((grant) => (
-              <span key={`${grant.kind}:${grant.name}`}
-                    className={`sa-chip sa-chip--${grant.status}`}
-                    data-tooltip={grant.reason}
-                    data-test-id="sa-palette-grant-chip"
-                    data-grant={grant.name}
-                    data-status={grant.status}>
-                {grant.name}
-              </span>
-            ))}
-            {palette.pendingCount > 0 ? (
-              <Link className="sa-chip sa-chip--pending sa-chip--link"
-                    href={paletteManageHref(base, palette.palette)}
-                    data-test-id="sa-palette-pending-link">
-                {`Approval required (${palette.pendingCount})\u00A0→`}
-              </Link>
-            ) : null}
-          </div>
+          ))}
+          {palette.pendingCount > 0 ? (
+            <Link className="sa-chip sa-chip--pending sa-chip--link"
+                  href={paletteManageHref(base, palette.palette)}
+                  data-test-id="sa-palette-pending-link">
+              {`Approval required (${palette.pendingCount})\u00A0→`}
+            </Link>
+          ) : null}
         </div>
       </td>
     </tr>
@@ -178,23 +182,23 @@ export function TileGroupRow({ tile, expanded, onToggle }: {
         data-palette={tile.palette}
         data-tile={tile.tile}
         data-expanded={expanded ? 'true' : 'false'}>
-      <td colSpan={3}>
-        <div className="sa-group-row__inner sa-group-row__inner--tile">
-          <button type="button"
-                  className="sa-group-toggle"
-                  aria-expanded={expanded}
-                  data-test-id="sa-tile-toggle"
-                  onClick={onToggle}>
-            <ChevronIcon open={expanded} />
-            <span className="sa-tile-name">{tile.tile}</span>
-            {!tile.hasUiComponent ? (
-              <span className="sa-chip sa-chip--unavailable"
-                    data-test-id="sa-tile-server-only">server-only</span>
-            ) : null}
-            <span className="sa-group-meta">{pluralizeCount(tile.actions.length, 'action', 'actions')}</span>
-          </button>
-        </div>
+      <td className="sa-tile-cell">
+        <button type="button"
+                className="sa-group-toggle"
+                aria-expanded={expanded}
+                data-test-id="sa-tile-toggle"
+                onClick={onToggle}>
+          <ChevronIcon open={expanded} />
+          <span className="sa-tile-name">{tile.tile}</span>
+          {!tile.hasUiComponent ? (
+            <span className="sa-chip sa-chip--unavailable"
+                  data-test-id="sa-tile-server-only">server-only</span>
+          ) : null}
+          <span className="sa-group-meta">{pluralizeCount(tile.actions.length, 'action', 'actions')}</span>
+        </button>
       </td>
+      <td className="sa-tile-integrations-cell" />
+      <td className="sa-tile-capabilities-cell" />
     </tr>
   );
 }

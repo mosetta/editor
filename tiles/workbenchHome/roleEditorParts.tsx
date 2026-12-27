@@ -1,4 +1,4 @@
-// Sub-panels of the role editor page: details, capabilities, and effective preview.
+// Sub-sections and tables of the role editor: flat Title, Included roles table, and unified Capabilities table (PM-0160).
 import type { ReactElement } from 'react';
 import { Link } from '@mosetta/react';
 import { Select } from '@mosetta/ui';
@@ -8,93 +8,218 @@ import { PlusIcon, SettingsGearIcon, TrashIcon } from '../content/workbenchIcons
 import { SitePeopleModel } from './peopleModel';
 import type { IPermissionShown, ISitePeople, ISiteRole } from './peopleModel';
 
-export function capabilityLabelOf(list: ISitePeople, one: IPermissionScope): string {
+export function capabilityPartsOf(list: ISitePeople, one: IPermissionScope): {
+  readonly operationTitle: string;
+  readonly scopeTitle: string;
+} {
   const operation = SitePeopleModel.resolveOperation(one.permission, list.permissions);
-  const opTitle = one.permission === '*' ? 'Everything' : operation?.title ?? 'Unavailable operation';
+  const operationTitle = one.permission === '*' ? 'Everything' : operation?.title ?? 'Unavailable operation';
   const scopeTitle = operation?.target === 'project'
     ? 'Entire project'
     : one.scopeId === '*' ? 'All current and future scopes' : list.scopes.find((item) => item.id === one.scopeId)?.title ?? 'Unavailable scope';
-  return `${opTitle}\u00A0·\u00A0${scopeTitle}`;
+  return { operationTitle, scopeTitle };
 }
 
-export function RoleDetailsPanel({ title, includes, includeOptions, list, permitted, disabled, href, onTitle, onToggleInclude }: {
-  title: string;
-  includes: readonly string[];
-  includeOptions: readonly ISiteRole[];
-  list: ISitePeople;
-  permitted: boolean;
-  disabled: boolean;
-  href: (section: 'people' | 'roles', id?: string) => string;
-  onTitle: (value: string) => void;
-  onToggleInclude: (roleId: string) => void;
+export function capabilityLabelOf(list: ISitePeople, one: IPermissionScope): string {
+  const { operationTitle, scopeTitle } = capabilityPartsOf(list, one);
+  return `${operationTitle}\u00A0·\u00A0${scopeTitle}`;
+}
+
+export interface IUnifiedCapabilityRow {
+  readonly key: string;
+  readonly permission: string;
+  readonly scopeId: string;
+  readonly operationTitle: string;
+  readonly scopeTitle: string;
+  readonly source: 'direct' | 'inherited';
+  readonly directIndex: number | null;
+}
+
+/** Merges direct allowances and effective inherited permissions into a single deduplicated table model. */
+export function buildUnifiedCapabilities(
+  list: ISitePeople,
+  allowances: readonly IPermissionScope[],
+  effective: readonly IPermissionScope[],
+  invalid: boolean,
+): readonly IUnifiedCapabilityRow[] {
+  const rows: IUnifiedCapabilityRow[] = [];
+  const directKeys = new Set<string>();
+  allowances.forEach((one, index) => {
+    const key = `${one.permission}:${one.scopeId}`;
+    directKeys.add(key);
+    const { operationTitle, scopeTitle } = capabilityPartsOf(list, one);
+    rows.push({
+      key,
+      permission: one.permission,
+      scopeId: one.scopeId,
+      operationTitle,
+      scopeTitle,
+      source: 'direct',
+      directIndex: index,
+    });
+  });
+  if (!invalid) {
+    for (const one of effective) {
+      const key = `${one.permission}:${one.scopeId}`;
+      if (directKeys.has(key)) continue;
+      directKeys.add(key);
+      const { operationTitle, scopeTitle } = capabilityPartsOf(list, one);
+      rows.push({
+        key,
+        permission: one.permission,
+        scopeId: one.scopeId,
+        operationTitle,
+        scopeTitle,
+        source: 'inherited',
+        directIndex: null,
+      });
+    }
+  }
+  return rows;
+}
+
+export function RoleTitleField({ title, disabled, onTitle }: {
+  readonly title: string;
+  readonly disabled: boolean;
+  readonly onTitle: (value: string) => void;
 }): ReactElement {
   return (
-    <section className="wb-panel">
-      <h2 className="wb-panel__title">Role details</h2>
+    <div className="wb-modal-section">
       <label className="wb-access__field">
         Title
         <input className="wb-input"
                aria-label="Role title"
+               data-test-id="role-title-input"
                required
                maxLength={80}
                value={title}
                disabled={disabled}
                onChange={(event) => onTitle(event.target.value)} />
       </label>
-      {permitted ? (
-        <fieldset className="wb-access__group"
-                  disabled={disabled}>
-          <legend>Include whole roles</legend>
-          {includeOptions.length ? (
-            <div className="wb-access__choices">
-              {includeOptions.map((role) => (
-                <label className="wb-access__option"
-                       key={role.id}>
-                  <input type="checkbox"
-                         checked={includes.includes(role.id)}
-                         onChange={() => onToggleInclude(role.id)} />
-                  {role.title}
-                </label>
-              ))}
-            </div>
-          ) : <p className="wb-access__note">There are no other roles to include.</p>}
-        </fieldset>
-      ) : includes.length ? (
-        <ul className="wb-access__roles"
-            aria-label="Included roles">
-          {includes.map((roleId) => (
-            <li key={roleId}>
-              <Link className="wb-chip wb-chip--role"
-                    href={href('roles', roleId)}>{list.roles.find((role) => role.id === roleId)?.title ?? roleId}</Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </section>
+    </div>
   );
 }
 
-export function RoleCapabilitiesPanel({ list, allowances, permission, scopeId, definition, permitted, disabled, alreadyAdded, onPermission, onScope, onAdd, onRemove }: {
-  list: ISitePeople;
-  allowances: readonly IPermissionScope[];
-  permission: string;
-  scopeId: string;
-  definition: IPermissionShown | undefined;
-  permitted: boolean;
-  disabled: boolean;
-  alreadyAdded: boolean;
-  onPermission: (value: string) => void;
-  onScope: (value: string) => void;
-  onAdd: () => void;
-  onRemove: (index: number) => void;
-}): ReactElement | null {
-  if (!permitted && !allowances.length) return null;
+export function RoleIncludedSection({ includes, includeOptions, list, permitted, disabled, href, onToggleInclude }: {
+  readonly includes: readonly string[];
+  readonly includeOptions: readonly ISiteRole[];
+  readonly list: ISitePeople;
+  readonly permitted: boolean;
+  readonly disabled: boolean;
+  readonly href: (section: 'people' | 'roles', id?: string) => string;
+  readonly onToggleInclude: (roleId: string) => void;
+}): ReactElement {
+  const shownRoles = permitted
+    ? includeOptions
+    : includes.map((roleId) => list.roles.find((role) => role.id === roleId)).filter((role): role is ISiteRole => Boolean(role));
+
   return (
-    <section className="wb-panel">
-      <h2 className="wb-panel__title">Capabilities</h2>
+    <div className="wb-modal-section">
+      <div className="wb-modal-section__head">
+        <h3 className="wb-modal-section__title">Included roles</h3>
+      </div>
+      {shownRoles.length ? (
+        <div className="wb-modal-table-wrap">
+          <table className="wb-data-table wb-role-table"
+                 aria-label="Included roles"
+                 data-test-id="role-included-table">
+            <thead>
+              <tr>
+                <th style={{ width: '28%' }}>Role</th>
+                <th>Access</th>
+                {permitted ? <th className="wb-role-table__col-check">Included</th> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {shownRoles.map((role) => {
+                const summary = SitePeopleModel.roleSummary({ role, scopes: list.scopes, roles: list.roles, permissions: list.permissions });
+                const checked = includes.includes(role.id);
+                return (
+                  <tr key={role.id}
+                      data-test-id="role-included-row"
+                      data-role-id={role.id}>
+                    <td>
+                      {permitted ? (
+                        <span className="wb-table__title">{role.title}</span>
+                      ) : (
+                        <Link className="wb-table__title"
+                              href={href('roles', role.id)}>{role.title}</Link>
+                      )}
+                    </td>
+                    <td>
+                      <span className="wb-table__ellipsis"
+                            title={summary}>{summary}</span>
+                    </td>
+                    {permitted ? (
+                      <td className="wb-role-table__col-check">
+                        <input type="checkbox"
+                               className="wb-role-table__check"
+                               aria-label={`Include ${role.title}`}
+                               checked={checked}
+                               disabled={disabled}
+                               onChange={() => onToggleInclude(role.id)} />
+                      </td>
+                    ) : null}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="wb-access__note">
+          {permitted ? 'There are no other roles to include.' : 'No included roles.'}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function RoleCapabilitiesSection({
+  list,
+  allowances,
+  effective,
+  invalid,
+  creating,
+  hasTitle,
+  permission,
+  scopeId,
+  definition,
+  permitted,
+  disabled,
+  alreadyAdded,
+  onPermission,
+  onScope,
+  onAdd,
+  onRemove,
+}: {
+  readonly list: ISitePeople;
+  readonly allowances: readonly IPermissionScope[];
+  readonly effective: readonly IPermissionScope[];
+  readonly invalid: boolean;
+  readonly creating: boolean;
+  readonly hasTitle: boolean;
+  readonly permission: string;
+  readonly scopeId: string;
+  readonly definition: IPermissionShown | undefined;
+  readonly permitted: boolean;
+  readonly disabled: boolean;
+  readonly alreadyAdded: boolean;
+  readonly onPermission: (value: string) => void;
+  readonly onScope: (value: string) => void;
+  readonly onAdd: () => void;
+  readonly onRemove: (index: number) => void;
+}): ReactElement {
+  const rows = buildUnifiedCapabilities(list, allowances, effective, invalid);
+  return (
+    <div className="wb-modal-section"
+         aria-live="polite">
+      <div className="wb-modal-section__head">
+        <h3 className="wb-modal-section__title">Capabilities</h3>
+      </div>
       {permitted ? (
-        <>
-          <div className="wb-access__fields">
+        <div className="wb-role-add-block">
+          <div className="wb-role-add-bar">
             <label className="wb-access__field">
               Operation
               <Select className="wb-input"
@@ -118,71 +243,88 @@ export function RoleCapabilitiesPanel({ list, allowances, permission, scopeId, d
                       ]}
                       onChange={onScope} />
             </label>
-            {definition?.about ? <p className="wb-access__note">{definition.about}</p> : null}
+            <button type="button"
+                    className="wb-button wb-role-add-bar__btn"
+                    data-test-id="role-add-capability"
+                    disabled={disabled || !definition || alreadyAdded}
+                    onClick={onAdd}>
+              <PlusIcon />
+              <span>Add</span>
+            </button>
           </div>
-          <button type="button"
-                  className="wb-button"
-                  disabled={disabled || !definition || alreadyAdded}
-                  onClick={onAdd}><PlusIcon />Add capability</button>
-        </>
+          {definition?.about ? <p className="wb-access__note">{definition.about}</p> : null}
+        </div>
       ) : null}
-      {allowances.length ? (
-        <ul className="wb-access__rows">
-          {allowances.map((one, index) => {
-            const text = capabilityLabelOf(list, one);
-            return (
-              <li className="wb-access__row"
-                  key={`${one.permission}:${one.scopeId}`}>
-                <span>{text}</span>
-                {permitted ? (
-                  <button type="button"
-                          className="wb-button wb-access__danger-link"
-                          aria-label={`Remove ${text}`}
-                          disabled={disabled}
-                          onClick={() => onRemove(index)}><TrashIcon />Remove</button>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
-    </section>
-  );
-}
 
-export function RoleEffectivePanel({ list, effective, invalid, creating, hasTitle }: {
-  list: ISitePeople;
-  effective: readonly IPermissionScope[];
-  invalid: boolean;
-  creating: boolean;
-  hasTitle: boolean;
-}): ReactElement {
-  return (
-    <section className="wb-panel"
-             aria-live="polite">
-      <h2 className="wb-panel__title">Resulting capabilities</h2>
       {invalid ? (
-        <p className="wb-access__note">
+        <p className="wb-access__note"
+           data-test-id="role-policy-invalid">
           {creating && !hasTitle
-            ? 'Name the role to preview its capabilities.'
+            ? 'Name the role to preview its effective capabilities.'
             : 'Use a title, known operations and scopes, and roles without circular inclusions.'}
         </p>
-      ) : effective.length ? (
-        <ul className="wb-access__summary">
-          {effective.map((one) => (
-            <li key={`${one.permission}:${one.scopeId}`}>{capabilityLabelOf(list, one)}</li>
-          ))}
-        </ul>
-      ) : <p className="wb-access__note">This role grants no capabilities.</p>}
-    </section>
+      ) : null}
+
+      {rows.length ? (
+        <div className="wb-modal-table-wrap">
+          <table className="wb-data-table wb-role-table"
+                 aria-label="Role capabilities"
+                 data-test-id="role-capabilities-table">
+            <thead>
+              <tr>
+                <th style={{ width: '34%' }}>Capability</th>
+                <th style={{ width: '30%' }}>Scope</th>
+                <th style={{ width: '18%' }}>Source</th>
+                <th className="wb-data-table__col-actions">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.key}
+                    data-test-id="role-capability-row"
+                    data-source={row.source}>
+                  <td>
+                    <span className="wb-table__title">{row.operationTitle}</span>
+                  </td>
+                  <td>
+                    <span className="wb-table__ellipsis"
+                          title={row.scopeTitle}>{row.scopeTitle}</span>
+                  </td>
+                  <td>
+                    <span className={`wb-pill${row.source === 'direct' ? ' wb-pill--on' : ''}`}>
+                      {row.source === 'direct' ? 'Direct' : 'Inherited'}
+                    </span>
+                  </td>
+                  <td className="wb-data-table__col-actions">
+                    {row.source === 'direct' && row.directIndex !== null && permitted ? (
+                      <button type="button"
+                              className="wb-icon-btn wb-icon-btn--danger"
+                              aria-label={`Remove ${row.operationTitle} · ${row.scopeTitle}`}
+                              title="Remove capability"
+                              disabled={disabled}
+                              data-test-id="role-capability-remove"
+                              onClick={() => onRemove(row.directIndex!)}>
+                        <TrashIcon />
+                      </button>
+                    ) : <span className="wb-access__note">—</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : !invalid ? (
+        <p className="wb-access__note">This role grants no capabilities.</p>
+      ) : null}
+    </div>
   );
 }
 
 export function RolesTable({ data, busy, onOpenRole, onAskDelete }: {
-  data: ISitePeople;
-  busy: boolean;
-  onOpenRole: (role: ISiteRole) => void;
-  onAskDelete: (role: ISiteRole) => void;
+  readonly data: ISitePeople;
+  readonly busy: boolean;
+  readonly onOpenRole: (role: ISiteRole) => void;
+  readonly onAskDelete: (role: ISiteRole) => void;
 }): ReactElement {
   return (
     <div className="wb-table-wrap">

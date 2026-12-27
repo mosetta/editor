@@ -1,4 +1,4 @@
-/* Open tabular MCP settings surface (PM-0134 / NovaContour tokens only). */
+/* Open tabular MCP settings surface and Connect modal (PM-0157 / NovaContour tokens only). */
 
 .mcp-page > * {
   max-width: 1240px;
@@ -11,37 +11,11 @@
   flex: none;
 }
 
-.mcp-hero {
+/* Connect modal layout (flat sections, zero nested cards). */
+.mcp-connect-modal {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 18px;
-  margin-bottom: 18px;
-  border: 1px solid var(--nc-border);
-  border-radius: 12px;
-  background: var(--nc-surface);
-}
-
-.mcp-hero__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
-
-.mcp-hero__heading-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.mcp-hero__label {
-  font-size: var(--mosetta-wb-font-xs);
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--nc-muted);
+  gap: 16px;
 }
 
 .mcp-endpoint-row {
@@ -76,44 +50,46 @@
   overflow-wrap: anywhere;
 }
 
-.mcp-hero__guide {
+.mcp-connect-panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  padding-top: 8px;
 }
 
-.mcp-hero__hint {
+.mcp-connect-hint {
   margin: 0;
   font-size: var(--mosetta-wb-font-sm);
   line-height: 1.5;
   color: var(--nc-muted);
 }
 
-.mcp-hero__hint code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--mosetta-wb-font-xs);
-  color: var(--nc-ink);
-}
-
-.mcp-cli-row {
+.mcp-connect-code-wrap {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 8px 12px;
-  padding: 8px 10px;
+  gap: 12px;
+  padding: 12px 14px;
   border: 1px solid var(--nc-border);
   border-radius: 8px;
   background: var(--nc-surface-2);
 }
 
-.mcp-cli-code {
-  flex: 1 1 280px;
+.mcp-connect-pre {
+  margin: 0;
+  flex: 1 1 auto;
   min-width: 0;
+  overflow-x: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--mosetta-wb-font-xs);
+  line-height: 1.55;
   color: var(--nc-ink);
-  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.mcp-connect-copy {
+  flex: none;
 }
 
 .mcp-mutation-error {
@@ -181,6 +157,11 @@
   background: transparent;
 }
 
+.mcp-filter-btn--clear-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .mcp-filter-btn__count {
   display: inline-flex;
   align-items: center;
@@ -195,24 +176,30 @@
   font-weight: 650;
 }
 
+/* Shared 4-column table grid across header, palette group rows, and tool rows */
 .mcp-table {
   table-layout: fixed;
 }
 
 .mcp-col-tool {
-  width: 44%;
+  width: 36%;
 }
 
 .mcp-col-source {
-  width: 22%;
+  width: 20%;
 }
 
 .mcp-col-capabilities {
-  width: 22%;
+  width: 34%;
 }
 
 .mcp-col-toggle {
-  width: 12%;
+  width: 10%;
+  text-align: right;
+}
+
+.mcp-table th.mcp-col-toggle,
+.mcp-table td.mcp-col-toggle {
   text-align: right;
 }
 
@@ -226,13 +213,14 @@
   transform: rotate(90deg);
 }
 
-.mcp-group-row td {
-  padding: 0;
+.mcp-table .mcp-group-row td {
+  padding: 10px 14px;
   border-top: 1px solid var(--nc-border);
   background: var(--nc-surface-2);
+  vertical-align: middle;
 }
 
-.mcp-group-row:hover td {
+.mcp-table .mcp-group-row:hover td {
   background: var(--nc-surface-2);
 }
 
@@ -240,20 +228,12 @@
   color: var(--nc-muted);
 }
 
-.mcp-group-row__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
-  padding: 10px 14px;
-}
-
 .mcp-group-toggle {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   padding: 0;
   border: 0;
   background: transparent;
@@ -285,11 +265,13 @@
   color: var(--nc-muted);
 }
 
-.mcp-group-row__right {
+/* Capabilities column keeps every pill left-aligned at the exact same X coordinate. */
+.mcp-cap-cell {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
+  max-width: 100%;
 }
 
 .mcp-manage-link {
@@ -308,8 +290,8 @@
   outline: none;
 }
 
-.mcp-tool-cell {
-  padding-left: 34px;
+.mcp-table td.mcp-tool-cell {
+  padding-left: 36px;
 }
 
 .mcp-tool-head {
@@ -369,7 +351,7 @@
     max-width: 100%;
   }
 
-  .mcp-tool-cell {
-    padding-left: 16px;
+  .mcp-table td.mcp-tool-cell {
+    padding-left: 20px;
   }
 }

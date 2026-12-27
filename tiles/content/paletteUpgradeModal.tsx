@@ -128,6 +128,7 @@ export function PaletteUpgradeModal(props: IPaletteUpgradeModalProps): ReactElem
              title={`Upgrade ${palette} in project`}
              description="Review traffic-light compatibility across pages and prefabs before applying."
              size="md"
+             className="nc-dialog--lg wb-modal--wide"
              scopeClassName={scopeClass}
              testId="palette-upgrade-modal"
              closeDisabled={busy}
