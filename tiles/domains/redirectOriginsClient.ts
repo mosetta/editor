@@ -60,15 +60,23 @@ export function isWildcardOriginRule(rule: string): boolean {
 }
 
 function parseSnapshot(body: unknown): IRedirectOriginsSnapshot {
-  const rec = (body && typeof body === 'object' ? body : {}) as { origins?: unknown; canManage?: unknown };
+  const rec = (body && typeof body === 'object' ? body : {}) as {
+    origins?: unknown;
+    canManage?: unknown;
+    owner?: unknown;
+  };
   const origins = Array.isArray(rec.origins) ? rec.origins.filter((item): item is string => typeof item === 'string') : [];
-  return { origins, canManage: rec.canManage === true };
+  return { origins, canManage: rec.canManage === true || rec.owner === true };
 }
 
 async function readErrorMessage(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { error?: unknown; message?: unknown };
     if (typeof body.error === 'string' && body.error) return body.error;
+    if (body.error && typeof body.error === 'object') {
+      const nested = (body.error as { message?: unknown }).message;
+      if (typeof nested === 'string' && nested) return nested;
+    }
     if (typeof body.message === 'string' && body.message) return body.message;
   } catch {
     // ignore non-JSON body

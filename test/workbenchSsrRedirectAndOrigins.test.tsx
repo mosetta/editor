@@ -292,7 +292,7 @@ describe('Allowed redirect origins UI (owner manage vs member read-only)', () =>
   it('renders read-only table without mutation controls for non-owner members', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({
       origins: ['https://*.clerk.accounts.dev'],
-      canManage: false,
+      owner: false,
     }), { status: 200, headers: { 'content-type': 'application/json' } }));
 
     const { container, unmount } = mount(createElement(RedirectOriginsSection, { fetchImpl: fetchMock as unknown as typeof fetch }));
@@ -304,6 +304,47 @@ describe('Allowed redirect origins UI (owner manage vs member read-only)', () =>
     expect(container.querySelector('[data-test-id="workbench-redirect-origin-add-open"]')).toBeNull();
     expect(container.querySelector('[data-test-id="workbench-redirect-origin-remove"]')).toBeNull();
     expect(container.querySelector('[data-test-id="workbench-redirect-origins-readonly"]')?.textContent).toContain('Only project owners');
+
+    await unmount();
+  });
+
+  it('recognizes host owner: true payload and nested error.message on mutation failure', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'PUT') {
+        return new Response(JSON.stringify({
+          error: { code: 'INVALID_REDIRECT_ORIGIN', message: 'Each entry must be an HTTPS origin.' },
+        }), { status: 400, headers: { 'content-type': 'application/json' } });
+      }
+      return new Response(JSON.stringify({
+        origins: [],
+        owner: true,
+        canonicalOrigin: 'https://demo.mosetta.link',
+        authOrigin: 'https://auth.mosetta.link',
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    });
+
+    const { container, unmount } = mount(createElement(RedirectOriginsSection, { fetchImpl: fetchMock as unknown as typeof fetch }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const addOpen = container.querySelector<HTMLButtonElement>('[data-test-id="workbench-redirect-origin-add-open"]');
+    expect(addOpen).not.toBeNull();
+    await act(async () => {
+      addOpen!.click();
+    });
+    const input = document.body.querySelector<HTMLInputElement>('[data-test-id="workbench-redirect-origin-input"]')!;
+    const form = input.closest('form')!;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      setter.call(input, 'https://*.example.com');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      await Promise.resolve();
+    });
+    expect(document.body.textContent).toContain('Each entry must be an HTTPS origin.');
 
     await unmount();
   });
