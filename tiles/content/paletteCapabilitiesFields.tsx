@@ -16,10 +16,20 @@ export interface IPaletteCapabilityOffer {
 }
 
 export const CAPABILITY_DESCRIPTION: Readonly<Record<TActionCapability, string>> = {
+  'content.read': 'Read site content within the caller’s access.',
+  'content.write': 'Create, edit, publish, and delete site content within the caller’s access.',
+  'media.read': 'Browse and inspect project media files.',
+  'media.write': 'Upload, update, and delete project media files.',
+  'previews.share': 'Create and revoke shareable preview links.',
+  'code.read': 'Read published code bundles and manifests.',
+  'code.manage': 'Manage installed palettes and releases.',
+  'repositories.read': 'Read connected source repositories.',
+  'database.read': 'Query the palette’s isolated SQLite database.',
+  'database.write': 'Write to the palette’s isolated SQLite database.',
+  'actions.invoke': 'Invoke server actions of other palettes on behalf of the caller.',
   'admin.api': 'Use the local administration API with the signed-in person’s permissions.',
   'block.settings': 'Read the settings of the block that started the action.',
-  'content.read': 'Read site content within the caller’s access.',
-  'host.outbound': 'Make outbound requests through the project host.',
+  'secrets': 'Read sealed palette secrets.',
 };
 
 export function paletteActionLabel(action: IPaletteActionOffer): string {
