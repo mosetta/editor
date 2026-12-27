@@ -57,6 +57,17 @@ export interface ICatalogCtx {
 
 /** Pure domain helpers for parsing server module offers, validating routes, and building workbench URLs. */
 export class ApiOffersModel {
+  static isLegacyMcpRoute(route: string | null | undefined): boolean {
+    if (!route) return false;
+    const normalized = route.trim().toLowerCase();
+    return normalized === '/mcp' || normalized.startsWith('/mcp/');
+  }
+
+  static isLegacyMcpOffer(offer: { readonly kind?: string; readonly name: string; readonly route?: string }): boolean {
+    if (ApiOffersModel.isLegacyMcpRoute(offer.route)) return true;
+    return offer.kind === 'handler' && offer.name.toLowerCase() === 'mcp';
+  }
+
   static moduleParts(module: string): { palette: string; name: string; version: string } {
     const parsed = parseBlueprintRef(module);
     return parsed
@@ -74,7 +85,7 @@ export class ApiOffersModel {
       ...(h.route ? { route: h.route } : {}),
       ...(h.settings ? { settings: h.settings } : {}),
       offered: true,
-    })));
+    }))).filter((offer) => !ApiOffersModel.isLegacyMcpOffer(offer));
     const actions = modules
       .flatMap((m) => m.actions.map((a): IOffered => ({
         kind: 'action',
@@ -86,6 +97,7 @@ export class ApiOffersModel {
         input: a.input,
         offered: a.address !== undefined,
       })))
+      .filter((offer) => !ApiOffersModel.isLegacyMcpOffer(offer))
       .sort((a, b) => Number(b.offered) - Number(a.offered));
     return [...handlers, ...actions];
   }
@@ -122,6 +134,7 @@ export class ApiOffersModel {
     return entries
       .filter((e) => e.meta.endpoint)
       .map((e) => ({ name: e.name, target: e.target, route: e.livePattern ?? e.drafts[0]?.pattern ?? null, live: e.meta.live }))
+      .filter((item) => !ApiOffersModel.isLegacyMcpRoute(item.route) && !(item.name.toLowerCase() === 'mcp' && !item.route))
       .sort((a, b) => (a.route ?? '').localeCompare(b.route ?? ''));
   }
 

@@ -2,17 +2,14 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { PaletteUpgradeTrigger } from './paletteUpgradeModal';
 import type { ICatalogEntry, IDistributionEntry } from '@mosetta/content';
-import { PaletteOffers } from './apiView';
 import type { TLatestOf } from './blockVariants';
 import type { IPaletteDraft } from './contentCommon';
 import { DraftVersion } from './drafts';
 import { DistributionVersionControl } from './distributionVersionControl';
-import { hasPaletteServer, PaletteServer, servedFrom } from './paletteServer';
-import { PaletteCapabilitySettings } from './paletteCapabilitySettings';
+import { hasPaletteServer, servedFrom } from './paletteServer';
 import type { IPendingPaletteCapability } from './palettePendingCapabilities';
-import { PaletteExtensionSettings } from './paletteExtensionSettings';
-import { PaletteServerVersions } from './paletteServerVersions';
 import type { IPaletteServers } from './paletteServer';
+import { PaletteDetailTabs } from './paletteDetailTabs';
 import { PaletteToggle } from './palettesSwitch';
 import type { IPalettesSwitch } from './palettesSwitch';
 import { PreviewZoomModal } from './previewZoomModal';
@@ -52,10 +49,19 @@ export function useOpenedDistribution(initialDistribution?: string | null): [IOp
   }, [initialDistribution]);
   const open = (next: IOpenedDistribution): void => {
     const url = new URL(window.location.href);
-    const palettesMarker = '/palettes/';
+    const palettesMarker = '/palettes';
     const palettesAt = url.pathname.indexOf(palettesMarker);
-    if (palettesAt !== -1) url.pathname = url.pathname.slice(0, palettesAt + '/palettes'.length);
-    for (const [param, value] of [[DISTRIBUTION_PARAM, next.distribution], [VERSION_PARAM, next.version ?? null], [BLOCK_PARAM, next.block]] as const) {
+    const basePalettesPath = palettesAt !== -1 ? url.pathname.slice(0, palettesAt + palettesMarker.length) : url.pathname;
+    if (next.distribution) {
+      const encoded = next.distribution.split('/').map((seg) => encodeURIComponent(seg).replace(/^%40/, '@')).join('/');
+      url.pathname = `${basePalettesPath}/${encoded}`;
+      url.searchParams.delete(DISTRIBUTION_PARAM);
+    } else {
+      url.pathname = basePalettesPath;
+      url.searchParams.delete(DISTRIBUTION_PARAM);
+      url.searchParams.delete('tab');
+    }
+    for (const [param, value] of [[VERSION_PARAM, next.version ?? null], [BLOCK_PARAM, next.block]] as const) {
       if (value) url.searchParams.set(param, value);
       else url.searchParams.delete(param);
     }
@@ -179,26 +185,6 @@ export interface IDistributionDetailProps {
   readonly onOpenBlock: (blockName: string) => void;
 }
 
-function DistributionServer({ shown, servers, deployed }: {
-  readonly shown: IDistributionEntry;
-  readonly servers: IPaletteServers;
-  readonly deployed: readonly string[];
-}): ReactElement {
-  const activeVersion = deployed[0] ?? shown.version;
-  return (
-    <section className="distributions__settings">
-      <h2 className="distributions__section-title">Capabilities, Extensions &amp; Content</h2>
-      <div className="distributions__panels">
-        <PaletteCapabilitySettings palette={shown.namespace} version={shown.version} />
-        <PaletteExtensionSettings palette={shown.namespace} version={activeVersion} />
-        <PaletteServerVersions palette={shown.namespace} versions={deployed} />
-        <PaletteServer namespace={shown.namespace} servers={servers} roles={shown.workbench} />
-        <PaletteOffers namespace={shown.namespace} />
-      </div>
-    </section>
-  );
-}
-
 export function DistributionDetailView(props: IDistributionDetailProps): ReactElement {
   const {
     shown, blocks, deployed, drafts, draft, off, switches,
@@ -213,6 +199,23 @@ export function DistributionDetailView(props: IDistributionDetailProps): ReactEl
   useEffect(() => {
     setZoomed(null);
   }, [shown.namespace, shown.version]);
+
+  const blocksContent = draft ? <DraftVersion palette={shown.namespace} draft={draft} /> : (
+    <SpecimenGrid key={shown.id}
+                  items={blocks.map(specimenSkylineItem)}>
+      {(mountQueue, layout) => blocks.map((c, index) => (
+        <SpecimenCard key={c.id}
+                      component={c}
+                      order={index}
+                      queue={mountQueue}
+                      libraryRoot={libraryRoot}
+                      latest={latest}
+                      placement={layout?.byId.get(c.id)}
+                      onOpen={() => onOpenBlock(c.reference.name)}
+                      onZoom={setZoomed} />
+      ))}
+    </SpecimenGrid>
+  );
 
   return (
     <div className="distributions"
@@ -275,26 +278,13 @@ export function DistributionDetailView(props: IDistributionDetailProps): ReactEl
           </p>
         ) : null}
       </div>
-      <section className="distributions__blocks">
-        <h2 className="distributions__section-title">Blocks <span className="wb-pill">{blockCount}</span></h2>
-        {draft ? <DraftVersion palette={shown.namespace} draft={draft} /> : (
-          <SpecimenGrid key={shown.id}
-                        items={blocks.map(specimenSkylineItem)}>
-            {(mountQueue, layout) => blocks.map((c, index) => (
-              <SpecimenCard key={c.id}
-                            component={c}
-                            order={index}
-                            queue={mountQueue}
-                            libraryRoot={libraryRoot}
-                            latest={latest}
-                            placement={layout?.byId.get(c.id)}
-                            onOpen={() => onOpenBlock(c.reference.name)}
-                            onZoom={setZoomed} />
-            ))}
-          </SpecimenGrid>
-        )}
-      </section>
-      {draft ? null : <DistributionServer key={shown.id} shown={shown} servers={servers} deployed={deployed} />}
+      <PaletteDetailTabs key={shown.id}
+                         shown={shown}
+                         blockCount={count}
+                         deployed={deployed}
+                         isDraft={Boolean(draft)}
+                         servers={servers}
+                         blocksContent={blocksContent} />
       {zoomed ? (
         <PreviewZoomModal item={zoomed}
                           onClose={() => setZoomed(null)}

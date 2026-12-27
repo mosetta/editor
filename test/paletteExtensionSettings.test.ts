@@ -119,25 +119,18 @@ describe('PaletteExtensionSettings', () => {
     expect(badge?.getAttribute('data-version-mode')).toBe('pinned');
   });
 
-  it('groups MCP tools under a single independent point and persists its checkbox', async () => {
+  it('omits mosetta.mcp-tools from palette extensions because MCP is managed on /workbench/mcp', async () => {
     const tools = ['check', 'verify'].map((action) => ({ ...baseSnapshot.points[0], action, point: 'mosetta.mcp-tools' }));
-    const requests: unknown[] = [];
-    vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) => {
-      if (typeof init.body === 'string') requests.push(JSON.parse(init.body));
-      const points = [...baseSnapshot.points, ...tools.map((tool) => ({ ...tool, enabled: !init.body }))];
-      return Promise.resolve(Response.json({ ...baseSnapshot, points }));
-    }));
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(Response.json({
+      ...baseSnapshot,
+      points: [...baseSnapshot.points, ...tools],
+    }))));
     mount(createElement(PaletteExtensionSettings, { palette: baseSnapshot.palette, version: baseSnapshot.version }));
-    await act(() => Promise.resolve());
-    const inputs = document.querySelectorAll<HTMLInputElement>('input[data-extension-name="mosetta.mcp-tools"]');
-    expect(inputs).toHaveLength(1);
-    expect(inputs[0].checked).toBe(true);
     await act(async () => {
-      inputs[0].click();
+      await Promise.resolve();
       await Promise.resolve();
     });
-    expect(requests).toEqual([{ name: 'mosetta.mcp-tools', kind: 'point', enabled: false }]);
-    expect(inputs[0].checked).toBe(false);
+    expect(document.querySelectorAll('input[data-extension-name="mosetta.mcp-tools"]')).toHaveLength(0);
     expect(document.querySelector<HTMLInputElement>('input[data-extension-name="mosetta.entity-badges"]')?.checked).toBe(true);
   });
 
@@ -169,7 +162,7 @@ describe('PaletteExtensionSettings', () => {
       await Promise.resolve();
       await Promise.resolve();
     });
-    expect(document.querySelector('[data-test-id="palette-extension-settings"]')?.textContent).toContain('No extension slots, data points, or MCP tools');
-    expect(document.querySelector('h3')?.textContent).toBe('Extensions & MCP');
+    expect(document.querySelector('[data-test-id="palette-extension-settings"]')?.textContent).toContain('No UI slots or data extension points');
+    expect(document.querySelector('h3')?.textContent).toBe('Extensions');
   });
 });

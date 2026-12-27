@@ -34,167 +34,191 @@ export function PeopleView(): ReactElement {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [modalPersonId, setModalPersonId] = useState<string | null>(null);
   const canInvite = Boolean(info?.capabilities.invitations && data?.assign);
-  const modalPerson = modalPersonId ? data?.people.find((one) => one.id === modalPersonId) : undefined;
 
-  return <section className="wb-page wb-access"
-                  data-test-id="workbench-people">
-    <header className="wb-page__header">
-      <div>
-        <h1 className="wb-page__heading">People</h1>
-        <p className="wb-page__intro">See who has access to this project and which roles they hold.</p>
-      </div>
-      {canInvite ? (
-        <button type="button"
-                className="wb-button wb-button--main"
-                data-test-id="invite-open"
-                onClick={() => setInviteOpen(true)}>
-          <UserPlusIcon />
-          <span>Invite</span>
-        </button>
+  return (
+    <section className="wb-page wb-access"
+             data-test-id="workbench-people">
+      <header className="wb-page__header">
+        <div>
+          <h1 className="wb-page__heading">People</h1>
+          <p className="wb-page__intro">See who has access to this project and which roles they hold.</p>
+        </div>
+        {canInvite ? (
+          <button type="button"
+                  className="wb-button wb-button--main"
+                  data-test-id="invite-open"
+                  onClick={() => setInviteOpen(true)}>
+            <UserPlusIcon />
+            <span>Invite</span>
+          </button>
+        ) : null}
+      </header>
+      {problem ? <p className="wb-problem"
+                    role="alert">{problem}</p> : null}
+      {!data && !problem ? <WorkbenchSkeleton variant="table"
+                                              label="Loading people" /> : null}
+      {data ? (
+        <>
+          {data.people.length ? (
+            <div className="wb-table-wrap">
+              <table className="wb-data-table"
+                     aria-label="Project members"
+                     data-test-id="people-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: '32%' }}>Member</th>
+                    <th>Roles</th>
+                    <th className="wb-data-table__col-actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.people.map((person) => {
+                    const actionLabel = data.assign ? 'Manage roles' : 'View roles';
+                    return (
+                      <tr key={person.id}
+                          data-test-id="person-row">
+                        <td>
+                          <div className="wb-access__identity">
+                            <PersonAvatar login={person.login} />
+                            <button type="button"
+                                    className="wb-table__title-btn"
+                                    onClick={() => setModalPersonId(person.id)}>{person.login}</button>
+                          </div>
+                        </td>
+                        <td>
+                          {person.grants.length ? (
+                            <ul className="wb-access__roles"
+                                aria-label="Assigned roles">
+                              {person.grants.map((held) => (
+                                <li key={held.roleId}>
+                                  <Link className="wb-chip wb-chip--role"
+                                        href={href('roles', held.roleId)}>{SitePeopleModel.heldRoleLabel(held, data.roles)}</Link>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : <span className="wb-access__note">No roles assigned</span>}
+                        </td>
+                        <td className="wb-data-table__col-actions">
+                          <div className="wb-row-actions">
+                            <button type="button"
+                                    className="wb-icon-btn"
+                                    aria-label={`${actionLabel} for ${person.login}`}
+                                    title={actionLabel}
+                                    data-test-id="person-manage"
+                                    onClick={() => setModalPersonId(person.id)}>
+                              <SettingsGearIcon />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : <div className="wb-empty wb-empty--open"><p>No project members to show.</p></div>}
+          <InvitationsView people={data}
+                           reloadPeople={reload}
+                           inviteOpen={inviteOpen}
+                           onCloseInvite={() => setInviteOpen(false)} />
+          {modalPersonId ? (
+            <PersonRolesModal key={modalPersonId}
+                              initial={data}
+                              personId={modalPersonId}
+                              scopeClassName={scopeClass}
+                              change={change}
+                              reload={reload}
+                              onClose={() => {
+                                setModalPersonId(null);
+                                void reload();
+                              }}
+                              onMutated={() => void reload()} />
+          ) : null}
+        </>
       ) : null}
-    </header>
-    {problem ? <p className="wb-problem"
-                  role="alert">{problem}</p> : null}
-    {!data && !problem ? <WorkbenchSkeleton variant="table"
-                                            label="Loading people" /> : null}
-    {data ? <>
-      {data.people.length ? (
-        <div className="wb-table-wrap">
-          <table className="wb-data-table"
-                 aria-label="Project members"
-                 data-test-id="people-table">
+    </section>
+  );
+}
+
+function AssignedRolesSection({ list, person, disabled, href, onRevoke }: {
+  readonly list: ISitePeople;
+  readonly person: ISitePerson;
+  readonly disabled: boolean;
+  readonly href: (section: 'people' | 'roles', id?: string) => string;
+  readonly onRevoke: (roleId: string) => void;
+}): ReactElement {
+  return (
+    <div className="wb-modal-section">
+      <div className="wb-modal-section__head">
+        <h3 className="wb-modal-section__title">Assigned roles</h3>
+      </div>
+      {person.grants.length ? (
+        <div className="wb-modal-table-wrap">
+          <table className="wb-data-table wb-person-roles-table"
+                 aria-label="Assigned roles"
+                 data-test-id="person-assigned-roles-table">
             <thead>
               <tr>
-                <th style={{ width: '32%' }}>Member</th>
-                <th>Roles</th>
-                <th className="wb-data-table__col-actions">Actions</th>
+                <th style={{ width: '28%' }}>Role</th>
+                <th>Description</th>
+                {list.assign ? <th className="wb-person-roles-table__col-action">Action</th> : null}
               </tr>
             </thead>
             <tbody>
-              {data.people.map((person) => {
-                const actionLabel = data.assign ? 'Manage roles' : 'View roles';
+              {person.grants.map((held) => {
+                const role = list.roles.find((one) => one.id === held.roleId);
+                const summary = role
+                  ? SitePeopleModel.roleSummary({ role, scopes: list.scopes, roles: list.roles, permissions: list.permissions })
+                  : 'This role is unavailable.';
+                const label = SitePeopleModel.heldRoleLabel(held, list.roles);
                 return (
-                  <tr key={person.id}
-                      data-test-id="person-row">
+                  <tr key={held.roleId}
+                      data-test-id="person-assigned-role-row"
+                      data-role-id={held.roleId}>
                     <td>
-                      <div className="wb-access__identity">
-                        <PersonAvatar login={person.login} />
-                        <button type="button"
-                                className="wb-table__title-btn"
-                                onClick={() => setModalPersonId(person.id)}>{person.login}</button>
-                      </div>
+                      <Link className="wb-table__title"
+                            href={href('roles', held.roleId)}>{label}</Link>
                     </td>
                     <td>
-                      {person.grants.length ? (
-                        <ul className="wb-access__roles"
-                            aria-label="Assigned roles">
-                          {person.grants.map((held) => (
-                            <li key={held.roleId}>
-                              <Link className="wb-chip wb-chip--role"
-                                    href={href('roles', held.roleId)}>{SitePeopleModel.heldRoleLabel(held, data.roles)}</Link>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : <span className="wb-access__note">No roles assigned</span>}
+                      <span className="wb-table__ellipsis"
+                            title={summary}>{summary}</span>
                     </td>
-                    <td className="wb-data-table__col-actions">
-                      <div className="wb-row-actions">
+                    {list.assign ? (
+                      <td className="wb-person-roles-table__col-action">
                         <button type="button"
-                                className="wb-icon-btn"
-                                aria-label={`${actionLabel} for ${person.login}`}
-                                title={actionLabel}
-                                data-test-id="person-manage"
-                                onClick={() => setModalPersonId(person.id)}>
-                          <SettingsGearIcon />
+                                className="wb-button wb-button--danger-muted wb-person-revoke-btn"
+                                aria-label={`Revoke ${label}`}
+                                disabled={disabled}
+                                data-test-id="person-revoke-role"
+                                onClick={() => onRevoke(held.roleId)}>
+                          <TrashIcon />
+                          <span>Revoke</span>
                         </button>
-                      </div>
-                    </td>
+                      </td>
+                    ) : null}
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-      ) : <div className="wb-empty wb-empty--open"><p>No project members to show.</p></div>}
-      <InvitationsView people={data}
-                       reloadPeople={reload}
-                       inviteOpen={inviteOpen}
-                       onCloseInvite={() => setInviteOpen(false)} />
-      <Modal open={modalPersonId !== null}
-             title={modalPerson?.login ?? 'Participant'}
-             description="Each assigned role grants all of its capabilities."
-             size="md"
-             className="wb-modal--wide"
-             scopeClassName={scopeClass}
-             testId="person-roles-modal"
-             onClose={() => {
-               setModalPersonId(null);
-               void reload();
-             }}>
-        {modalPersonId ? (
-          <PersonRoles key={modalPersonId}
-                       initial={data}
-                       personId={modalPersonId}
-                       change={change}
-                       reload={reload}
-                       modal
-                       onMutated={() => void reload()} />
-        ) : null}
-      </Modal>
-    </> : null}
-  </section>;
-}
-
-function AssignedRolesSection({ list, person, disabled, href, onRevoke }: {
-  list: ISitePeople;
-  person: ISitePerson;
-  disabled: boolean;
-  href: (section: 'people' | 'roles', id?: string) => string;
-  onRevoke: (roleId: string) => void;
-}): ReactElement {
-  return (
-    <section className="wb-section">
-      <h2 className="wb-panel__title">Assigned roles</h2>
-      {person.grants.length ? (
-        <ul className="wb-access__rows">
-          {person.grants.map((held) => {
-            const role = list.roles.find((one) => one.id === held.roleId);
-            const summary = role
-              ? SitePeopleModel.roleSummary({ role, scopes: list.scopes, roles: list.roles, permissions: list.permissions })
-              : 'This role is unavailable.';
-            return (
-              <li className="wb-access__row"
-                  key={held.roleId}>
-                <div className="wb-access__row-body">
-                  <Link className="wb-card__title"
-                        href={href('roles', held.roleId)}>{SitePeopleModel.heldRoleLabel(held, list.roles)}</Link>
-                  <p className="wb-card__lead">{summary}</p>
-                </div>
-                {list.assign ? (
-                  <button type="button"
-                          className="wb-button wb-button--danger-muted"
-                          disabled={disabled}
-                          onClick={() => onRevoke(held.roleId)}><TrashIcon />Revoke role</button>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      ) : <div className="wb-empty"><p>No roles assigned.</p></div>}
-    </section>
+      ) : <p className="wb-access__note">No roles assigned.</p>}
+    </div>
   );
 }
 
 function AssignRoleSection({ assignable, selected, disabled, onSelect, onAssign }: {
-  assignable: readonly ISiteRole[];
-  selected: string;
-  disabled: boolean;
-  onSelect: (roleId: string) => void;
-  onAssign: () => void;
+  readonly assignable: readonly ISiteRole[];
+  readonly selected: string;
+  readonly disabled: boolean;
+  readonly onSelect: (roleId: string) => void;
+  readonly onAssign: () => void;
 }): ReactElement {
   return (
-    <section className="wb-panel wb-section">
-      <h2 className="wb-panel__title">Assign a role</h2>
+    <div className="wb-modal-section">
+      <div className="wb-modal-section__head">
+        <h3 className="wb-modal-section__title">Assign a role</h3>
+      </div>
       {assignable.length ? (
         <form className="wb-access__inline-form"
               onSubmit={(event) => {
@@ -216,21 +240,24 @@ function AssignRoleSection({ assignable, selected, disabled, onSelect, onAssign 
           </label>
           <button type="submit"
                   className="wb-button wb-button--main"
-                  disabled={!selected || disabled}><PlusIcon />Assign role</button>
+                  data-test-id="person-assign-role"
+                  disabled={!selected || disabled}>
+            <PlusIcon />
+            <span>Assign role</span>
+          </button>
         </form>
       ) : <p className="wb-access__note">This person already holds all available roles.</p>}
-    </section>
+    </div>
   );
 }
 
-function PersonRoles({ initial, personId, change, reload, modal, onMutated }: {
-  initial: ISitePeople;
-  personId: string;
-  change: IMembersState['change'];
-  reload: IMembersState['reload'];
-  modal?: boolean;
-  onMutated?: () => void;
-}): ReactElement {
+function usePersonRolesController({ initial, personId, change, reload, onMutated }: {
+  readonly initial: ISitePeople;
+  readonly personId: string;
+  readonly change: IMembersState['change'];
+  readonly reload: IMembersState['reload'];
+  readonly onMutated?: () => void;
+}) {
   const [list, setList] = useState(initial);
   const person = list.people.find((one) => one.id === personId);
   const [selected, setSelected] = useState('');
@@ -254,75 +281,161 @@ function PersonRoles({ initial, personId, change, reload, modal, onMutated }: {
       onMutated?.();
     }
   };
-  const content = (
+  return { list, person, selected, setSelected, removing, setRemoving, mutation, href, disabled, refresh, assignable, apply };
+}
+
+function PersonRolesModal({ initial, personId, scopeClassName, change, reload, onClose, onMutated }: {
+  readonly initial: ISitePeople;
+  readonly personId: string;
+  readonly scopeClassName: string;
+  readonly change: IMembersState['change'];
+  readonly reload: IMembersState['reload'];
+  readonly onClose: () => void;
+  readonly onMutated: () => void;
+}): ReactElement {
+  const s = usePersonRolesController({ initial, personId, change, reload, onMutated });
+  return (
     <>
-      <MemberChangeProblem mutation={mutation}
-                           list={list}
-                           reload={refresh} />
-      {!person ? <div className="wb-empty wb-empty--open"><p>This person no longer participates in the project.</p></div> : (
-        <>
-          <AssignedRolesSection list={list}
-                                person={person}
-                                disabled={disabled}
-                                href={href}
-                                onRevoke={(roleId) => void apply({ do: 'revoke', userId: personId, roleId })} />
-          {list.assign ? (
-            <AssignRoleSection assignable={assignable}
-                               selected={selected}
-                               disabled={disabled}
-                               onSelect={setSelected}
-                               onAssign={() => void apply({ do: 'assign', userId: personId, roleId: selected })} />
-          ) : <p className="wb-note">You can view these role assignments.</p>}
-          {list.assign ? (
-            <div className="wb-form-footer">
-              <button type="button"
-                      className="wb-button wb-button--danger-muted"
-                      disabled={disabled}
-                      onClick={() => setRemoving(true)}><TrashIcon />Remove from project</button>
-            </div>
-          ) : null}
-          <ConfirmDialog open={removing}
-                         title={`Remove ${person.login} from project?`}
-                         description={`Remove all project roles from ${person.login}? They will immediately lose access to this project.`}
-                         confirmLabel="Remove person"
-                         tone="danger"
-                         busy={mutation.busy}
-                         testId="person-remove-dialog"
-                         onConfirm={() => void apply({ do: 'remove-member', userId: personId })}
-                         onCancel={() => {
-                           if (!mutation.busy) setRemoving(false);
-                         }} />
-        </>
-      )}
+      <Modal open
+             title={s.person?.login ?? 'Participant'}
+             description="Each assigned role grants all of its capabilities."
+             size="md"
+             className="nc-dialog--lg wb-modal--wide"
+             scopeClassName={scopeClassName}
+             testId="person-roles-modal"
+             closeDisabled={s.mutation.busy}
+             footer={(
+               <div className="wb-form-footer wb-form-footer--modal">
+                 {s.person && s.list.assign ? (
+                   <button type="button"
+                           className="wb-button wb-button--danger-muted"
+                           data-test-id="person-remove-from-project"
+                           disabled={s.disabled}
+                           onClick={() => s.setRemoving(true)}>
+                     <TrashIcon />
+                     <span>Remove from project</span>
+                   </button>
+                 ) : <span />}
+                 <div className="wb-form-footer__primary">
+                   <button type="button"
+                           className="wb-button"
+                           disabled={s.mutation.busy}
+                           onClick={onClose}>Close</button>
+                 </div>
+               </div>
+             )}
+             onClose={onClose}>
+        <div className="wb-modal-form"
+             data-test-id="workbench-person"
+             aria-busy={s.mutation.busy}
+             data-frozen={s.mutation.busy || undefined}>
+          <MemberChangeProblem mutation={s.mutation}
+                               list={s.list}
+                               reload={s.refresh} />
+          {!s.person ? <p className="wb-access__note">This person no longer participates in the project.</p> : (
+            <>
+              <AssignedRolesSection list={s.list}
+                                    person={s.person}
+                                    disabled={s.disabled}
+                                    href={s.href}
+                                    onRevoke={(roleId) => void s.apply({ do: 'revoke', userId: personId, roleId })} />
+              {s.list.assign ? (
+                <AssignRoleSection assignable={s.assignable}
+                                   selected={s.selected}
+                                   disabled={s.disabled}
+                                   onSelect={s.setSelected}
+                                   onAssign={() => void s.apply({ do: 'assign', userId: personId, roleId: s.selected })} />
+              ) : <p className="wb-note">You can view these role assignments.</p>}
+            </>
+          )}
+        </div>
+      </Modal>
+      {s.person ? (
+        <ConfirmDialog open={s.removing}
+                       title={`Remove ${s.person.login} from project?`}
+                       description={`Remove all project roles from ${s.person.login}? They will immediately lose access to this project.`}
+                       confirmLabel="Remove person"
+                       tone="danger"
+                       busy={s.mutation.busy}
+                       scopeClassName={scopeClassName}
+                       testId="person-remove-dialog"
+                       onConfirm={() => void s.apply({ do: 'remove-member', userId: personId })}
+                       onCancel={() => {
+                         if (!s.mutation.busy) s.setRemoving(false);
+                       }} />
+      ) : null}
     </>
   );
-  if (modal) {
-    return (
-      <div className="wb-access"
-           data-test-id="workbench-person"
-           aria-busy={mutation.busy}
-           data-frozen={mutation.busy || undefined}>
-        {content}
-      </div>
-    );
-  }
+}
+
+function PersonRoles({ initial, personId, change, reload }: {
+  readonly initial: ISitePeople;
+  readonly personId: string;
+  readonly change: IMembersState['change'];
+  readonly reload: IMembersState['reload'];
+}): ReactElement {
+  const scopeClass = tileScopeClass(useComponent().reference);
+  const s = usePersonRolesController({ initial, personId, change, reload });
   return (
     <section className="wb-page wb-page--narrow wb-access"
              data-test-id="workbench-person"
-             aria-busy={mutation.busy}
-             data-frozen={mutation.busy || undefined}>
+             aria-busy={s.mutation.busy}
+             data-frozen={s.mutation.busy || undefined}>
       <Link className="wb-back"
-            href={href('people')}>People</Link>
+            href={s.href('people')}>People</Link>
       <header className="wb-page__header">
         <div className="wb-access__identity">
-          {person ? <PersonAvatar login={person.login} /> : null}
+          {s.person ? <PersonAvatar login={s.person.login} /> : null}
           <div>
-            <h1 className="wb-page__heading">{person?.login ?? 'Participant'}</h1>
+            <h1 className="wb-page__heading">{s.person?.login ?? 'Participant'}</h1>
             <p className="wb-page__intro">Each assigned role grants all of its capabilities.</p>
           </div>
         </div>
       </header>
-      {content}
+      <div className="wb-modal-form">
+        <MemberChangeProblem mutation={s.mutation}
+                             list={s.list}
+                             reload={s.refresh} />
+        {!s.person ? <div className="wb-empty wb-empty--open"><p>This person no longer participates in the project.</p></div> : (
+          <>
+            <AssignedRolesSection list={s.list}
+                                  person={s.person}
+                                  disabled={s.disabled}
+                                  href={s.href}
+                                  onRevoke={(roleId) => void s.apply({ do: 'revoke', userId: personId, roleId })} />
+            {s.list.assign ? (
+              <AssignRoleSection assignable={s.assignable}
+                                 selected={s.selected}
+                                 disabled={s.disabled}
+                                 onSelect={s.setSelected}
+                                 onAssign={() => void s.apply({ do: 'assign', userId: personId, roleId: s.selected })} />
+            ) : <p className="wb-note">You can view these role assignments.</p>}
+            {s.list.assign ? (
+              <div className="wb-form-footer">
+                <button type="button"
+                        className="wb-button wb-button--danger-muted"
+                        disabled={s.disabled}
+                        onClick={() => s.setRemoving(true)}>
+                  <TrashIcon />
+                  <span>Remove from project</span>
+                </button>
+              </div>
+            ) : null}
+            <ConfirmDialog open={s.removing}
+                           title={`Remove ${s.person.login} from project?`}
+                           description={`Remove all project roles from ${s.person.login}? They will immediately lose access to this project.`}
+                           confirmLabel="Remove person"
+                           tone="danger"
+                           busy={s.mutation.busy}
+                           scopeClassName={scopeClass}
+                           testId="person-remove-dialog"
+                           onConfirm={() => void s.apply({ do: 'remove-member', userId: personId })}
+                           onCancel={() => {
+                             if (!s.mutation.busy) s.setRemoving(false);
+                           }} />
+          </>
+        )}
+      </div>
     </section>
   );
 }

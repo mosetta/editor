@@ -122,49 +122,52 @@ export function McpPaletteGroupRow({
   return (
     <tr className={`mcp-group-row${!palette.enabled || palette.distributionDisabled ? ' mcp-group-row--off' : ''}`}
         data-test-id={`mcp-palette-${palette.palette}`}
+        data-expanded={expanded ? 'true' : 'false'}
         data-frozen={busy ? 'true' : undefined}
         aria-busy={busy || undefined}>
-      <td colSpan={4}>
-        <div className="mcp-group-row__inner">
-          <button type="button"
-                  className="mcp-group-toggle"
-                  aria-expanded={expanded}
-                  data-test-id={`mcp-palette-toggle-${palette.palette}`}
-                  onClick={onToggleExpand}>
-            <ChevronIcon open={expanded} />
-            <span className="mcp-palette-name">{palette.palette}</span>
-            {palette.version ? <span className="mcp-palette-version">{`v${palette.version}`}</span> : null}
-            {palette.builtin ? <Badge tone="accent" size="sm">Built-in</Badge> : null}
-            {palette.external ? <Badge tone="neutral" size="sm">External</Badge> : null}
-            {palette.distributionDisabled ? <Badge tone="warn" size="sm">Palette disabled</Badge> : null}
-            <span className="mcp-group-meta">
-              {`${activeCount}/${totalCount}\u00A0active`}
-            </span>
-          </button>
-
-          <div className="mcp-group-row__right">
-            <McpCapabilityStatus status={palette.capabilityStatus}
-                                 capabilities={[]}
-                                 missing={palette.missingCapabilities}
-                                 testId={`mcp-palette-cap-${palette.palette}`} />
-            {needsManageLink ? (
-              <Link className="mcp-manage-link"
-                    href={McpCatalogModel.paletteCapabilitiesHref(base, palette.palette)}
-                    data-test-id={`mcp-manage-cap-${palette.palette}`}>
-                Manage capabilities
-              </Link>
-            ) : null}
-            <span className="mcp-switch-slot"
-                  data-tooltip={switchTooltip}>
-              <Switch checked={palette.enabled && !palette.distributionDisabled}
-                      disabled={switchDisabled}
-                      size="sm"
-                      ariaLabel={`Toggle MCP tools for palette ${palette.palette}`}
-                      testId={`mcp-palette-switch-${palette.palette}`}
-                      onCheckedChange={onToggleEnabled} />
-            </span>
-          </div>
+      <td className="mcp-group-tool-cell">
+        <button type="button"
+                className="mcp-group-toggle"
+                aria-expanded={expanded}
+                data-test-id={`mcp-palette-toggle-${palette.palette}`}
+                onClick={onToggleExpand}>
+          <ChevronIcon open={expanded} />
+          <span className="mcp-palette-name">{palette.palette}</span>
+          {palette.version ? <span className="mcp-palette-version">{`v${palette.version}`}</span> : null}
+          {palette.builtin ? <Badge tone="accent" size="sm">Built-in</Badge> : null}
+          {palette.external ? <Badge tone="neutral" size="sm">External</Badge> : null}
+          {palette.distributionDisabled ? <Badge tone="warn" size="sm">Palette disabled</Badge> : null}
+          <span className="mcp-group-meta">
+            {`${activeCount}/${totalCount}\u00A0active`}
+          </span>
+        </button>
+      </td>
+      <td className="mcp-group-source-cell" />
+      <td className="mcp-group-cap-cell">
+        <div className="mcp-cap-cell">
+          <McpCapabilityStatus status={palette.capabilityStatus}
+                               capabilities={[]}
+                               missing={palette.missingCapabilities}
+                               testId={`mcp-palette-cap-${palette.palette}`} />
+          {needsManageLink ? (
+            <Link className="mcp-manage-link"
+                  href={McpCatalogModel.paletteCapabilitiesHref(base, palette.palette)}
+                  data-test-id={`mcp-manage-cap-${palette.palette}`}>
+              Manage capabilities
+            </Link>
+          ) : null}
         </div>
+      </td>
+      <td className="mcp-col-toggle">
+        <span className="mcp-switch-slot"
+              data-tooltip={switchTooltip}>
+          <Switch checked={palette.enabled && !palette.distributionDisabled}
+                  disabled={switchDisabled}
+                  size="sm"
+                  ariaLabel={`Toggle MCP tools for palette ${palette.palette}`}
+                  testId={`mcp-palette-switch-${palette.palette}`}
+                  onCheckedChange={onToggleEnabled} />
+        </span>
       </td>
     </tr>
   );
@@ -223,11 +226,13 @@ export function McpToolRow({
           {`${tool.tile}.${tool.actionName}`}
         </span>
       </td>
-      <td>
-        <McpCapabilityStatus status={tool.capabilityStatus}
-                             capabilities={tool.capabilities}
-                             missing={tool.missingCapabilities}
-                             testId={`mcp-tool-cap-${tool.name}`} />
+      <td className="mcp-tool-cap-cell">
+        <div className="mcp-cap-cell">
+          <McpCapabilityStatus status={tool.capabilityStatus}
+                               capabilities={tool.capabilities}
+                               missing={tool.missingCapabilities}
+                               testId={`mcp-tool-cap-${tool.name}`} />
+        </div>
       </td>
       <td className="mcp-col-toggle">
         <span className="mcp-switch-slot"

@@ -6,7 +6,7 @@
   overflow: hidden;
   padding: clamp(16px, 2vw, 26px);
   font-size: var(--mosetta-wb-font);
-  background: var(--nc-bg);
+  background: var(--nc-surface);
 }
 
 .tile-insert .nc-dialog__title {

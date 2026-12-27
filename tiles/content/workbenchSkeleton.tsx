@@ -9,6 +9,8 @@ export interface IWorkbenchSkeletonProps {
   readonly label: string;
   readonly rows?: number;
   readonly testId?: string;
+  /** Delay before skeleton becomes visually opaque so sub-150ms transitions never flash. */
+  readonly delayed?: boolean;
 }
 
 function TableSkeleton({ rows }: { readonly rows: number }): ReactElement {
@@ -90,10 +92,10 @@ function FormSkeleton(): ReactElement {
   );
 }
 
-export function WorkbenchSkeleton({ variant, label, rows, testId = 'workbench-skeleton' }: IWorkbenchSkeletonProps): ReactElement {
+export function WorkbenchSkeleton({ variant, label, rows, testId = 'workbench-skeleton', delayed = true }: IWorkbenchSkeletonProps): ReactElement {
   const count = rows ?? (variant === 'cards' ? 4 : variant === 'pages' ? 6 : 4);
   return (
-    <div className={`wb-skel wb-skel--${variant}`}
+    <div className={`wb-skel wb-skel--${variant}${delayed ? ' wb-skel--delayed' : ''}`}
          role="status"
          aria-busy="true"
          aria-label={label}

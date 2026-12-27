@@ -1,5 +1,5 @@
 // Lightweight sidebar scope picker and shared scopes list hook (kept separate from ScopesView/ScopePage).
-import { useCallback, useEffect, useState } from 'react';
+import { startTransition, useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { Errors } from '@mosetta/core';
 import { DI_CONTAINER_TOKEN } from '@mosetta/di';
@@ -10,6 +10,7 @@ import { Select } from '@mosetta/ui';
 import '@mosetta/ui/select.css';
 import { useHostDescription } from '../workbench/projectInfo';
 import { useSelectedScope } from '../workbench/selectedScope';
+import { SidebarCache } from '../workbench/sidebarCache';
 import { WorkbenchAddress } from '../workbench/workbenchAddress';
 import { ensureScopesRepository } from './scopesRepository';
 import type { IScopesShown, ScopesRepository } from './scopesRepository';
@@ -28,13 +29,16 @@ export function useScopes(): IScopesHookState {
   const { info, known } = useHostDescription();
   const repository = ensureScopesRepository(useDi(DI_CONTAINER_TOKEN));
   const path = info?.capabilities.scopes ?? null;
-  const [data, setData] = useState<IScopesShown | null>(null);
+  const [data, setData] = useState<IScopesShown | null>(() => SidebarCache.read()?.scopes ?? null);
   const [problem, setProblem] = useState<string | null>(null);
   const reload = useCallback(async () => {
     if (!path) return null;
     const next = await repository.list(path);
-    setData(next);
-    setProblem(null);
+    SidebarCache.write({ scopes: next });
+    startTransition(() => {
+      setData(next);
+      setProblem(null);
+    });
     return next;
   }, [path, repository]);
   useEffect(() => {
@@ -43,8 +47,11 @@ export function useScopes(): IScopesHookState {
       if (path) {
         void repository.list(path).then((next) => {
           if (alive) {
-            setData(next);
-            setProblem(null);
+            SidebarCache.write({ scopes: next });
+            startTransition(() => {
+              setData(next);
+              setProblem(null);
+            });
           }
         }).catch((error: unknown) => {
           if (alive) setProblem(Errors.toError(error).message);
@@ -66,10 +73,20 @@ export function ScopePicker(): ReactElement | null {
   const selected = useSelectedScope();
   const router = useRouter();
   if (!data) {
-    return problem ? (
-      <p className="wb-note"
-         role="status">Scopes unavailable</p>
-    ) : null;
+    if (problem) {
+      return (
+        <p className="wb-note"
+           role="status">Scopes unavailable</p>
+      );
+    }
+    return (
+      <div className="workbench__scope workbench__scope--loading"
+           aria-hidden="true"
+           data-test-id="workbench-scope-placeholder">
+        <span>Scope</span>
+        <span className="workbench__scope-skel" />
+      </div>
+    );
   }
   const options = [
     ...(!data.scopes.some((scope) => scope.id === selected) ? [{ value: selected, label: 'Unavailable scope' }] : []),

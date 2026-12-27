@@ -175,7 +175,7 @@
 .workbench__nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -260,10 +260,9 @@
   box-sizing: border-box;
   align-items: center;
   gap: 9px;
-  /* the column's width, padding included — wider, an item stuck out past the column on the right
-     and the recent list (which scrolls, so it clips) cut its words' ellipsis off */
+  /* the column's width, padding included */
   width: 100%;
-  padding: 6px 8px;
+  padding: 5px 8px;
   border: 0;
   border-radius: 7px;
   background: none;
@@ -301,30 +300,68 @@
   height: var(--mosetta-wb-icon);
 }
 
-.workbench__recent {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-height: 0;
-  margin-top: 18px;
-  overflow-y: auto;
+.workbench__recent-bar {
+  flex: none;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--wb-border);
 }
 
-.workbench__recent-title {
-  padding: 0 8px 4px;
+.workbench__recent-trigger {
+  justify-content: flex-start;
+}
+
+.workbench__sidebar--compact .workbench__recent-bar {
+  width: 100%;
+}
+
+.workbench__sidebar--compact .workbench__recent-trigger {
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.workbench__recent-count {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--nc-surface-2);
+  color: var(--wb-muted);
   font-size: var(--mosetta-wb-font-2xs);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--wb-muted);
 }
 
-.workbench__recent-item {
-  padding: 4px 8px;
+.workbench__recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workbench__recent-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--nc-ink);
+  text-decoration: none;
   font-size: var(--mosetta-wb-font-sm);
+  outline: none;
+}
+
+.workbench__recent-row:hover {
+  background: var(--nc-surface-hover);
+}
+
+.workbench__recent-row:focus-visible {
+  outline: none;
+  background: var(--nc-surface-hover);
 }
 
 .workbench__recent-label {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -332,8 +369,61 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-.workbench__recent-item[data-recent-kind='prefabs'] .workbench__recent-label {
+.workbench__recent-row[data-recent-kind='prefabs'] .workbench__recent-label {
   font-family: inherit;
+}
+
+.workbench__recent-kind {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--nc-surface-2);
+  color: var(--nc-muted);
+  font-size: var(--mosetta-wb-font-2xs);
+  font-weight: 550;
+}
+
+.workbench__recent-empty {
+  margin: 0;
+  color: var(--nc-muted);
+  font-size: var(--mosetta-wb-font-sm);
+}
+
+.workbench__scope--loading .workbench__scope-skel {
+  display: block;
+  width: 100%;
+  height: 36px;
+  border: 1px solid var(--nc-border);
+  border-radius: 8px;
+  background: var(--nc-surface-2);
+}
+
+/* Modal viewport boundaries inside shell portals (code-conventions §23.6). */
+.nc-dialog {
+  box-sizing: border-box;
+  width: min(640px, calc(100vw - 48px));
+  max-width: calc(100vw - 48px);
+  max-height: calc(100dvh - 64px);
+  overflow: hidden;
+  background: var(--nc-surface, var(--dui-card));
+}
+
+.nc-dialog--sm {
+  width: min(480px, calc(100vw - 48px));
+}
+
+.nc-dialog__header,
+.nc-dialog__desc,
+.nc-dialog__footer {
+  flex: none;
+  background: transparent;
+}
+
+.nc-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  background: transparent;
 }
 
 /* the account at the bottom, as every dashboard has it */
@@ -462,8 +552,17 @@
   min-height: 0;
 }
 
-.workbench[data-view='extension'] .workbench__main {
+.workbench[data-view='extension'] .workbench__main,
+.workbench[data-view='media'] .workbench__main {
   overflow-y: auto;
+}
+
+/* Keep the flex scroll chain intact across renderer scope wrappers and outlet for media/extension views. */
+.workbench[data-view='media'] .workbench__main > *,
+.workbench[data-view='media'] .workbench__main > * > *,
+.workbench[data-view='media'] .workbench__main > * > * > * {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .workbench__list {

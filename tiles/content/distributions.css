@@ -261,6 +261,28 @@
   border-top: 1px solid var(--nc-border);
 }
 
+.distributions__tabs-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 18px;
+}
+
+.distributions__tabs {
+  border-bottom: 1px solid var(--nc-border);
+}
+
+.distributions__tab-panel {
+  min-width: 0;
+}
+
+.distributions__versions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1120px;
+}
+
 .distributions__section-title {
   margin: 0 0 16px;
   font-size: 17px;

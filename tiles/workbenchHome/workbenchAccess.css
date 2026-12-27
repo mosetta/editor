@@ -399,6 +399,68 @@
   background: var(--nc-danger-soft);
 }
 
+/* Flat modal layouts for Roles & People (PM-0160 / code-conventions §23.6). */
+.wb-form-footer--modal {
+  width: 100%;
+  padding-top: 0;
+}
+
+.wb-role-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wb-role-add-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wb-role-add-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.wb-role-add-bar__btn {
+  min-height: 36px;
+  white-space: nowrap;
+}
+
+.wb-role-table th.wb-role-table__col-check,
+.wb-role-table td.wb-role-table__col-check {
+  width: 96px;
+  text-align: right;
+}
+
+.wb-role-table__check {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--nc-accent);
+  cursor: pointer;
+}
+
+.wb-person-roles-table th.wb-person-roles-table__col-action,
+.wb-person-roles-table td.wb-person-roles-table__col-action {
+  width: 118px;
+  text-align: right;
+}
+
+.wb-person-revoke-btn {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: var(--mosetta-wb-font-xs);
+}
+
+@media (max-width: 640px) {
+  .wb-role-add-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .wb-access > .wb-button {
   margin-bottom: 14px;
 }

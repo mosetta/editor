@@ -178,7 +178,7 @@ describe('server actions explorer domain model', () => {
   });
 
   it('builds the manage palette capabilities link cleanly', () => {
-    expect(paletteManageHref('/workbench', '@acme/analytics')).toBe('/workbench/palettes?palette=%40acme%2Fanalytics');
-    expect(paletteManageHref('/', '@mosetta/editor')).toBe('/palettes?palette=%40mosetta%2Feditor');
+    expect(paletteManageHref('/workbench', '@acme/analytics')).toBe('/workbench/palettes/@acme/analytics?tab=capabilities');
+    expect(paletteManageHref('/', '@mosetta/editor')).toBe('/palettes/@mosetta/editor?tab=capabilities');
   });
 });

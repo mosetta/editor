@@ -132,6 +132,30 @@ export class McpCatalogModel {
     return `claude mcp add --transport http ${McpCatalogModel.siteSlugOf(endpointUrl)} ${endpointUrl}`;
   }
 
+  static codexCliCommand(endpointUrl: string): string {
+    return `codex mcp add ${McpCatalogModel.siteSlugOf(endpointUrl)} --url ${endpointUrl}`;
+  }
+
+  static cursorJsonConfig(endpointUrl: string): string {
+    const slug = McpCatalogModel.siteSlugOf(endpointUrl);
+    return JSON.stringify({
+      mcpServers: {
+        [slug]: {
+          url: endpointUrl,
+        },
+      },
+    }, null, 2);
+  }
+
+  static genericHttpSnippet(endpointUrl: string): string {
+    return [
+      `POST ${endpointUrl}`,
+      'Content-Type: application/json',
+      'Accept: application/json, text/event-stream',
+      'Authorization: Bearer <YOUR_API_KEY>',
+    ].join('\n');
+  }
+
   static paletteKey(palette: Pick<IMcpPaletteCatalogEntry, 'source' | 'palette'>): string {
     return `${palette.source}:${palette.palette}`;
   }
@@ -142,6 +166,7 @@ export class McpCatalogModel {
 
   static paletteCapabilitiesHref(base: string, palette: string): string {
     const root = base === '/' ? '' : base;
-    return `${root}/palettes?palette=${encodeURIComponent(palette)}`;
+    const encodedPath = palette.split('/').map((segment) => encodeURIComponent(segment).replace(/^%40/, '@')).join('/');
+    return `${root}/palettes/${encodedPath}?tab=capabilities`;
   }
 }

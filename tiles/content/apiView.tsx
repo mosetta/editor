@@ -12,7 +12,7 @@ import { Link, useComponent } from '@mosetta/react';
 import { tileScopeClass } from '@mosetta/react/internal';
 import { Modal } from '@mosetta/ui';
 import '@mosetta/ui/dialog.css';
-import { NEW_ITEM } from '../workbench/workbenchAddress';
+import { MCP_SEGMENT, NEW_ITEM } from '../workbench/workbenchAddress';
 import './apiView.css';
 import './workbenchPage.css';
 import '../workbenchHome/workbenchAccess.css';
@@ -178,7 +178,7 @@ export function ApiView(): ReactElement {
         ) : (
           <div className="wb-empty wb-empty--open"
                data-test-id="api-list">
-            <p>No addresses yet. An address is a route of the site answered by a handler one of its palettes offers — a connector for assistants, a webhook.</p>
+            <p>No custom API addresses yet. An address is a route on this site answered by a palette handler or action — such as a webhook or feed.</p>
             <button type="button"
                     className="wb-button wb-button--main"
                     onClick={() => setCreating(true)}>
@@ -192,7 +192,7 @@ export function ApiView(): ReactElement {
              title="New API address"
              description="Expose a palette handler or action at a route on this site."
              size="md"
-             className="wb-modal--wide"
+             className="nc-dialog--lg wb-modal--wide"
              scopeClassName={scopeClass}
              testId="api-new-modal"
              onClose={() => setCreating(false)}>
@@ -213,7 +213,7 @@ export function ApiView(): ReactElement {
       <Modal open={Boolean(editingListed)}
              title={editingListed?.route ?? editingName ?? 'API address'}
              size="md"
-             className="wb-modal--wide"
+             className="nc-dialog--lg wb-modal--wide"
              scopeClassName={scopeClass}
              testId="api-editor-modal"
              onClose={() => setEditingName(null)}>
@@ -264,6 +264,17 @@ function AddressPageBody({ name, offered, catalog, taken, install, listed, onCre
                   install={install}
                   onCreated={onCreated}
                   onCancel={onCancel} />
+    );
+  }
+  if (name.toLowerCase() === MCP_SEGMENT) {
+    const mcpHref = `${ApiOffersModel.workbenchBase()}/${MCP_SEGMENT}`;
+    return (
+      <p className="wb-note"
+         data-test-id="api-mcp-moved">
+        {'The built-in /mcp endpoint is configured in '}
+        <Link href={mcpHref}>MCP</Link>
+        .
+      </p>
     );
   }
   if (listed) {
@@ -326,15 +337,18 @@ export function ApiAddressPage({ name }: { name: string }): ReactElement {
 export function PaletteOffers({ namespace }: { namespace: string }): ReactElement | null {
   const { modules } = useSiteOffers();
   const own = (modules ?? []).filter((m) => ApiOffersModel.moduleParts(m.module).palette === namespace);
-  const handlers = own.flatMap((m) => m.handlers.map((handler) => ({ module: m.module, handler })));
-  const tools = own.flatMap((m) => m.actions.filter((a) => a.tool).map((action) => ({ module: m.module, action })));
-  const atAddresses = own.flatMap((m) => m.actions.filter((a) => a.address).map((action) => ({ module: m.module, action })));
-  if (!handlers.length && !tools.length && !atAddresses.length) return null;
+  const handlers = own.flatMap((m) => m.handlers
+    .filter((handler) => !ApiOffersModel.isLegacyMcpOffer({ kind: 'handler', name: handler.name, route: handler.route }))
+    .map((handler) => ({ module: m.module, handler })));
+  const atAddresses = own.flatMap((m) => m.actions
+    .filter((a) => a.address && !ApiOffersModel.isLegacyMcpRoute(a.address.route))
+    .map((action) => ({ module: m.module, action })));
+  if (!handlers.length && !atAddresses.length) return null;
   return (
     <section className="api-offers"
              data-test-id="palette-offers">
       <h2 className="api-offers__title">Server code</h2>
-      <p className="api-offers__lead">What this palette's code offers the site: handlers — put one at an address of the site — and actions that offer themselves as tools to assistants.</p>
+      <p className="api-offers__lead">Handlers and actions from this palette that can be mounted at custom API routes.</p>
       <ul className="api-offers__list">
         {handlers.map((h) => (
           <li key={`${h.module}/h/${h.handler.name}`}
@@ -356,15 +370,6 @@ export function PaletteOffers({ namespace }: { namespace: string }): ReactElemen
             <Link className="api-offers__install"
                   data-test-id={`palette-offer-install-${a.action.name}`}
                   href={ApiOffersModel.installHref(a.module, a.action.name, 'action')}>Install</Link>
-          </li>
-        ))}
-        {tools.map((t) => (
-          <li key={`${t.module}/t/${t.action.name}`}
-              className="api-offers__item">
-            <span className="api-view__badge api-view__badge--mcp">Tool</span>
-            <span className="api-offers__name">{t.action.tool ?? t.action.name}</span>
-            <span className="api-offers__about">{t.action.description}</span>
-            <span />
           </li>
         ))}
       </ul>

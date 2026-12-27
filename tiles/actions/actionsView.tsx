@@ -4,7 +4,7 @@
  * @ui-case workbench.actions.filters-and-chips — Filters by search, MCP, Extension Point, SSE, and Approval required, displaying green/yellow/gray capability and host grant chips
  * @ui-case workbench.actions.inline-schema-details — Expanding a row reveals computed URL with Copy, JSON Schema fields table, deterministic JSON payload example with Copy, full grants summary, and Manage palette capabilities link
  */
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import { Errors } from '@mosetta/core';
 import { EmptyState, SearchInput } from '@mosetta/ui';
@@ -58,6 +58,7 @@ export interface IServerActionsViewProps {
 }
 
 function useActionsExplorerData(
+  known: boolean,
   palettesPath: string | null,
   servicesPath: string | null,
   injected?: IServerActionsViewProps['injected'],
@@ -71,6 +72,7 @@ function useActionsExplorerData(
   const reload = useCallback(() => setRound((n) => n + 1), []);
 
   useEffect(() => {
+    if (!known && !injected) return undefined;
     const controller = new AbortController();
     let alive = true;
     setError(null);
@@ -83,9 +85,6 @@ function useActionsExplorerData(
     void Promise.all([loadOffers(), loadServices()])
       .then(async ([loadedModules, loadedServices]) => {
         if (!alive) return;
-        setModules(loadedModules);
-        setServices(new Map(loadedServices.map((item) => [item.brand, item])));
-
         const uniquePalettes = new Map<string, string>();
         for (const mod of loadedModules) {
           if (!mod.actions.length) continue;
@@ -94,22 +93,27 @@ function useActionsExplorerData(
             uniquePalettes.set(parts.palette, parts.version);
           }
         }
-        if (!uniquePalettes.size || (!palettesPath && !injected?.readCapabilities)) return;
-        const readCap = injected?.readCapabilities ?? (async (palette: string, version: string) => {
-          if (!palettesPath) return null;
-          const path = paletteCapabilityPath(palettesPath, { palette, version });
-          const reply = await paletteRequest<IPaletteCapabilitySnapshot>(path, 'GET', { signal: controller.signal });
-          return reply.ok ? reply.value : null;
-        });
-        const entries = await Promise.all([...uniquePalettes.entries()].map(async ([palette, version]) => (
-          [palette, await readCap(palette, version)] as const
-        )));
-        if (!alive) return;
         const nextCaps = new Map<string, IPaletteCapabilitySnapshot>();
-        for (const [palette, snap] of entries) {
-          if (snap) nextCaps.set(palette, snap);
+        if (uniquePalettes.size && (palettesPath || injected?.readCapabilities)) {
+          const readCap = injected?.readCapabilities ?? (async (palette: string, version: string) => {
+            if (!palettesPath) return null;
+            const path = paletteCapabilityPath(palettesPath, { palette, version });
+            const reply = await paletteRequest<IPaletteCapabilitySnapshot>(path, 'GET', { signal: controller.signal });
+            return reply.ok ? reply.value : null;
+          });
+          const entries = await Promise.all([...uniquePalettes.entries()].map(async ([palette, version]) => (
+            [palette, await readCap(palette, version)] as const
+          )));
+          if (!alive) return;
+          for (const [palette, snap] of entries) {
+            if (snap) nextCaps.set(palette, snap);
+          }
         }
-        setCapabilities(nextCaps);
+        startTransition(() => {
+          setModules(loadedModules);
+          setServices(new Map(loadedServices.map((item) => [item.brand, item])));
+          setCapabilities(nextCaps);
+        });
       })
       .catch((caught: unknown) => {
         if (alive) setError(Errors.toError(caught).message);
@@ -119,7 +123,7 @@ function useActionsExplorerData(
       alive = false;
       controller.abort();
     };
-  }, [palettesPath, servicesPath, round, injected]);
+  }, [known, palettesPath, servicesPath, round, injected]);
 
   return { modules, capabilities, services, loading: modules === null && error === null, error, reload };
 }
@@ -133,14 +137,16 @@ function toggleSetKey(current: ReadonlySet<string>, key: string): Set<string> {
 
 /** Open tabular Workbench explorer for all project ServerActions grouped by Palette and Tile. */
 export function ServerActionsView({ injected }: IServerActionsViewProps = {}): ReactElement {
-  const { info } = useHostDescription();
+  const { info, known } = useHostDescription();
   const palettesPath = info?.capabilities.palettes ?? null;
   const servicesPath = info?.capabilities.services ?? null;
   const base = ApiOffersModel.workbenchBase();
-  const data = useActionsExplorerData(palettesPath, servicesPath, injected);
+  const data = useActionsExplorerData(known, palettesPath, servicesPath, injected);
   const [filter, setFilter] = useState<IActionsFilter>(EMPTY_ACTIONS_FILTER);
-  const [collapsedPalettes, setCollapsedPalettes] = useState<ReadonlySet<string>>(() => new Set());
-  const [collapsedTiles, setCollapsedTiles] = useState<ReadonlySet<string>>(() => new Set());
+  const [expandedPalettes, setExpandedPalettes] = useState<ReadonlySet<string>>(() => new Set());
+  const [expandedTiles, setExpandedTiles] = useState<ReadonlySet<string>>(() => new Set());
+  const [filterCollapsedPalettes, setFilterCollapsedPalettes] = useState<ReadonlySet<string>>(() => new Set());
+  const [filterCollapsedTiles, setFilterCollapsedTiles] = useState<ReadonlySet<string>>(() => new Set());
   const [expandedActions, setExpandedActions] = useState<ReadonlySet<string>>(() => new Set());
 
   const tree = useMemo(
@@ -149,6 +155,23 @@ export function ServerActionsView({ injected }: IServerActionsViewProps = {}): R
   );
   const filtered = useMemo(() => filterActionsTree(tree, filter), [tree, filter]);
   const hasActiveFilter = Boolean(filter.query.trim() || filter.mcpOnly || filter.extensionPointOnly || filter.sseOnly || filter.needsApprovalOnly);
+
+  useEffect(() => {
+    if (!hasActiveFilter) {
+      setFilterCollapsedPalettes((prev) => (prev.size ? new Set() : prev));
+      setFilterCollapsedTiles((prev) => (prev.size ? new Set() : prev));
+    }
+  }, [hasActiveFilter]);
+
+  const togglePalette = (paletteKey: string): void => {
+    if (hasActiveFilter) setFilterCollapsedPalettes((prev) => toggleSetKey(prev, paletteKey));
+    else setExpandedPalettes((prev) => toggleSetKey(prev, paletteKey));
+  };
+
+  const toggleTile = (tileId: string): void => {
+    if (hasActiveFilter) setFilterCollapsedTiles((prev) => toggleSetKey(prev, tileId));
+    else setExpandedTiles((prev) => toggleSetKey(prev, tileId));
+  };
 
   return (
     <section className="wb-page wb-access sa-page"
@@ -202,13 +225,16 @@ export function ServerActionsView({ injected }: IServerActionsViewProps = {}): R
               <FilterChip active={filter.needsApprovalOnly} icon={<ApprovalFilterIcon />} label="Approval required"
                           count={filtered.totalPending} testId="sa-filter-approval"
                           onClick={() => setFilter((prev) => ({ ...prev, needsApprovalOnly: !prev.needsApprovalOnly }))} />
-              {hasActiveFilter ? (
-                <button type="button" className="sa-filter-btn sa-filter-btn--clear" data-test-id="sa-filter-clear"
-                        onClick={() => setFilter(EMPTY_ACTIONS_FILTER)}>
-                  <ClearXIcon />
-                  <span>Clear</span>
-                </button>
-              ) : null}
+              <button type="button"
+                      className={`sa-filter-btn sa-filter-btn--clear${hasActiveFilter ? '' : ' sa-filter-btn--clear-hidden'}`}
+                      data-test-id="sa-filter-clear"
+                      aria-hidden={!hasActiveFilter || undefined}
+                      tabIndex={hasActiveFilter ? 0 : -1}
+                      disabled={!hasActiveFilter}
+                      onClick={() => setFilter(EMPTY_ACTIONS_FILTER)}>
+                <ClearXIcon />
+                <span>Clear</span>
+              </button>
             </div>
           </div>
 
@@ -243,20 +269,24 @@ export function ServerActionsView({ injected }: IServerActionsViewProps = {}): R
                 </thead>
                 <tbody>
                   {filtered.palettes.map((palette) => {
-                    const paletteOpen = !collapsedPalettes.has(palette.palette);
+                    const paletteOpen = hasActiveFilter
+                      ? !filterCollapsedPalettes.has(palette.palette)
+                      : expandedPalettes.has(palette.palette);
                     return (
                       <Fragment key={palette.id}>
                         <PaletteGroupRow palette={palette}
                                          expanded={paletteOpen}
                                          base={base}
-                                         onToggle={() => setCollapsedPalettes((prev) => toggleSetKey(prev, palette.palette))} />
+                                         onToggle={() => togglePalette(palette.palette)} />
                         {paletteOpen ? palette.tiles.map((tile) => {
-                          const tileOpen = !collapsedTiles.has(tile.id);
+                          const tileOpen = hasActiveFilter
+                            ? !filterCollapsedTiles.has(tile.id)
+                            : expandedTiles.has(tile.id);
                           return (
                             <Fragment key={tile.id}>
                               <TileGroupRow tile={tile}
                                             expanded={tileOpen}
-                                            onToggle={() => setCollapsedTiles((prev) => toggleSetKey(prev, tile.id))} />
+                                            onToggle={() => toggleTile(tile.id)} />
                               {tileOpen ? tile.actions.map((action) => {
                                 const actionOpen = expandedActions.has(action.id);
                                 return (

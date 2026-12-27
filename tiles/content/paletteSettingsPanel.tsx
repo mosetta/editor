@@ -19,19 +19,22 @@ export function usePaletteSettings<T>(path: string | null) {
   return { loaded, retry: () => setAttempt((count) => count + 1) };
 }
 
-export function PaletteSettingsPanel({ topic, busy, children }: {
+export function PaletteSettingsPanel({ topic, title, busy, tabular, children }: {
   readonly topic: 'extensions' | 'capabilities';
+  readonly title?: string;
   readonly busy?: boolean;
+  readonly tabular?: boolean;
   readonly children: ReactNode;
 }): ReactElement {
   const extensions = topic === 'extensions';
+  const heading = title ?? (extensions ? 'Extensions' : 'Server capabilities');
   return (
-    <section className="wb-panel palette-consent"
+    <section className={tabular ? 'palette-tab-section' : 'wb-panel palette-consent'}
              data-test-id={extensions ? 'palette-extension-settings' : 'palette-capability-settings'}
              aria-busy={busy || undefined}
              data-frozen={busy || undefined}>
-      <div className="wb-heading-row">
-        <h3 className="wb-panel__title">{extensions ? 'Extensions & MCP' : 'Server capabilities'}</h3>
+      <div className="wb-heading-row palette-tab-section__head">
+        <h3 className="wb-panel__title">{heading}</h3>
         {extensions ? <HelpPoint topic="extensions" /> : <HelpPoint topic="capabilities" />}
       </div>
       {children}

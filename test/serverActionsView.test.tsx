@@ -175,70 +175,109 @@ describe('ServerActionsView (jsdom)', () => {
     document.body.innerHTML = '';
   });
 
-  it('@ui:workbench.actions.grouping-and-collapse groups actions by Palette and Tile (including server-only tiles) with independent collapse', async () => {
+  it('@ui:workbench.actions.grouping-and-collapse groups actions by Palette and Tile (collapsed by default) with independent expand and 3-column alignment', async () => {
     const view = await renderExplorer();
-    expect(view.container.querySelectorAll('[data-test-id="sa-palette-row"]')).toHaveLength(2);
-    expect(view.container.querySelectorAll('[data-test-id="sa-tile-row"]')).toHaveLength(3);
-    expect(view.container.querySelectorAll('[data-test-id="sa-action-row"]')).toHaveLength(4);
-    expect(view.container.querySelector('[data-tile="llmsTxt"] [data-test-id="sa-tile-server-only"]')).not.toBeNull();
+    // Collapsed by default: only level-1 palette rows are visible, each on a 3-column grid
+    const paletteRows = view.container.querySelectorAll('[data-test-id="sa-palette-row"]');
+    expect(paletteRows).toHaveLength(2);
+    expect(paletteRows[0]?.querySelectorAll('td')).toHaveLength(3);
+    expect(view.container.querySelectorAll('[data-test-id="sa-tile-row"]')).toHaveLength(0);
+    expect(view.container.querySelectorAll('[data-test-id="sa-action-row"]')).toHaveLength(0);
 
-    // Collapse only the `content` tile inside @mosetta/editor
+    // Expand @mosetta/editor palette -> reveals its 2 tiles (still collapsed)
+    const editorToggle = view.container.querySelector<HTMLButtonElement>('[data-palette="@mosetta/editor"] [data-test-id="sa-palette-toggle"]');
+    await act(async () => {
+      editorToggle?.click();
+    });
+    const tileRows = view.container.querySelectorAll('[data-test-id="sa-tile-row"]');
+    expect(tileRows).toHaveLength(2);
+    expect(tileRows[0]?.querySelectorAll('td')).toHaveLength(3);
+    expect(view.container.querySelector('[data-tile="llmsTxt"] [data-test-id="sa-tile-server-only"]')).not.toBeNull();
+    expect(view.container.querySelectorAll('[data-test-id="sa-action-row"]')).toHaveLength(0);
+
+    // Expand only the `content` tile inside @mosetta/editor
     const contentToggle = view.container.querySelector<HTMLButtonElement>('[data-tile="content"] [data-test-id="sa-tile-toggle"]');
     await act(async () => {
       contentToggle?.click();
     });
     expect(view.container.querySelectorAll('[data-test-id="sa-action-row"]')).toHaveLength(2);
-    expect(view.container.querySelector('[data-action="buildIndex"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-action="listPages"]')).not.toBeNull();
 
-    // Collapse the entire @mosetta/editor palette
-    const editorToggle = view.container.querySelector<HTMLButtonElement>('[data-palette="@mosetta/editor"] [data-test-id="sa-palette-toggle"]');
+    // Collapse the entire @mosetta/editor palette again
     await act(async () => {
       editorToggle?.click();
     });
-    expect(view.container.querySelectorAll('[data-test-id="sa-tile-row"]')).toHaveLength(1);
-    expect(view.container.querySelectorAll('[data-test-id="sa-action-row"]')).toHaveLength(1);
+    expect(view.container.querySelectorAll('[data-test-id="sa-tile-row"]')).toHaveLength(0);
+    expect(view.container.querySelectorAll('[data-test-id="sa-action-row"]')).toHaveLength(0);
 
     await view.unmount();
   });
 
-  it('@ui:workbench.actions.filters-and-chips filters by MCP, Extension Point, SSE, Approval required, and shows green/yellow/gray status chips', async () => {
+  it('@ui:workbench.actions.filters-and-chips auto-expands matched groups on filter, returns to collapsed on clear, and renders stable Clear slot', async () => {
     const view = await renderExplorer();
 
-    // Verify green/yellow/gray chips are rendered truthfully
-    expect(view.container.querySelector('[data-action="listPages"] [data-capability="content.read"]')?.getAttribute('data-status')).toBe('granted');
-    expect(view.container.querySelector('[data-action="listPages"] [data-grant="database"]')?.getAttribute('data-status')).toBe('granted');
+    // Clear button stays mounted (hidden slot) so toggling filters causes 0px horizontal shift
+    const clearBtn = view.container.querySelector<HTMLButtonElement>('[data-test-id="sa-filter-clear"]');
+    expect(clearBtn).not.toBeNull();
+    expect(clearBtn?.disabled).toBe(true);
+
+    // Toggle Approval required filter -> auto-expands @ext/crm and its leads tile
+    await act(async () => {
+      view.container.querySelector<HTMLButtonElement>('[data-test-id="sa-filter-approval"]')?.click();
+    });
+    expect(clearBtn?.disabled).toBe(false);
+    expect(view.container.querySelectorAll('[data-test-id="sa-action-row"]')).toHaveLength(1);
+    expect(view.container.querySelector('[data-action="createLead"]')).not.toBeNull();
     expect(view.container.querySelector('[data-action="createLead"] [data-capability="host.outbound"]')?.getAttribute('data-status')).toBe('pending');
     expect(view.container.querySelector('[data-action="createLead"] [data-grant="database"]')?.getAttribute('data-status')).toBe('unavailable');
     expect(view.container.querySelector('[data-action="createLead"] [data-grant="secrets"]')?.getAttribute('data-status')).toBe('unavailable');
 
-    // Verify integration badges
+    // Clear -> collapses back to default palette rows only
+    await act(async () => {
+      clearBtn?.click();
+    });
+    expect(clearBtn?.disabled).toBe(true);
+    expect(view.container.querySelectorAll('[data-test-id="sa-action-row"]')).toHaveLength(0);
+
+    // Toggle MCP filter -> verifies granted chips and MCP badge
+    await act(async () => {
+      view.container.querySelector<HTMLButtonElement>('[data-test-id="sa-filter-mcp"]')?.click();
+    });
+    expect(view.container.querySelector('[data-action="listPages"] [data-capability="content.read"]')?.getAttribute('data-status')).toBe('granted');
+    expect(view.container.querySelector('[data-action="listPages"] [data-grant="database"]')?.getAttribute('data-status')).toBe('granted');
     expect(view.container.querySelector('[data-action="listPages"] [data-test-id="sa-chip-mcp"]')?.textContent).toContain('list_pages (read-only)');
+
+    // Clear and toggle Extension Point + SSE filters
+    await act(async () => {
+      clearBtn?.click();
+    });
+    await act(async () => {
+      view.container.querySelector<HTMLButtonElement>('[data-test-id="sa-filter-ext"]')?.click();
+    });
     expect(view.container.querySelector('[data-action="buildIndex"] [data-test-id="sa-chip-ext"]')?.textContent).toBe('Ext: mosetta.llms-index');
     expect(view.container.querySelector('[data-action="buildIndex"] [data-test-id="sa-chip-route"]')?.textContent).toBe('Route: /llms.txt');
-    expect(view.container.querySelector('[data-action="streamEvents"] [data-test-id="sa-chip-sse"]')?.textContent).toBe('SSE');
 
-    // Toggle Approval required filter
     await act(async () => {
-      view.container.querySelector<HTMLButtonElement>('[data-test-id="sa-filter-approval"]')?.click();
-    });
-    expect(view.container.querySelectorAll('[data-test-id="sa-action-row"]')).toHaveLength(1);
-    expect(view.container.querySelector('[data-action="createLead"]')).not.toBeNull();
-
-    // Clear and toggle SSE filter
-    await act(async () => {
-      view.container.querySelector<HTMLButtonElement>('[data-test-id="sa-filter-clear"]')?.click();
+      clearBtn?.click();
     });
     await act(async () => {
       view.container.querySelector<HTMLButtonElement>('[data-test-id="sa-filter-sse"]')?.click();
     });
     expect(view.container.querySelectorAll('[data-test-id="sa-action-row"]')).toHaveLength(1);
-    expect(view.container.querySelector('[data-action="streamEvents"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-action="streamEvents"] [data-test-id="sa-chip-sse"]')?.textContent).toBe('SSE');
 
     await view.unmount();
   });
 
   it('@ui:workbench.actions.inline-schema-details expands row inline with URL, schema table, JSON example, grants summary, and Manage palette link', async () => {
     const view = await renderExplorer();
+    // Expand palette -> tile -> action
+    await act(async () => {
+      view.container.querySelector<HTMLButtonElement>('[data-palette="@mosetta/editor"] [data-test-id="sa-palette-toggle"]')?.click();
+    });
+    await act(async () => {
+      view.container.querySelector<HTMLButtonElement>('[data-tile="content"] [data-test-id="sa-tile-toggle"]')?.click();
+    });
     const row = view.container.querySelector<HTMLTableRowElement>('[data-action="listPages"]');
     expect(view.container.querySelector('[data-test-id="sa-detail-panel"]')).toBeNull();
 
@@ -257,7 +296,7 @@ describe('ServerActionsView (jsdom)', () => {
     expect(panel?.querySelector('[data-test-id="sa-copy-json"]')).not.toBeNull();
     expect(panel?.querySelector('[data-test-id="sa-detail-grant-row"][data-grant="database"]')?.getAttribute('data-status')).toBe('granted');
     const manageLink = panel?.querySelector<HTMLAnchorElement>('[data-test-id="sa-manage-palette-link"]');
-    expect(manageLink?.getAttribute('href')).toBe('/workbench/palettes?palette=%40mosetta%2Feditor');
+    expect(manageLink?.getAttribute('href')).toBe('/workbench/palettes/@mosetta/editor?tab=capabilities');
     expect(manageLink?.textContent).toBe('Manage palette capabilities\u00A0→');
 
     await view.unmount();

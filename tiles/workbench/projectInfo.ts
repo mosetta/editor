@@ -1,10 +1,11 @@
 // What the shell knows about the PROJECT and the PERSON: the host describes the project at
 // /__mosetta__/project (its host, the origin the public sees it under, its published routes, who
 // is signed in) and itself (`capabilities`).
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { useIsPreviewMode } from '@mosetta/react';
 import { hostCapabilitiesOf, PROJECT_INFO_PATH } from '@mosetta/content/host';
 import type { THostCapabilities, THostCapability } from '@mosetta/content/host';
+import { SidebarCache } from './sidebarCache';
 
 export { PROJECT_INFO_PATH };
 
@@ -60,8 +61,9 @@ export class ProjectInfoStore {
   }
 
   static fromLocation(): IProjectInfo {
+    const host = typeof window === 'undefined' ? '' : window.location.host;
     return {
-      host: typeof window === 'undefined' ? '' : window.location.host,
+      host,
       publicOrigin: null,
       pages: [],
       signedIn: null,
@@ -74,6 +76,18 @@ export class ProjectInfoStore {
       described: false,
       icon: null,
     };
+  }
+
+  /** Returns the per-project SWR-cached description if present for the current host, otherwise fallback. */
+  static cachedOrLocation(): IProjectInfo {
+    const cached = SidebarCache.read()?.projectInfo;
+    if (cached && cached.described) return cached;
+    return ProjectInfoStore.fromLocation();
+  }
+
+  static cached(): IProjectInfo | null {
+    const cached = SidebarCache.read()?.projectInfo;
+    return cached && cached.described ? cached : null;
   }
 
   static announceIcon(icon: string | null): void {
@@ -91,7 +105,7 @@ export class ProjectInfoStore {
         if (!res.ok) return null;
         const body = (await res.json()) as Partial<IProjectInfo> & { capabilities?: unknown };
         if (typeof body.host !== 'string') return null;
-        return {
+        const info: IProjectInfo = {
           host: body.host,
           publicOrigin: typeof body.publicOrigin === 'string' ? body.publicOrigin : null,
           domainsOrigin: typeof body.domainsOrigin === 'string' ? body.domainsOrigin : null,
@@ -106,6 +120,8 @@ export class ProjectInfoStore {
           described: true,
           icon: typeof body.icon === 'string' ? body.icon : null,
         };
+        SidebarCache.write({ projectInfo: info });
+        return info;
       })
       .catch(() => null);
     return holder.described;
@@ -119,11 +135,13 @@ export class ProjectInfoStore {
 
   /** Pre-seeds an offline null description so embedded sandboxes make zero `/__mosetta__/project` requests. */
   static setOffline(): void {
+    SidebarCache.clear();
     ProjectInfoStore.holder().described = Promise.resolve(null);
   }
 
   /** Clears the cached host description promise (primarily for tests). */
   static reset(): void {
+    SidebarCache.clear();
     ProjectInfoStore.holder().described = null;
   }
 }
@@ -156,10 +174,10 @@ export const PREVIEW_PROJECT_INFO: IProjectInfo = {
   icon: null,
 };
 
-/** the description, asked once; until it arrives — and where there is none — the address bar's */
+/** the description, asked once; until it arrives — and where there is none — the SWR cache or address bar's */
 export function useProjectInfo(): IProjectInfo {
   const preview = useIsPreviewMode();
-  const [info, setInfo] = useState<IProjectInfo>(() => (preview ? PREVIEW_PROJECT_INFO : ProjectInfoStore.fromLocation()));
+  const [info, setInfo] = useState<IProjectInfo>(() => (preview ? PREVIEW_PROJECT_INFO : ProjectInfoStore.cachedOrLocation()));
   useEffect(() => {
     if (preview) return undefined;
     let alive = true;
@@ -167,7 +185,9 @@ export function useProjectInfo(): IProjectInfo {
     const refresh = (): void => {
       const current = ++pending;
       void ProjectInfoStore.describe().then((found) => {
-        if (alive && current === pending && found) setInfo(found);
+        if (alive && current === pending && found) {
+          startTransition(() => setInfo(found));
+        }
       });
     };
     refresh();
@@ -186,12 +206,14 @@ export function useProjectInfo(): IProjectInfo {
 /** where the host answers for one of its capabilities: null — it keeps none (or has not said yet) */
 export function useHostCapability(name: THostCapability): string | null {
   const preview = useIsPreviewMode();
-  const [path, setPath] = useState<string | null>(() => (preview ? (PREVIEW_PROJECT_INFO.capabilities[name] ?? null) : null));
+  const [path, setPath] = useState<string | null>(() => (
+    preview ? (PREVIEW_PROJECT_INFO.capabilities[name] ?? null) : (ProjectInfoStore.cached()?.capabilities[name] ?? null)
+  ));
   useEffect(() => {
     if (preview) return undefined;
     let alive = true;
     void ProjectInfoStore.describe().then((found) => {
-      if (alive) setPath(found?.capabilities[name] ?? null);
+      if (alive) startTransition(() => setPath(found?.capabilities[name] ?? null));
     });
     return () => {
       alive = false;
@@ -203,14 +225,16 @@ export function useHostCapability(name: THostCapability): string | null {
 /** the host's description once it answered — `known` false until then; `info` null where there is none (a dev server) */
 export function useHostDescription(): { readonly info: IProjectInfo | null; readonly known: boolean } {
   const preview = useIsPreviewMode();
-  const [state, setState] = useState<{ info: IProjectInfo | null; known: boolean }>(() => (
-    preview ? { info: PREVIEW_PROJECT_INFO, known: true } : { info: null, known: false }
-  ));
+  const [state, setState] = useState<{ info: IProjectInfo | null; known: boolean }>(() => {
+    if (preview) return { info: PREVIEW_PROJECT_INFO, known: true };
+    const cached = ProjectInfoStore.cached();
+    return cached ? { info: cached, known: true } : { info: null, known: false };
+  });
   useEffect(() => {
     if (preview) return undefined;
     let alive = true;
     void ProjectInfoStore.describe().then((found) => {
-      if (alive) setState({ info: found, known: true });
+      if (alive) startTransition(() => setState({ info: found, known: true }));
     });
     return () => {
       alive = false;

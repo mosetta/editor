@@ -1,22 +1,21 @@
 /**
- * @ui-surface workbench.mcp — Built-in site MCP endpoint overview and palette/action tool toggles
- * @ui-case workbench.mcp.endpoint-and-copy — Shows static https://<site>/mcp URL with CopyButton and OAuth/API-key connection guide
- * @ui-case workbench.mcp.palette-and-action-toggles — Lists tools grouped by palette with Switch toggles, readOnly badge, capability status, search, and read-only view for non-owners
+ * @ui-surface workbench.mcp — Built-in site MCP tool toggles and Connect modal
+ * @ui-case workbench.mcp.endpoint-and-copy — Connect button opens modal with https://<site>/mcp URL, CopyButton, and client harness tabs
+ * @ui-case workbench.mcp.palette-and-action-toggles — Lists tools grouped by palette (collapsed by default) with Switch toggles, readOnly badge, capability status, search, and read-only view for non-owners
  */
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import { Errors } from '@mosetta/core';
+import { useComponent } from '@mosetta/react';
+import { tileScopeClass } from '@mosetta/react/internal';
 import {
   Badge,
-  CopyButton,
   EmptyState,
   ErrorNotice,
   extractTraceId,
   SearchInput,
-  StatusPill,
 } from '@mosetta/ui';
 import '@mosetta/ui/badge.css';
-import '@mosetta/ui/copy-button.css';
 import '@mosetta/ui/data-table.css';
 import '@mosetta/ui/empty-state.css';
 import '@mosetta/ui/error-notice.css';
@@ -32,6 +31,7 @@ import type {
   IMcpPaletteCatalogEntry,
   IMcpSettingsClient,
 } from './mcpClient';
+import { McpConnectModal } from './mcpConnectModal';
 import { EMPTY_MCP_FILTER, McpCatalogModel } from './mcpModel';
 import type { IMcpFilter } from './mcpModel';
 import { McpPaletteGroupRow, McpToolRow } from './mcpTableRows';
@@ -51,78 +51,19 @@ interface IMcpViewError {
   readonly traceId?: string;
 }
 
-function EndpointHero({
-  endpointUrl,
-  canManage,
-}: {
-  readonly endpointUrl: string;
-  readonly canManage: boolean;
-}): ReactElement {
-  const cliCommand = McpCatalogModel.claudeCliCommand(endpointUrl);
+function PlugIcon(): ReactElement {
   return (
-    <section className="mcp-hero"
-             aria-label="Site MCP endpoint"
-             data-test-id="mcp-endpoint-hero">
-      <div className="mcp-hero__top">
-        <div className="mcp-hero__heading-group">
-          <span className="mcp-hero__label">Endpoint URL</span>
-          <StatusPill tone="ok"
-                      size="sm"
-                      testId="mcp-endpoint-status">
-            Built-in
-          </StatusPill>
-        </div>
-        {!canManage ? (
-          <Badge tone="neutral"
-                 size="sm"
-                 testId="mcp-readonly-notice">
-            Read-only · owner or manager required to edit
-          </Badge>
-        ) : null}
-      </div>
-
-      <div className="mcp-endpoint-row">
-        <span className="mcp-method">POST</span>
-        <code className="mcp-endpoint-url"
-              data-test-id="mcp-endpoint-url">
-          {endpointUrl}
-        </code>
-        <CopyButton value={endpointUrl}
-                    label="Copy URL"
-                    copiedLabel="Copied"
-                    size="sm"
-                    testId="mcp-copy-url" />
-      </div>
-
-      <div className="mcp-hero__guide">
-        <p className="mcp-hero__hint">
-          Connect any MCP client using OAuth&nbsp;2.1 discovery or a personal API key in the
-          {' '}
-          <code>Authorization: Bearer</code>
-          {' '}
-          header. Changes to the switches below take effect immediately on
-          {' '}
-          <code>tools/list</code>
-          {' '}
-          and
-          {' '}
-          <code>tools/call</code>
-          .
-        </p>
-        <div className="mcp-cli-row">
-          <code className="mcp-cli-code"
-                data-test-id="mcp-cli-command">
-            {cliCommand}
-          </code>
-          <CopyButton value={cliCommand}
-                      label="Copy command"
-                      copiedLabel="Copied"
-                      size="sm"
-                      variant="subtle"
-                      testId="mcp-copy-cli" />
-        </div>
-      </div>
-    </section>
+    <svg width={15}
+         height={15}
+         viewBox="0 0 16 16"
+         fill="none"
+         stroke="currentColor"
+         strokeWidth={1.5}
+         strokeLinecap="round"
+         strokeLinejoin="round"
+         aria-hidden="true">
+      <path d="M5.5 2.5v3M10.5 2.5v3M3.5 5.5h9v2.2a4.5 4.5 0 0 1-9 0V5.5zM8 12.2v1.8" />
+    </svg>
   );
 }
 
@@ -169,7 +110,8 @@ function useMcpCatalog(client: IMcpSettingsClient): {
     setLoadError(null);
     void client.readCatalog(controller.signal)
       .then((loaded) => {
-        if (alive) setSnapshot(loaded);
+        if (!alive) return;
+        startTransition(() => setSnapshot(loaded));
       })
       .catch((caught: unknown) => {
         if (!alive || controller.signal.aborted) return;
@@ -187,12 +129,22 @@ function useMcpCatalog(client: IMcpSettingsClient): {
   return { snapshot, setSnapshot, loading: snapshot === null && loadError === null, loadError, reload };
 }
 
-/** Workbench `/workbench/mcp` surface: static `/mcp` URL, connection instructions, and tool toggles. */
+function toggleKey(set: ReadonlySet<string>, key: string): Set<string> {
+  const next = new Set(set);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  return next;
+}
+
+/** Workbench `/workbench/mcp` surface: compact header with Connect modal and unified 4-column tool table. */
 export function McpView({ client = defaultMcpClient }: IMcpViewProps = {}): ReactElement {
   const base = ApiOffersModel.workbenchBase();
+  const scopeClass = tileScopeClass(useComponent().reference);
   const { snapshot, setSnapshot, loading, loadError, reload } = useMcpCatalog(client);
   const [filter, setFilter] = useState<IMcpFilter>(EMPTY_MCP_FILTER);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const [expandedPalettes, setExpandedPalettes] = useState<ReadonlySet<string>>(() => new Set());
+  const [filterCollapsed, setFilterCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const [connectOpen, setConnectOpen] = useState(false);
   const [pendingLocks, setPendingLocks] = useState<ReadonlySet<string>>(() => new Set());
   const [mutationError, setMutationError] = useState<IMcpViewError | null>(null);
 
@@ -204,15 +156,15 @@ export function McpView({ client = defaultMcpClient }: IMcpViewProps = {}): Reac
   const fallbackOrigin = typeof window !== 'undefined' ? `${window.location.origin}/mcp` : 'https://site.mosetta.app/mcp';
   const endpointUrl = snapshot?.endpointUrl || fallbackOrigin;
 
-  const togglePaletteCollapsed = useCallback((palette: IMcpPaletteCatalogEntry): void => {
+  useEffect(() => {
+    if (!hasFilter) setFilterCollapsed((prev) => (prev.size ? new Set() : prev));
+  }, [hasFilter]);
+
+  const togglePaletteExpanded = useCallback((palette: IMcpPaletteCatalogEntry): void => {
     const key = McpCatalogModel.paletteKey(palette);
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }, []);
+    if (hasFilter) setFilterCollapsed((prev) => toggleKey(prev, key));
+    else setExpandedPalettes((prev) => toggleKey(prev, key));
+  }, [hasFilter]);
 
   const applyToggle = useCallback(async (input: IMcpOverrideMutation): Promise<void> => {
     const lockKey = McpCatalogModel.overrideLockKey(input);
@@ -257,12 +209,28 @@ export function McpView({ client = defaultMcpClient }: IMcpViewProps = {}): Reac
           </p>
         </div>
         <div className="mcp-header-actions">
-          {!loading && !loadError ? (
-            <span className="wb-pill"
-                  data-test-id="mcp-summary-count">
-              {`${filtered.summary.activeTools}/${filtered.summary.totalTools}\u00A0active\u00A0· ${McpCatalogModel.pluralize(filtered.summary.totalPalettes, 'palette', 'palettes')}`}
-            </span>
+          {!loading && !loadError && snapshot ? (
+            <>
+              <span className="wb-pill"
+                    data-test-id="mcp-summary-count">
+                {`${filtered.summary.activeTools}/${filtered.summary.totalTools}\u00A0active\u00A0· ${McpCatalogModel.pluralize(filtered.summary.totalPalettes, 'palette', 'palettes')}`}
+              </span>
+              {!snapshot.canManage ? (
+                <Badge tone="neutral"
+                       size="sm"
+                       testId="mcp-readonly-notice">
+                  Read-only
+                </Badge>
+              ) : null}
+            </>
           ) : null}
+          <button type="button"
+                  className="wb-button wb-button--main"
+                  data-test-id="mcp-connect-open"
+                  onClick={() => setConnectOpen(true)}>
+            <PlugIcon />
+            <span>Connect</span>
+          </button>
           <button type="button"
                   className="wb-button"
                   data-test-id="mcp-refresh"
@@ -292,9 +260,6 @@ export function McpView({ client = defaultMcpClient }: IMcpViewProps = {}): Reac
 
       {!loading && !loadError && snapshot ? (
         <>
-          <EndpointHero endpointUrl={endpointUrl}
-                        canManage={snapshot.canManage} />
-
           {mutationError ? (
             <ErrorNotice message={mutationError.message}
                          traceId={mutationError.traceId}
@@ -326,15 +291,16 @@ export function McpView({ client = defaultMcpClient }: IMcpViewProps = {}): Reac
                           count={filtered.summary.attentionTools}
                           testId="mcp-filter-attention"
                           onClick={() => setFilter((prev) => ({ ...prev, needsAttentionOnly: !prev.needsAttentionOnly }))} />
-              {hasFilter ? (
-                <button type="button"
-                        className="mcp-filter-btn mcp-filter-btn--clear"
-                        data-test-id="mcp-filter-clear"
-                        onClick={() => setFilter(EMPTY_MCP_FILTER)}>
-                  <ClearXIcon />
-                  <span>Clear</span>
-                </button>
-              ) : null}
+              <button type="button"
+                      className={`mcp-filter-btn mcp-filter-btn--clear${hasFilter ? '' : ' mcp-filter-btn--clear-hidden'}`}
+                      data-test-id="mcp-filter-clear"
+                      aria-hidden={!hasFilter || undefined}
+                      tabIndex={hasFilter ? 0 : -1}
+                      disabled={!hasFilter}
+                      onClick={() => setFilter(EMPTY_MCP_FILTER)}>
+                <ClearXIcon />
+                <span>Clear</span>
+              </button>
             </div>
           </div>
 
@@ -371,7 +337,7 @@ export function McpView({ client = defaultMcpClient }: IMcpViewProps = {}): Reac
                 <tbody>
                   {filtered.palettes.map((palette) => {
                     const key = McpCatalogModel.paletteKey(palette);
-                    const expanded = !collapsed.has(key);
+                    const expanded = hasFilter ? !filterCollapsed.has(key) : expandedPalettes.has(key);
                     return (
                       <Fragment key={key}>
                         <McpPaletteGroupRow palette={palette}
@@ -379,7 +345,7 @@ export function McpView({ client = defaultMcpClient }: IMcpViewProps = {}): Reac
                                             base={base}
                                             canManage={snapshot.canManage}
                                             busy={isPaletteBusy(palette)}
-                                            onToggleExpand={() => togglePaletteCollapsed(palette)}
+                                            onToggleExpand={() => togglePaletteExpanded(palette)}
                                             onToggleEnabled={(enabled) => void applyToggle({
                                               palette: palette.palette,
                                               source: palette.source,
@@ -408,6 +374,11 @@ export function McpView({ client = defaultMcpClient }: IMcpViewProps = {}): Reac
           )}
         </>
       ) : null}
+
+      <McpConnectModal open={connectOpen}
+                       endpointUrl={endpointUrl}
+                       scopeClassName={scopeClass}
+                       onClose={() => setConnectOpen(false)} />
     </section>
   );
 }
