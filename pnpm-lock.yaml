@@ -9,44 +9,44 @@ importers:
   .:
     dependencies:
       '@mosetta/app-kit':
-        specifier: 0.0.1-stage.20261217204730
-        version: 0.0.1-stage.20261217204730(react@19.2.0)
+        specifier: 0.0.2-stage.20261227102300
+        version: 0.0.2-stage.20261227102300(react@19.2.0)
       '@mosetta/browser-forge':
-        specifier: 0.0.21-stage.20261217121546
-        version: 0.0.21-stage.20261217121546
+        specifier: 0.0.23-stage.20261227102300
+        version: 0.0.23-stage.20261227102300
       '@mosetta/content':
-        specifier: 0.0.63
-        version: 0.0.63
+        specifier: 0.0.64-stage.20261227102300
+        version: 0.0.64-stage.20261227102300
       '@mosetta/core':
-        specifier: 0.0.63
-        version: 0.0.63
+        specifier: 0.0.64-stage.20261227102300
+        version: 0.0.64-stage.20261227102300
       '@mosetta/di':
-        specifier: 0.0.63
-        version: 0.0.63
+        specifier: 0.0.64-stage.20261227102300
+        version: 0.0.64-stage.20261227102300
       '@mosetta/identity':
-        specifier: 0.0.63
-        version: 0.0.63
+        specifier: 0.0.64-stage.20261227102300
+        version: 0.0.64-stage.20261227102300
       '@mosetta/media-picker':
-        specifier: 0.0.1-stage.20261222101723
-        version: 0.0.1-stage.20261222101723(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        specifier: 0.0.2-stage.20261227102300
+        version: 0.0.2-stage.20261227102300(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
       '@mosetta/react':
-        specifier: 0.0.63
-        version: 0.0.63
+        specifier: 0.0.64-stage.20261227102300
+        version: 0.0.64-stage.20261227102300
       '@mosetta/runtime':
-        specifier: 0.0.63
-        version: 0.0.63
+        specifier: 0.0.64-stage.20261227102300
+        version: 0.0.64-stage.20261227102300
       '@mosetta/server-action':
-        specifier: 0.0.63
-        version: 0.0.63
+        specifier: 0.0.64-stage.20261227102300
+        version: 0.0.64-stage.20261227102300
       '@mosetta/settings':
-        specifier: 0.0.63
-        version: 0.0.63
+        specifier: 0.0.64-stage.20261227102300
+        version: 0.0.64-stage.20261227102300
       '@mosetta/tar':
-        specifier: 0.0.63
-        version: 0.0.63
+        specifier: 0.0.64-stage.20261227102300
+        version: 0.0.64-stage.20261227102300
       '@mosetta/ui':
-        specifier: 0.0.63
-        version: 0.0.63
+        specifier: 0.0.64-stage.20261227102300
+        version: 0.0.64-stage.20261227102300
       react:
         specifier: 19.2.0
         version: 19.2.0
@@ -58,14 +58,14 @@ importers:
         version: 3.25.76
     devDependencies:
       '@mosetta/cli':
-        specifier: 0.0.63
-        version: 0.0.63(zod@3.25.76)
+        specifier: 0.0.64-stage.20261227102300
+        version: 0.0.64-stage.20261227102300(zod@3.25.76)
       '@mosetta/i18n-kit':
         specifier: 0.0.19
         version: 0.0.19
       '@mosetta/testing':
-        specifier: 0.0.11-stage.20261217121546
-        version: 0.0.11-stage.20261217121546(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        specifier: 0.0.11-stage.20261227102300
+        version: 0.0.11-stage.20261227102300(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
       '@types/node':
         specifier: ^24
         version: 24.19.5
@@ -532,36 +532,30 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@mosetta/app-kit@0.0.1-stage.20261217204730':
-    resolution: {integrity: sha512-fXZxzo/KJqGpBJtR3i1pCV4OUarkYk7ixLb3tZyioSNjZSIkkV8xwQT8BlQDjxjQlOel3kW0AV53QbcLiuGQfQ==}
+  '@mosetta/app-kit@0.0.2-stage.20261227102300':
+    resolution: {integrity: sha512-2wK2Y9eu4k941Icn/nhZdORdGr2TIXdC6CkSYmpLOZ1wUesHhm5h+lMq8//UplCb2dq7+OOSMYdSrDFLDxRWnQ==}
     peerDependencies:
       react: '>=19.0.0'
     peerDependenciesMeta:
       react:
         optional: true
 
-  '@mosetta/browser-forge@0.0.21-stage.20261217121546':
-    resolution: {integrity: sha512-Nxdo9WpqkoAvjgStffyNKd/cpw92aOspcbi9COztVh/lBoNKeBOATcS7NU1s7oZMoG4vO4c0h2MMjrvBccA4GA==}
+  '@mosetta/browser-forge@0.0.23-stage.20261227102300':
+    resolution: {integrity: sha512-MyBu9ltXKSoCU7vIfpp2aWkcflldwAKzbCG3fNz/k0xKNAgIpIe4CX/TmBuHez+d1bbsA6TensG8wldVOGRCVA==}
 
-  '@mosetta/browser-forge@0.0.22':
-    resolution: {integrity: sha512-QtSGAjViB6OstFci1z6rzoW9/fK/9IzirVNjyhv5r0idnCe6Pzqu+Gc3EcPKqxum5/n78inV1cqQxn4bnrcHsg==}
+  '@mosetta/build@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-nJy3XcOHVhNUeYFVqRRHKaF1yh8vG1rBANhkKckeY9WYKbOEein5KOeV2h64AvJo1mPEoBneKpvJb6ORTF8ZpQ==}
 
-  '@mosetta/build@0.0.63':
-    resolution: {integrity: sha512-mx4n/QzigBvW8cX910So13Rybn10w8IVCIYND8ko98g5oJBpOuvWpD0/fAMsDtgI0bgyWBELdfbRm8oYPcoWzw==}
-
-  '@mosetta/cli@0.0.63':
-    resolution: {integrity: sha512-EAVcKu6UO1RoTf6p78GhA3kMiY4P8eFlpzyJayx57mynKTcOFriuLbnjtRr4h4OiUHrDvwDOCH90tvKxfapD+A==}
+  '@mosetta/cli@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-0PS/NhcbF3D6qQJWuzO0/W5N8M8J0sjBoOII/kDAZD14h4jF+0mc4j+JzDtBNKzNlTCFccQYZAxgD7UeUdo6fA==}
     engines: {node: '>=22.18'}
     hasBin: true
 
   '@mosetta/content@0.0.59':
     resolution: {integrity: sha512-SjwBQPI3Qp3xCD6+zxONyGdlaIYxg1U+Hn0bCqdb5+WOiuJL46HrRlEDNMDj6mbJnpgYuLB9kqNNr0LsKD4NPg==}
 
-  '@mosetta/content@0.0.61-stage.20261217121546':
-    resolution: {integrity: sha512-iouwdUOX5kzZuGc3NWDR+fOeqnAcaVsRAs/nroAZjOWZXzK858U/U0QOE8eXZ2fgPFnd9970s5gYnIhHYAEu+A==}
-
-  '@mosetta/content@0.0.63':
-    resolution: {integrity: sha512-UrvTAyqJHUxAsuv2it8wj6n3YPAh3pmof0aLTmV3JcSzor7hwEgyyTdX3wm6EI2pzyTw6SIrMMNxm9UKYFzGfg==}
+  '@mosetta/content@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-9MPJ7WH0KGXVBlEDnlVvgb51I72Zk+4kcf8r7R/fOgVp35rBwpVNhjXVmh5jXLf2C+9arD7OYMs43nJjNkWmEg==}
 
   '@mosetta/core@0.0.58':
     resolution: {integrity: sha512-vlL8NxxhulmoJFTO/uaDgqU+5OfHtJ1kKds47k1sg0QfFTlM0BmQ2MuQd2nz3c6Pf8+atDeJQSKqYgtBZIhorg==}
@@ -569,30 +563,24 @@ packages:
   '@mosetta/core@0.0.59':
     resolution: {integrity: sha512-d45Uab/jVDrdJE+xaIDCnvjVnMih/haJx4IkAMy/JKov5KuJSgrKM4qn/fuwrD3pw7494DBwLs8D68XPQLO0uw==}
 
-  '@mosetta/core@0.0.61-stage.20261217121546':
-    resolution: {integrity: sha512-Tjz+0k/fxMox/vNHP1Nnl/wQlSWuZYxBisDOK9nWBFskhTxai66lswcKELe++8Kmt2WozAvVOoRQHoToCKvlXg==}
+  '@mosetta/core@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-kQ7BDa2HoKXbfmei2hVXBLecSbwHkqGrgft7/n+HeTq8fu+g2+IuHf+M29w66AKdAWnPLY7CrYVRuiGdWgC2Lg==}
 
-  '@mosetta/core@0.0.63':
-    resolution: {integrity: sha512-vC5G1EoXBJfe6PVvPDFl1ZhoRruUUK0UYV9dir5QnE9VCM/8q+d4EzNe2ePvLV23n41yZqii3i1D0Njx2Vj21A==}
-
-  '@mosetta/dev-runtime@0.0.21':
-    resolution: {integrity: sha512-1OBtUJyWDjG+oE4XQ3AHaxRwaE2+P0qxjWDuYvjrxweLJQOk3b8M8Oyf4NL7A2EvhZzpuTsheH1d18flUuHqJQ==}
+  '@mosetta/dev-runtime@0.0.22-stage.20261227102300':
+    resolution: {integrity: sha512-9ogTaeDK5jQm+nN34n4jgGNM/zyPgTmFVl9AsyCRh8FjJX6jDGlLkaYZ/SAXuOhZm+0ccXRhBcwMpRiasIxZrw==}
     engines: {node: '>=22.18'}
 
   '@mosetta/di@0.0.59':
     resolution: {integrity: sha512-EYw2ZAW4awciB2tuvH4LP2TluxjlVEc7PibIP192Lt+6r/efUH2NAi9C3gbiAfSehNa0snGj5eV5djdMiSpBSw==}
 
-  '@mosetta/di@0.0.61-stage.20261217121546':
-    resolution: {integrity: sha512-XvwU5yrgBMrMaMs+uF6A4faVjntgMuYSJFVpamFdRm8o4uIpwTZt0z6GDW21a9ew4Wr/T77n3wP3nrOMlu6U9w==}
+  '@mosetta/di@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-qMiOJA2/z8+fgT6SzqWMenBisk7yyWUB6EgDaihUNebnXz7wWSC6L6PkeTg4KdDSN/ZoZ+dBM19Vc5dfmGVNhQ==}
 
-  '@mosetta/di@0.0.63':
-    resolution: {integrity: sha512-wtP9EBH8UXb3r2Yqh/Jhz5oKmt4fnIF3ETbQfwrUveHOq1SyKJg6qnYMGW5AIRSUJNL2KXnKqteRSufLrD0Kzw==}
+  '@mosetta/github@0.0.10-stage.20261227102300':
+    resolution: {integrity: sha512-CKjljlVZO+3VtiTd1bVn2DWbrytSMOTkedeV/31ehPNjXADC2rUitITzEJbzKjVPA5sh/t4GSMLoUdlWON71uQ==}
 
-  '@mosetta/github@0.0.9':
-    resolution: {integrity: sha512-Jw5+bQ3DRoxR9r2DIu7mAtf9LRuUwvxBPlrgnYmhP2tVce4DM4pQf+3bJ5iYY4INJJuk/ShqnJ8NIaf57slurg==}
-
-  '@mosetta/host-platform@0.0.23':
-    resolution: {integrity: sha512-Khh/riFeX59IQVaRbgHkhLuHT1i9c++F+qiMZt0DfE3wRGB4kLRc2x5Xps9j8iEcs/O1Jxu9fgvHyqssAvgRwQ==}
+  '@mosetta/host-platform@0.0.24-stage.20261227102300':
+    resolution: {integrity: sha512-7zsDlCOfZQLH3rm/vQnjzZ5suv1YG5Deeav0LZZ5FZGN+rh6PgKH9O1meneYQCBMG4iQ+b4/3+d/+0tYJV/L0A==}
 
   '@mosetta/i18n-kit@0.0.19':
     resolution: {integrity: sha512-Q6DPpFI4Ro4wW5Ha3GDvtAgHdUTBQOOZHnQErv2syi7JVhUWlYejQzRwQ9RkNBG4hMxHYmr+zCKAcRqbF1WyCg==}
@@ -600,11 +588,8 @@ packages:
   '@mosetta/identity@0.0.59':
     resolution: {integrity: sha512-f5/TV7xPDBpoMex7eUMQgD2JnGPIjRWOhrEEfOaWwkgi//kJyeQrMLG3bnyo2GvgQ7zxBNa8BJKIYiEPELld2w==}
 
-  '@mosetta/identity@0.0.61-stage.20261217121546':
-    resolution: {integrity: sha512-/LNZxvkr3nbz1xmXdLpIYORliWIqqaJ3miMfO9aWYela+XSi2yUHV/yBJi/SrVRxjOJwldr644es+CIsdx8CRA==}
-
-  '@mosetta/identity@0.0.63':
-    resolution: {integrity: sha512-YemrZX8BZShEF3AluFM4hSgfqqjnhIoFwkxXn+l1L1d4hzLBG2iUIFOSpM2/l9zvwFCbP6M8K8fQteSsErr/KA==}
+  '@mosetta/identity@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-IOD5ROp5VZlD3OxXzWyX/9zc3QhlLl+U2it5A/mpUjXk8yB6WzeKDrzrsmaXYHzzgngSVfqZcOhcr3oN2dO3Pg==}
 
   '@mosetta/isolate-darwin-arm64@0.0.1':
     resolution: {integrity: sha512-su5c7nlpZJW/jiDbq3Df01P2468L9yTK3JTa3KYYaJi0B4PZ6VkdBFzQqq29DUP2raBsTZ97B7VJNpzJaVGUiw==}
@@ -621,82 +606,64 @@ packages:
     cpu: [x64]
     os: [linux]
 
-  '@mosetta/isolate@0.0.4':
-    resolution: {integrity: sha512-s+So86N/LwvFKRzVmnBwjnP3GfcoPBkSibOaY4hqv4mWpIIHnU8Yjg9N7dFg9J6Eyc2h5J59Ms0JLRi9TB3rpA==}
+  '@mosetta/isolate@0.0.5-stage.20261227102300':
+    resolution: {integrity: sha512-MEEv/paBi6z4a985l7QpZWWbizW9XljM7eciyNsws3XkrAft0siZyU99sKrfHSa8pTIDRlmXjmk5hWdX39mVWA==}
     engines: {node: '>=22.18'}
 
-  '@mosetta/media-picker@0.0.1-stage.20261222101723':
-    resolution: {integrity: sha512-2tIeynj6hUubcMo5403XyGhAJRZkyR4Xwx0iephTkxhCXz0/vsq/zb+Q7b7j6QkkfCnmilPQoz/qG+xLH4pJhg==}
+  '@mosetta/media-picker@0.0.2-stage.20261227102300':
+    resolution: {integrity: sha512-KiErnqFb/HeNFfcmiHLfYqWJ1tIDMpxya9ONgLw3NsZMuxRyti+IUWZmv2L9UEiW5ZASQ4nMlcVMHYyr2NuebA==}
     peerDependencies:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
 
-  '@mosetta/media@0.0.21':
-    resolution: {integrity: sha512-nYlghzxBlWhf3CyRUvXOZ7OfWtlj72qDTZJWhJXKAwSzuh/LTxqR1g26Eaa+45TTokqO2z0tFy1JuxoQ8bzqCQ==}
+  '@mosetta/media@0.0.22-stage.20261227102300':
+    resolution: {integrity: sha512-MkmNYGMl14cCNl+f1zMoh3ydFbVhX7m99IDLib3kv2PCIBBeRLJGcB4l+vtrmw9stbk+iBK22itHHJiJ1FECxQ==}
 
-  '@mosetta/models@0.0.10':
-    resolution: {integrity: sha512-ghcVbzfs5RNoTcfUjWSdF7ckZKtVDB1SMkhJi9oe3bJmLscXv+LWowuumjUwBoxPR+/hMC53QUztMRwCIGtxRw==}
+  '@mosetta/models@0.0.11-stage.20261227102300':
+    resolution: {integrity: sha512-4SGzva3wlm0GS8ytl04EHl56QHcCj2P4WeQE8PLPMLZS+3EZr58k5/36KVWhmbaxPxACvsrGXnmDxu2dQfUaPg==}
 
-  '@mosetta/node-host@0.0.2':
-    resolution: {integrity: sha512-rBcIUxorhEbEQpQULS7K0u/hqqWgR7hgWFNpi3KM2Saa1DPbus0cl3aptqba4/cRFzYtAVC9jf6a6/DaN9kvFQ==}
+  '@mosetta/node-host@0.0.3-stage.20261227102300':
+    resolution: {integrity: sha512-fz1ZxNk/bopMDJ0mEXfeos1PZXO9NMtrzqzhRmiJLY2I3VxdNmnXPUWxsYG2kinGcB1ZJVrwl19ZPLpTd0V5jA==}
     engines: {node: '>=22.18'}
 
   '@mosetta/react@0.0.59':
     resolution: {integrity: sha512-V80yRsXhauHo4KszqEt1ZVOwI045hoX5ZtfsrDybaR0H4WZLVfXP+q5uJrQVLG8tYqIxAb73lCspM2WwcBaWWQ==}
 
-  '@mosetta/react@0.0.61-stage.20261217121546':
-    resolution: {integrity: sha512-TSYtFPv8yuR6poWWgaacuyLDzUHWgB/BfcANGSo0RF/zQZf1+RuCSFembwY3efmn++uZyuncUigOaeYhutpnWQ==}
-
-  '@mosetta/react@0.0.63':
-    resolution: {integrity: sha512-r/hMaxfUGiXIgiHGcUrlY8Uc5U14o2+VZXHtEF7HuzHGMnz8FzFFCdjVKniJc2ljMpLLXRuVWw6ETt+c5CKz9g==}
+  '@mosetta/react@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-iFsv6QDj/mlE5v2uaPFwsab3qvlsKtBZI263jSIi6p6aeBjQrG5vwQ4gISyJC2r2DL9QphmSodtoyfsdFeYeaw==}
 
   '@mosetta/router@0.0.59':
     resolution: {integrity: sha512-dnVbAp9b1VL8x7RItkHfro3mdS+TDJzuv4tm/cJUUk8HKk3IOdY7Afp8eJEX5Aa5zt4rvBRLMRaKImttMKovzg==}
 
-  '@mosetta/router@0.0.61-stage.20261217121546':
-    resolution: {integrity: sha512-zlyDctlCBsC4EMN/CMKR1F9ukA/ncyt+emwbzXYbw/Muz0GMOjTWXmFKT5gNRqAtzbdzoaUV2/SThq69+oIlWg==}
-
-  '@mosetta/router@0.0.63':
-    resolution: {integrity: sha512-8RCsscLrnnP3jTWA9YVd3te/0eN+7Eurih8SbBsxGgD4+QY8A0yHoQQqo3nmd8O3FVImQTUtfoVTq5TazC/X/A==}
+  '@mosetta/router@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-fOpeZg+aiKEfWKYCHwxu8vur728X5p7NSS3TY7r3AVRuDKUoH+B5mWxb7R6FRZ+PdBmuAclkCSydHaDbmKeI4w==}
 
   '@mosetta/runtime@0.0.59':
     resolution: {integrity: sha512-K8vlOyrIxhTitkzle+EZ4PFmBGMmr2yYCFklgJnkhTB8CrU//bybKhAt5LBtX+Jucs3gKufj2qAXUy/86PUbEw==}
 
-  '@mosetta/runtime@0.0.61-stage.20261217121546':
-    resolution: {integrity: sha512-ZTBhPW/kCZKkqrF03ZP3gciAt6cJt/DrS98PHcd9XW2Ve43PwgcuPcor9gO530BzhUGPDYqU5SY4Md4beCFrsA==}
+  '@mosetta/runtime@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-W0c2UxM+TGxehDr6pNB6cXozf0cj0/c4QR2tRO37OsMR4+phYqzTDS/PLcyei48TzUiWjIIeOD+ySz2IAoCD8g==}
 
-  '@mosetta/runtime@0.0.63':
-    resolution: {integrity: sha512-oZGUZODtozL5otWfRs7YPZCRN6i5PXTe5vUBkRr5EbidC4w9XZZmnNyJmUx1ixhqaNIzRfZ4O6ZYyPpq6gFYSA==}
-
-  '@mosetta/scaffold@0.0.15':
-    resolution: {integrity: sha512-zVyoSZZApk0ILJBnAxw+s9t/OS4kiAX9GlHu/m4CCPLo7p+3k3Li5PgtfGHFVoXvl/WELjwnLRRh3JW0aVA1rA==}
+  '@mosetta/scaffold@0.0.16-stage.20261227102300':
+    resolution: {integrity: sha512-SWTXibulyBzvnXLOAaK9ad0PfFqPNf/Cwkaw3izK6DxN10R6zpH1MUdmA7xDI/0iRN5gMlhR7cpTyzZ3mUfXlQ==}
 
   '@mosetta/server-action@0.0.59':
     resolution: {integrity: sha512-K6fGRJqpSV33OR1+OMZX8HuksOLzTWykiD1MDBSh1IqEC/TtrtOvumso8I/j+lz085z2wZZn2x0NB2D5r1upYw==}
 
-  '@mosetta/server-action@0.0.61-stage.20261217121546':
-    resolution: {integrity: sha512-rtj03NSS82gzQk5nM/qgSDjfSVinA7gC4ilR03rWeenEwc9FgNkiPl6GT7vLa+WpDGs333B19jcuUuLVbKe8Aw==}
-
-  '@mosetta/server-action@0.0.63':
-    resolution: {integrity: sha512-meDnqhHASHmUAmoGxrxyFIssO4vjJ9RUcNp5yOBx0ACdX6FEH9rcHWT+Ud8KvjFT4ZmyeJLzX8n4HVel0yzeBQ==}
+  '@mosetta/server-action@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-U7NrPkHVKo0oNAsR6hHufc2BhwWpoj8tBEpCgZbxGSFr/hSY0iTs6b5JEYEXvXUmMR6iFDHeVPdsaLaLUPngXA==}
 
   '@mosetta/server@0.0.59':
     resolution: {integrity: sha512-wFkuHsbNHr4W8VBtlYK3DXDZ+dDiFthvU2BxzGjwXE5AnYd6Cb6DvoNuw9ynWrp5wuQmxugGVKAGp8uYnrvjGg==}
 
-  '@mosetta/server@0.0.61-stage.20261217121546':
-    resolution: {integrity: sha512-pOJXBX9aHe/W8TA0XmUo/ZQSC7umK+HTvbY11OwB+DdsHut3jRQ3oK2kGRMnHIAUykPd2G4TqUCH82xbWfNwpQ==}
-
-  '@mosetta/server@0.0.63':
-    resolution: {integrity: sha512-Bo5reOpNnUQqGnv8gu8XrA0C+zy0DTQ1ygvVPlE4jAW8g5GyB5f6v631BYk3aPnVOixEJknsk59S1HU7I3swGw==}
+  '@mosetta/server@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-PnrhNdU0ye1gTMVFa1vMXSyHpPd/+kovGa6O8O/OY2zfvqlrc5rF6Kh0xh1vhCyX9ix/lp4uGafQGHvgNEY1Ng==}
 
   '@mosetta/settings@0.0.59':
     resolution: {integrity: sha512-nM4NREAObgYBVl3lICoFnI61Sz2y0k54aoYP01uQeLD7ezjJfAZ5G3fJB2YhVHH83q8kgcLA1BHTxvfL4T8kmA==}
 
-  '@mosetta/settings@0.0.61-stage.20261217121546':
-    resolution: {integrity: sha512-EqNQIQasuyFhcE3yyDyHpOqua9UCSzwWzekAF7IDHXngEdtJybW/VLBjr1UQ2f8ohTw9oh0c8JNgC7UZOJvkLA==}
-
-  '@mosetta/settings@0.0.63':
-    resolution: {integrity: sha512-oPYNK2CFLwx9NPqqMI514LAQYRz4PPraxtXkWunKaXnFtvsBb1/39VbAmqvMALXRkR5p+DTNRDjJL4kBuuFVmA==}
+  '@mosetta/settings@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-tcsnQlRq9gFWNO1/g4X79jPnoXbZWvaZz2+GxmOsw2Ot3COLlp7fPTsu07gkITPoJgcdc47Pwktu8k8pJO+NLQ==}
 
   '@mosetta/sql-darwin-arm64@0.0.1':
     resolution: {integrity: sha512-VazLw1VsKKJF7WUJh9dnS/SljYNRSxiYvmye8NfRGUK959N9ZhpEWa10qEQTJ9kPRpaLkGx4i75P1xcyeODc6Q==}
@@ -713,42 +680,33 @@ packages:
     cpu: [x64]
     os: [linux]
 
-  '@mosetta/sql@0.0.5':
-    resolution: {integrity: sha512-ZNt/rWjpgEtteyCuDfqvql01ZeZuIBfoiFePzTSLxRDldFHnoenOnZ6oq0yu6KVWaj0YteLXNXbGbB3kVte9IA==}
+  '@mosetta/sql@0.0.6-stage.20261227102300':
+    resolution: {integrity: sha512-OclKTjiyR36QJLJExNAhCbNJSg88ifOMMgcXpZgTvfBnZKyesSu2mGF97lyCOl+NZ158kiPNkYJWoJ76gXly7w==}
     engines: {node: '>=22.18'}
 
   '@mosetta/stores@0.0.59':
     resolution: {integrity: sha512-YGscwzxF0Ezi7nqgakMRr4e3ffBQ+/sSKL6Vay5/yP1+N8jrJJnoXXBB/auNYqE1/21pXk824nnhA1qFmD3UDw==}
 
-  '@mosetta/stores@0.0.61-stage.20261217121546':
-    resolution: {integrity: sha512-rbDvB5HsDl/ND9i1G5H9o1/gzS0yv8HwXTyV9I7GTAT2aFOp18vN5+6BGGwZfWt3yGJqURsofvOlZA9X+gEUtg==}
-
-  '@mosetta/stores@0.0.63':
-    resolution: {integrity: sha512-Gza+/KRLaIE1gSxKBPi31xPwJD+QW48uC0sqonkjlWWMVe28GG6OEIE19lHRkBcx/TuMWDCssDTJ+++CaKUkQA==}
+  '@mosetta/stores@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-9b0WS/w6v53WFFpWV0cZDnoWFTT9bybhctmZSqO5Fkdl6ISCYHAix8wsvvG114YOwjuAh6pN6ngVZ1OOUlt+sw==}
 
   '@mosetta/tar@0.0.59':
     resolution: {integrity: sha512-dYvhuehEFzg2QrAcg6/kuTYPiUDtEgzvXf0cjeEEpewexyEizh4AzIQotA1KjdAZmY60wtLxHSmg3ocKsDgkDw==}
 
-  '@mosetta/tar@0.0.61-stage.20261217121546':
-    resolution: {integrity: sha512-LTHGugObPqWKFwv7T852Y64uBj/9xlpNQxbYka4fmEx7R7b2Kfeynv2LrWkaqg7NMqdGmLsWy73FxNKWNzDCiA==}
+  '@mosetta/tar@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-zjpaU1ayEeGbhWASt3lMod1Ye7tnor5a54phI6symonuF32r73IgFYIl0YmvHcOoLcO+Tgv/LgDd1APipasUEQ==}
 
-  '@mosetta/tar@0.0.63':
-    resolution: {integrity: sha512-YxYCmSHJIeE8aM2rgWM5Qv4WaF7Of0kMUhSl3TOp2kvKX4cWzqeorK5Nav0/AOZTxswppvhV/dZGNZvbzWboDA==}
-
-  '@mosetta/telemetry-core@0.0.2-stage.20261217121546':
-    resolution: {integrity: sha512-Tf2EOv2AeiGyLNKpfMbeuzf4FlA0BXMCwdEAEHhjeuFdBEJiu65IjaOGHy6x/dcpINwxBdidfL+oMrvVTP+7aA==}
-
-  '@mosetta/telemetry-core@0.0.3':
-    resolution: {integrity: sha512-uzlL7VEdaxFZb+qd+Zndkos2DFoRn+P5xfYyh0fCe3dmwxubi2FCGkOcvFPTToB7nVTUIWoiyXF6S0u+/TJbSQ==}
+  '@mosetta/telemetry-core@0.0.4-stage.20261227102300':
+    resolution: {integrity: sha512-XJRXumEV8dPcT8E21ZJiSXzFYWMpmID/+pwyAY3Ckq4TFNU8gkxfQjue2U3C87NV6UqsEeQgxk6fvhLX8r9x7Q==}
 
   '@mosetta/telemetry@0.0.13':
     resolution: {integrity: sha512-qZ/VWSVpC6OvKNjNUvHBzFZs6wXXNZk6aePlHtI3N8c+hMLGPl7f+YOcoERTRjQvilHRLb7pVuTVPqup3oZosA==}
 
-  '@mosetta/tenancy@0.0.63':
-    resolution: {integrity: sha512-iB5LwEWac4G7rfN83UGHxVrhCf8yXW+d2b3Axg28yEiVYhAAW4IMcl4NyfdFaJXsCzm7egGDQIM3r5ECL4Qt2A==}
+  '@mosetta/tenancy@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-YArmHDUM6DT03nnd7JOhnlMc+hxDgFHqQFBv7lcdTweaWEouEEXD4PsBNt308Lo2zMpT4azOX1M7sZRzpFly4w==}
 
-  '@mosetta/testing@0.0.11-stage.20261217121546':
-    resolution: {integrity: sha512-KAZMiov/uYQ1vKapRkPucc3Dbk7yCOlu3wJdvoqoNRAQ+Gc7cKO00VEepZ3EoRIFUGxpBiLi/XCiljpT3S6R/g==}
+  '@mosetta/testing@0.0.11-stage.20261227102300':
+    resolution: {integrity: sha512-ibLlgSdU/FvDm1YUU58mQVNK9PfZsl3z/A1EWf3QrxhP2rN5mKBJGiRjJa3TGnRLPkcU0FoLEmsh7N4wXihxYg==}
     peerDependencies:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
@@ -756,11 +714,11 @@ packages:
   '@mosetta/ui@0.0.59':
     resolution: {integrity: sha512-oxZb4u+xx9yPRFlFDAHwDDsHDRPUfBd0kyhNt1r4DOz8f9wb/eZCS8THRu8nBUTjz2iWM04GkAe0OuMu7aCV3Q==}
 
-  '@mosetta/ui@0.0.63':
-    resolution: {integrity: sha512-GuJLzxV25vLuWW+YI6sOfxcgPGc1f9/6JVVhUUlnoO1OJkWGJk7YAXZ43nYNxH1WHUpjoD4wOE2BOChl0l1jpg==}
+  '@mosetta/ui@0.0.64-stage.20261227102300':
+    resolution: {integrity: sha512-M/FuK8rmv30tgMq0GEjK3S7ySrVhdvTsrLbvu1LbmSHenQqWXfp8aIhG3M5ColtJlwF6M5taWshArp3F1FtQAg==}
 
-  '@mosetta/web-scout@0.0.9':
-    resolution: {integrity: sha512-McrVY+niyHHl1++4NQHa6BKhEWxg/JcwabUcPjDcOFJCQyP4cU+U1pgmc5KL2ORhLSR/MCMKNp86nHRJH+igWA==}
+  '@mosetta/web-scout@0.0.10-stage.20261227102300':
+    resolution: {integrity: sha512-LOjEfjsTwRi26FrksXpVkpwAjyPjbvcAssnu7RT0eMU3R9x2KGiDzr+v3E7dOADRrzUCzFmlvHf5TkoSOFd/gQ==}
 
   '@openrouter/ai-sdk-provider@3.1.0':
     resolution: {integrity: sha512-BQy1TA9fKrh47s9ivsO6FY5QimN7GUF0i8Qon3pkxQclEgShso0dClpcWn8OIyPLEZZPFaFKgI8TW4S/O0p0Dw==}
@@ -1777,30 +1735,24 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@mosetta/app-kit@0.0.1-stage.20261217204730(react@19.2.0)':
+  '@mosetta/app-kit@0.0.2-stage.20261227102300(react@19.2.0)':
     optionalDependencies:
       react: 19.2.0
 
-  '@mosetta/browser-forge@0.0.21-stage.20261217121546':
+  '@mosetta/browser-forge@0.0.23-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.61-stage.20261217121546
-      '@mosetta/tar': 0.0.61-stage.20261217121546
+      '@mosetta/core': 0.0.64-stage.20261227102300
+      '@mosetta/tar': 0.0.64-stage.20261227102300
       yaml: 2.9.1
 
-  '@mosetta/browser-forge@0.0.22':
+  '@mosetta/build@0.0.64-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.63
-      '@mosetta/tar': 0.0.63
-      yaml: 2.9.1
-
-  '@mosetta/build@0.0.63':
-    dependencies:
-      '@mosetta/router': 0.0.63
-      '@mosetta/runtime': 0.0.63
-      '@mosetta/server': 0.0.63
-      '@mosetta/server-action': 0.0.63
-      '@mosetta/stores': 0.0.63
-      '@mosetta/tar': 0.0.63
+      '@mosetta/router': 0.0.64-stage.20261227102300
+      '@mosetta/runtime': 0.0.64-stage.20261227102300
+      '@mosetta/server': 0.0.64-stage.20261227102300
+      '@mosetta/server-action': 0.0.64-stage.20261227102300
+      '@mosetta/stores': 0.0.64-stage.20261227102300
+      '@mosetta/tar': 0.0.64-stage.20261227102300
       '@pnpm/dependency-path': 1000.0.9
       acorn: 8.19.2
       postcss: 8.5.35
@@ -1811,15 +1763,15 @@ snapshots:
       scheduler: 0.28.0
       yaml: 2.9.1
 
-  '@mosetta/cli@0.0.63(zod@3.25.76)':
+  '@mosetta/cli@0.0.64-stage.20261227102300(zod@3.25.76)':
     dependencies:
-      '@mosetta/build': 0.0.63
-      '@mosetta/dev-runtime': 0.0.21(zod@3.25.76)
-      '@mosetta/runtime': 0.0.63
-      '@mosetta/scaffold': 0.0.15
-      '@mosetta/server': 0.0.63
-      '@mosetta/settings': 0.0.63
-      '@mosetta/stores': 0.0.63
+      '@mosetta/build': 0.0.64-stage.20261227102300
+      '@mosetta/dev-runtime': 0.0.22-stage.20261227102300(zod@3.25.76)
+      '@mosetta/runtime': 0.0.64-stage.20261227102300
+      '@mosetta/scaffold': 0.0.16-stage.20261227102300
+      '@mosetta/server': 0.0.64-stage.20261227102300
+      '@mosetta/settings': 0.0.64-stage.20261227102300
+      '@mosetta/stores': 0.0.64-stage.20261227102300
       acorn: 8.19.2
       chokidar: 4.0.3
       esbuild: 0.24.2
@@ -1834,75 +1786,63 @@ snapshots:
       '@mosetta/stores': 0.0.59
       fast-sha256: 1.3.0
 
-  '@mosetta/content@0.0.61-stage.20261217121546':
+  '@mosetta/content@0.0.64-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.61-stage.20261217121546
-      '@mosetta/di': 0.0.61-stage.20261217121546
-      '@mosetta/server-action': 0.0.61-stage.20261217121546
-      '@mosetta/stores': 0.0.61-stage.20261217121546
-      fast-sha256: 1.3.0
-
-  '@mosetta/content@0.0.63':
-    dependencies:
-      '@mosetta/core': 0.0.63
-      '@mosetta/di': 0.0.63
-      '@mosetta/server-action': 0.0.63
-      '@mosetta/stores': 0.0.63
+      '@mosetta/core': 0.0.64-stage.20261227102300
+      '@mosetta/di': 0.0.64-stage.20261227102300
+      '@mosetta/server-action': 0.0.64-stage.20261227102300
+      '@mosetta/stores': 0.0.64-stage.20261227102300
       fast-sha256: 1.3.0
 
   '@mosetta/core@0.0.58': {}
 
   '@mosetta/core@0.0.59': {}
 
-  '@mosetta/core@0.0.61-stage.20261217121546': {}
+  '@mosetta/core@0.0.64-stage.20261227102300': {}
 
-  '@mosetta/core@0.0.63': {}
-
-  '@mosetta/dev-runtime@0.0.21(zod@3.25.76)':
+  '@mosetta/dev-runtime@0.0.22-stage.20261227102300(zod@3.25.76)':
     dependencies:
-      '@mosetta/content': 0.0.63
-      '@mosetta/core': 0.0.63
-      '@mosetta/host-platform': 0.0.23(zod@3.25.76)
-      '@mosetta/media': 0.0.21(zod@3.25.76)
-      '@mosetta/node-host': 0.0.2
-      '@mosetta/scaffold': 0.0.15
-      '@mosetta/server': 0.0.63
-      '@mosetta/server-action': 0.0.63
-      '@mosetta/settings': 0.0.63
-      '@mosetta/sql': 0.0.5
-      '@mosetta/stores': 0.0.63
-      '@mosetta/telemetry-core': 0.0.3
+      '@mosetta/content': 0.0.64-stage.20261227102300
+      '@mosetta/core': 0.0.64-stage.20261227102300
+      '@mosetta/host-platform': 0.0.24-stage.20261227102300(zod@3.25.76)
+      '@mosetta/media': 0.0.22-stage.20261227102300(zod@3.25.76)
+      '@mosetta/node-host': 0.0.3-stage.20261227102300
+      '@mosetta/scaffold': 0.0.16-stage.20261227102300
+      '@mosetta/server': 0.0.64-stage.20261227102300
+      '@mosetta/server-action': 0.0.64-stage.20261227102300
+      '@mosetta/settings': 0.0.64-stage.20261227102300
+      '@mosetta/sql': 0.0.6-stage.20261227102300
+      '@mosetta/stores': 0.0.64-stage.20261227102300
+      '@mosetta/telemetry-core': 0.0.4-stage.20261227102300
     transitivePeerDependencies:
       - zod
 
   '@mosetta/di@0.0.59': {}
 
-  '@mosetta/di@0.0.61-stage.20261217121546': {}
+  '@mosetta/di@0.0.64-stage.20261227102300': {}
 
-  '@mosetta/di@0.0.63': {}
-
-  '@mosetta/github@0.0.9':
+  '@mosetta/github@0.0.10-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.58
+      '@mosetta/core': 0.0.64-stage.20261227102300
 
-  '@mosetta/host-platform@0.0.23(zod@3.25.76)':
+  '@mosetta/host-platform@0.0.24-stage.20261227102300(zod@3.25.76)':
     dependencies:
-      '@mosetta/browser-forge': 0.0.22
-      '@mosetta/build': 0.0.63
-      '@mosetta/content': 0.0.63
-      '@mosetta/core': 0.0.63
-      '@mosetta/github': 0.0.9
-      '@mosetta/identity': 0.0.63
-      '@mosetta/models': 0.0.10(zod@3.25.76)
-      '@mosetta/scaffold': 0.0.15
-      '@mosetta/server': 0.0.63
-      '@mosetta/server-action': 0.0.63
-      '@mosetta/settings': 0.0.63
-      '@mosetta/stores': 0.0.63
-      '@mosetta/tar': 0.0.63
-      '@mosetta/telemetry-core': 0.0.3
-      '@mosetta/tenancy': 0.0.63
-      '@mosetta/web-scout': 0.0.9
+      '@mosetta/browser-forge': 0.0.23-stage.20261227102300
+      '@mosetta/build': 0.0.64-stage.20261227102300
+      '@mosetta/content': 0.0.64-stage.20261227102300
+      '@mosetta/core': 0.0.64-stage.20261227102300
+      '@mosetta/github': 0.0.10-stage.20261227102300
+      '@mosetta/identity': 0.0.64-stage.20261227102300
+      '@mosetta/models': 0.0.11-stage.20261227102300(zod@3.25.76)
+      '@mosetta/scaffold': 0.0.16-stage.20261227102300
+      '@mosetta/server': 0.0.64-stage.20261227102300
+      '@mosetta/server-action': 0.0.64-stage.20261227102300
+      '@mosetta/settings': 0.0.64-stage.20261227102300
+      '@mosetta/stores': 0.0.64-stage.20261227102300
+      '@mosetta/tar': 0.0.64-stage.20261227102300
+      '@mosetta/telemetry-core': 0.0.4-stage.20261227102300
+      '@mosetta/tenancy': 0.0.64-stage.20261227102300
+      '@mosetta/web-scout': 0.0.10-stage.20261227102300
     transitivePeerDependencies:
       - zod
 
@@ -1921,15 +1861,9 @@ snapshots:
       jose: 6.2.18
       oauth4webapi: 3.8.9
 
-  '@mosetta/identity@0.0.61-stage.20261217121546':
+  '@mosetta/identity@0.0.64-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.61-stage.20261217121546
-      jose: 6.2.18
-      oauth4webapi: 3.8.9
-
-  '@mosetta/identity@0.0.63':
-    dependencies:
-      '@mosetta/core': 0.0.63
+      '@mosetta/core': 0.0.64-stage.20261227102300
       jose: 6.2.18
       oauth4webapi: 3.8.9
 
@@ -1942,49 +1876,49 @@ snapshots:
   '@mosetta/isolate-linux-x64@0.0.1':
     optional: true
 
-  '@mosetta/isolate@0.0.4':
+  '@mosetta/isolate@0.0.5-stage.20261227102300':
     optionalDependencies:
       '@mosetta/isolate-darwin-arm64': 0.0.1
       '@mosetta/isolate-linux-arm64': 0.0.1
       '@mosetta/isolate-linux-x64': 0.0.1
 
-  '@mosetta/media-picker@0.0.1-stage.20261222101723(react-dom@19.2.0(react@19.2.0))(react@19.2.0)':
+  '@mosetta/media-picker@0.0.2-stage.20261227102300(react-dom@19.2.0(react@19.2.0))(react@19.2.0)':
     dependencies:
-      '@mosetta/app-kit': 0.0.1-stage.20261217204730(react@19.2.0)
-      '@mosetta/content': 0.0.63
-      '@mosetta/core': 0.0.63
-      '@mosetta/di': 0.0.63
-      '@mosetta/react': 0.0.63
-      '@mosetta/runtime': 0.0.63
-      '@mosetta/ui': 0.0.63
+      '@mosetta/app-kit': 0.0.2-stage.20261227102300(react@19.2.0)
+      '@mosetta/content': 0.0.64-stage.20261227102300
+      '@mosetta/core': 0.0.64-stage.20261227102300
+      '@mosetta/di': 0.0.64-stage.20261227102300
+      '@mosetta/react': 0.0.64-stage.20261227102300
+      '@mosetta/runtime': 0.0.64-stage.20261227102300
+      '@mosetta/ui': 0.0.64-stage.20261227102300
       react: 19.2.0
       react-dom: 19.2.0(react@19.2.0)
 
-  '@mosetta/media@0.0.21(zod@3.25.76)':
+  '@mosetta/media@0.0.22-stage.20261227102300(zod@3.25.76)':
     dependencies:
-      '@mosetta/content': 0.0.63
-      '@mosetta/core': 0.0.63
-      '@mosetta/host-platform': 0.0.23(zod@3.25.76)
-      '@mosetta/identity': 0.0.63
-      '@mosetta/server': 0.0.63
-      '@mosetta/stores': 0.0.63
-      '@mosetta/tenancy': 0.0.63
+      '@mosetta/content': 0.0.64-stage.20261227102300
+      '@mosetta/core': 0.0.64-stage.20261227102300
+      '@mosetta/host-platform': 0.0.24-stage.20261227102300(zod@3.25.76)
+      '@mosetta/identity': 0.0.64-stage.20261227102300
+      '@mosetta/server': 0.0.64-stage.20261227102300
+      '@mosetta/stores': 0.0.64-stage.20261227102300
+      '@mosetta/tenancy': 0.0.64-stage.20261227102300
     transitivePeerDependencies:
       - zod
 
-  '@mosetta/models@0.0.10(zod@3.25.76)':
+  '@mosetta/models@0.0.11-stage.20261227102300(zod@3.25.76)':
     dependencies:
       '@ai-sdk/anthropic': 4.0.108(zod@3.25.76)
       '@ai-sdk/openai': 4.0.123(zod@3.25.76)
-      '@mosetta/core': 0.0.58
+      '@mosetta/core': 0.0.64-stage.20261227102300
       '@openrouter/ai-sdk-provider': 3.1.0(ai@7.0.184(zod@3.25.76))(zod@3.25.76)
       ai: 7.0.184(zod@3.25.76)
     transitivePeerDependencies:
       - zod
 
-  '@mosetta/node-host@0.0.2':
+  '@mosetta/node-host@0.0.3-stage.20261227102300':
     dependencies:
-      '@mosetta/isolate': 0.0.4
+      '@mosetta/isolate': 0.0.5-stage.20261227102300
 
   '@mosetta/react@0.0.59':
     dependencies:
@@ -1997,25 +1931,14 @@ snapshots:
       react: 19.2.0
       react-dom: 19.2.0(react@19.2.0)
 
-  '@mosetta/react@0.0.61-stage.20261217121546':
+  '@mosetta/react@0.0.64-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.61-stage.20261217121546
-      '@mosetta/di': 0.0.61-stage.20261217121546
-      '@mosetta/runtime': 0.0.61-stage.20261217121546
-      '@mosetta/server': 0.0.61-stage.20261217121546
-      '@mosetta/server-action': 0.0.61-stage.20261217121546
-      '@mosetta/telemetry-core': 0.0.2-stage.20261217121546
-      react: 19.2.0
-      react-dom: 19.2.0(react@19.2.0)
-
-  '@mosetta/react@0.0.63':
-    dependencies:
-      '@mosetta/core': 0.0.63
-      '@mosetta/di': 0.0.63
-      '@mosetta/runtime': 0.0.63
-      '@mosetta/server': 0.0.63
-      '@mosetta/server-action': 0.0.63
-      '@mosetta/telemetry-core': 0.0.3
+      '@mosetta/core': 0.0.64-stage.20261227102300
+      '@mosetta/di': 0.0.64-stage.20261227102300
+      '@mosetta/runtime': 0.0.64-stage.20261227102300
+      '@mosetta/server': 0.0.64-stage.20261227102300
+      '@mosetta/server-action': 0.0.64-stage.20261227102300
+      '@mosetta/telemetry-core': 0.0.4-stage.20261227102300
       react: 19.2.0
       react-dom: 19.2.0(react@19.2.0)
 
@@ -2023,13 +1946,9 @@ snapshots:
     dependencies:
       '@mosetta/core': 0.0.59
 
-  '@mosetta/router@0.0.61-stage.20261217121546':
+  '@mosetta/router@0.0.64-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.61-stage.20261217121546
-
-  '@mosetta/router@0.0.63':
-    dependencies:
-      '@mosetta/core': 0.0.63
+      '@mosetta/core': 0.0.64-stage.20261227102300
 
   '@mosetta/runtime@0.0.59':
     dependencies:
@@ -2037,21 +1956,15 @@ snapshots:
       '@mosetta/di': 0.0.59
       '@mosetta/telemetry': 0.0.13
 
-  '@mosetta/runtime@0.0.61-stage.20261217121546':
+  '@mosetta/runtime@0.0.64-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.61-stage.20261217121546
-      '@mosetta/di': 0.0.61-stage.20261217121546
-      '@mosetta/telemetry-core': 0.0.2-stage.20261217121546
+      '@mosetta/core': 0.0.64-stage.20261227102300
+      '@mosetta/di': 0.0.64-stage.20261227102300
+      '@mosetta/telemetry-core': 0.0.4-stage.20261227102300
 
-  '@mosetta/runtime@0.0.63':
+  '@mosetta/scaffold@0.0.16-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.63
-      '@mosetta/di': 0.0.63
-      '@mosetta/telemetry-core': 0.0.3
-
-  '@mosetta/scaffold@0.0.15':
-    dependencies:
-      '@mosetta/core': 0.0.63
+      '@mosetta/core': 0.0.64-stage.20261227102300
 
   '@mosetta/server-action@0.0.59':
     dependencies:
@@ -2065,27 +1978,15 @@ snapshots:
       react: 19.2.0
       zod: 3.25.76
 
-  '@mosetta/server-action@0.0.61-stage.20261217121546':
+  '@mosetta/server-action@0.0.64-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.61-stage.20261217121546
-      '@mosetta/di': 0.0.61-stage.20261217121546
-      '@mosetta/identity': 0.0.61-stage.20261217121546
-      '@mosetta/router': 0.0.61-stage.20261217121546
-      '@mosetta/runtime': 0.0.61-stage.20261217121546
-      '@mosetta/stores': 0.0.61-stage.20261217121546
-      '@mosetta/telemetry-core': 0.0.2-stage.20261217121546
-      react: 19.2.0
-      zod: 3.25.76
-
-  '@mosetta/server-action@0.0.63':
-    dependencies:
-      '@mosetta/core': 0.0.63
-      '@mosetta/di': 0.0.63
-      '@mosetta/identity': 0.0.63
-      '@mosetta/router': 0.0.63
-      '@mosetta/runtime': 0.0.63
-      '@mosetta/stores': 0.0.63
-      '@mosetta/telemetry-core': 0.0.3
+      '@mosetta/core': 0.0.64-stage.20261227102300
+      '@mosetta/di': 0.0.64-stage.20261227102300
+      '@mosetta/identity': 0.0.64-stage.20261227102300
+      '@mosetta/router': 0.0.64-stage.20261227102300
+      '@mosetta/runtime': 0.0.64-stage.20261227102300
+      '@mosetta/stores': 0.0.64-stage.20261227102300
+      '@mosetta/telemetry-core': 0.0.4-stage.20261227102300
       react: 19.2.0
       zod: 3.25.76
 
@@ -2101,41 +2002,25 @@ snapshots:
       '@mosetta/tar': 0.0.59
       '@mosetta/telemetry': 0.0.13
 
-  '@mosetta/server@0.0.61-stage.20261217121546':
+  '@mosetta/server@0.0.64-stage.20261227102300':
     dependencies:
-      '@mosetta/content': 0.0.61-stage.20261217121546
-      '@mosetta/core': 0.0.61-stage.20261217121546
-      '@mosetta/router': 0.0.61-stage.20261217121546
-      '@mosetta/runtime': 0.0.61-stage.20261217121546
-      '@mosetta/server-action': 0.0.61-stage.20261217121546
-      '@mosetta/settings': 0.0.61-stage.20261217121546
-      '@mosetta/stores': 0.0.61-stage.20261217121546
-      '@mosetta/telemetry-core': 0.0.2-stage.20261217121546
-
-  '@mosetta/server@0.0.63':
-    dependencies:
-      '@mosetta/content': 0.0.63
-      '@mosetta/core': 0.0.63
-      '@mosetta/router': 0.0.63
-      '@mosetta/runtime': 0.0.63
-      '@mosetta/server-action': 0.0.63
-      '@mosetta/settings': 0.0.63
-      '@mosetta/stores': 0.0.63
-      '@mosetta/telemetry-core': 0.0.3
+      '@mosetta/content': 0.0.64-stage.20261227102300
+      '@mosetta/core': 0.0.64-stage.20261227102300
+      '@mosetta/router': 0.0.64-stage.20261227102300
+      '@mosetta/runtime': 0.0.64-stage.20261227102300
+      '@mosetta/server-action': 0.0.64-stage.20261227102300
+      '@mosetta/settings': 0.0.64-stage.20261227102300
+      '@mosetta/stores': 0.0.64-stage.20261227102300
+      '@mosetta/telemetry-core': 0.0.4-stage.20261227102300
 
   '@mosetta/settings@0.0.59':
     dependencies:
       '@mosetta/core': 0.0.59
       zod: 3.25.76
 
-  '@mosetta/settings@0.0.61-stage.20261217121546':
+  '@mosetta/settings@0.0.64-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.61-stage.20261217121546
-      zod: 3.25.76
-
-  '@mosetta/settings@0.0.63':
-    dependencies:
-      '@mosetta/core': 0.0.63
+      '@mosetta/core': 0.0.64-stage.20261227102300
       zod: 3.25.76
 
   '@mosetta/sql-darwin-arm64@0.0.1':
@@ -2147,7 +2032,7 @@ snapshots:
   '@mosetta/sql-linux-x64@0.0.1':
     optional: true
 
-  '@mosetta/sql@0.0.5':
+  '@mosetta/sql@0.0.6-stage.20261227102300':
     optionalDependencies:
       '@mosetta/sql-darwin-arm64': 0.0.1
       '@mosetta/sql-linux-arm64': 0.0.1
@@ -2157,48 +2042,39 @@ snapshots:
     dependencies:
       '@mosetta/core': 0.0.59
 
-  '@mosetta/stores@0.0.61-stage.20261217121546':
+  '@mosetta/stores@0.0.64-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.61-stage.20261217121546
-
-  '@mosetta/stores@0.0.63':
-    dependencies:
-      '@mosetta/core': 0.0.63
+      '@mosetta/core': 0.0.64-stage.20261227102300
 
   '@mosetta/tar@0.0.59': {}
 
-  '@mosetta/tar@0.0.61-stage.20261217121546': {}
+  '@mosetta/tar@0.0.64-stage.20261227102300': {}
 
-  '@mosetta/tar@0.0.63': {}
-
-  '@mosetta/telemetry-core@0.0.2-stage.20261217121546':
+  '@mosetta/telemetry-core@0.0.4-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.61-stage.20261217121546
-
-  '@mosetta/telemetry-core@0.0.3':
-    dependencies:
-      '@mosetta/core': 0.0.63
+      '@mosetta/core': 0.0.64-stage.20261227102300
 
   '@mosetta/telemetry@0.0.13':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@mosetta/core': 0.0.58
 
-  '@mosetta/tenancy@0.0.63':
+  '@mosetta/tenancy@0.0.64-stage.20261227102300':
     dependencies:
-      '@mosetta/content': 0.0.63
-      '@mosetta/core': 0.0.63
-      '@mosetta/identity': 0.0.63
-      '@mosetta/server-action': 0.0.63
+      '@mosetta/content': 0.0.64-stage.20261227102300
+      '@mosetta/core': 0.0.64-stage.20261227102300
+      '@mosetta/identity': 0.0.64-stage.20261227102300
+      '@mosetta/server-action': 0.0.64-stage.20261227102300
 
-  '@mosetta/testing@0.0.11-stage.20261217121546(react-dom@19.2.0(react@19.2.0))(react@19.2.0)':
+  '@mosetta/testing@0.0.11-stage.20261227102300(react-dom@19.2.0(react@19.2.0))(react@19.2.0)':
     dependencies:
-      '@mosetta/core': 0.0.61-stage.20261217121546
-      '@mosetta/di': 0.0.61-stage.20261217121546
-      '@mosetta/react': 0.0.61-stage.20261217121546
-      '@mosetta/runtime': 0.0.61-stage.20261217121546
-      '@mosetta/server-action': 0.0.61-stage.20261217121546
-      '@mosetta/telemetry-core': 0.0.2-stage.20261217121546
+      '@mosetta/core': 0.0.64-stage.20261227102300
+      '@mosetta/di': 0.0.64-stage.20261227102300
+      '@mosetta/react': 0.0.64-stage.20261227102300
+      '@mosetta/runtime': 0.0.64-stage.20261227102300
+      '@mosetta/server-action': 0.0.64-stage.20261227102300
+      '@mosetta/sql': 0.0.6-stage.20261227102300
+      '@mosetta/telemetry-core': 0.0.4-stage.20261227102300
       '@types/jsdom': 27.0.0
       '@types/node': 24.19.5
       jsdom: 29.1.1
@@ -2215,18 +2091,18 @@ snapshots:
       react: 19.2.0
       react-dom: 19.2.0(react@19.2.0)
 
-  '@mosetta/ui@0.0.63':
+  '@mosetta/ui@0.0.64-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.63
-      '@mosetta/di': 0.0.63
-      '@mosetta/react': 0.0.63
-      '@mosetta/runtime': 0.0.63
+      '@mosetta/core': 0.0.64-stage.20261227102300
+      '@mosetta/di': 0.0.64-stage.20261227102300
+      '@mosetta/react': 0.0.64-stage.20261227102300
+      '@mosetta/runtime': 0.0.64-stage.20261227102300
       react: 19.2.0
       react-dom: 19.2.0(react@19.2.0)
 
-  '@mosetta/web-scout@0.0.9':
+  '@mosetta/web-scout@0.0.10-stage.20261227102300':
     dependencies:
-      '@mosetta/core': 0.0.58
+      '@mosetta/core': 0.0.64-stage.20261227102300
 
   '@openrouter/ai-sdk-provider@3.1.0(ai@7.0.184(zod@3.25.76))(zod@3.25.76)':
     dependencies:

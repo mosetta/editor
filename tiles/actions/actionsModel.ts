@@ -135,7 +135,12 @@ function buildExploredAction(input: {
   readonly hostGrants: readonly IActionGrantChip[];
 }): IExploredAction {
   const { mod, action, parts, fallbackVersion, snapshot, hostGrants } = input;
-  const allCapabilities = ACTION_CAPABILITIES.map((cap) => evaluateCapabilityChip(cap, action, { palette: parts.palette, snapshot }));
+  const extraCapabilities = [
+    ...(action.capabilities ?? []),
+    ...(action.optionalCapabilities ?? []),
+  ].filter((cap) => !ACTION_CAPABILITIES.includes(cap));
+  const capabilityNames = [...ACTION_CAPABILITIES, ...new Set(extraCapabilities)];
+  const allCapabilities = capabilityNames.map((cap) => evaluateCapabilityChip(cap, action, { palette: parts.palette, snapshot }));
   const requestedCapabilities = allCapabilities.filter((chip) => chip.requested);
   const needsApproval = requestedCapabilities.some((chip) => chip.status === 'pending')
     || Boolean(snapshot?.external && snapshot.external.enabled && !snapshot.external.allowServerActions);
