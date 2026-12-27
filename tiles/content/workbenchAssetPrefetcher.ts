@@ -1,21 +1,19 @@
 // Quiet shell-level background static prefetcher for connected tile palettes:
-// warms JS and CSS artifacts in idle slices (1–2 files at a time), pauses during active navigation
-// or hidden tabs, respects `navigator.connection?.saveData`, and deduplicates across the session.
-import { isDataSaverEnabled, loadedBrowserUrls } from './workbenchAssetTargets';
+// waits for window load + active tab settle, warms JS and CSS artifacts in idle slices
+// (at most 2 concurrent low-priority requests), yields on navigation/route changes and
+// hidden tabs, respects `navigator.connection?.saveData`, and deduplicates across the session.
+import { isDataSaverEnabled, isDocumentLoaded, loadedBrowserUrls, schedulePoliteIdle, waitForWindowLoad } from './workbenchAssetTargets';
 import type { IPrefetchAsset } from './workbenchAssetTargets';
 
 export {
-  collectConnectedPaletteAssets,
-  isDataSaverEnabled,
-  loadedBrowserUrls,
-  primaryHostBaseOf,
+  collectConnectedPaletteAssets, IDLE_FALLBACK_MS, isDataSaverEnabled, isDocumentLoaded,
+  loadedBrowserUrls, primaryHostBaseOf, schedulePoliteIdle, waitForWindowLoad,
 } from './workbenchAssetTargets';
 export type { IPrefetchAsset, IPrefetchCatalogEntry } from './workbenchAssetTargets';
 
 export const PREFETCH_MAX_CONCURRENT = 2;
-const IDLE_FALLBACK_MS = 280;
-const IDLE_TIMEOUT_MS = 2500;
 const BUSY_BACKOFF_MS = 450;
+const DEFAULT_ROUTE_YIELD_MS = 250;
 
 export interface IPrefetcherSnapshot {
   readonly queued: number;
@@ -27,64 +25,62 @@ export interface IPrefetcherSnapshot {
 
 export interface IWorkbenchAssetPrefetcherOptions {
   readonly maxConcurrent?: number;
+  readonly routeYieldMs?: number;
   readonly fetchImpl?: typeof fetch;
   readonly isPaused?: () => boolean;
   readonly isDataSaver?: () => boolean;
+  readonly isWindowLoaded?: () => boolean;
+  readonly waitForLoad?: (onReady: () => void) => () => void;
   readonly scheduleIdle?: (cb: () => void) => () => void;
   readonly alreadyLoadedUrls?: () => ReadonlySet<string>;
 }
 
-function defaultIdleScheduler(cb: () => void): () => void {
-  if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
-    const id = window.requestIdleCallback(() => cb(), { timeout: IDLE_TIMEOUT_MS });
-    return () => window.cancelIdleCallback?.(id);
-  }
-  const timer = setTimeout(cb, IDLE_FALLBACK_MS);
-  return () => clearTimeout(timer);
+function isAbortError(caught: unknown): boolean {
+  return typeof caught === 'object' && caught !== null && (caught as { name?: unknown }).name === 'AbortError';
 }
 
 /**
  * Quiet background prefetcher owned by the Workbench shell.
- * Warms connected palettes' JS/CSS artifacts in idle slices (1–2 concurrent requests), pausing on
- * active navigation or hidden tabs and disabling itself under `saveData`.
+ * Waits for document load, warms connected palettes' JS/CSS artifacts in idle slices
+ * (1–2 concurrent low-priority requests), yields on navigation or hidden tabs, and disables
+ * itself under `saveData`.
  */
 export class WorkbenchAssetPrefetcher {
   private readonly maxConcurrent: number;
-
+  private readonly routeYieldMs: number;
   private readonly fetchImpl: typeof fetch;
-
   private readonly isPausedCheck: () => boolean;
-
   private readonly isDataSaver: () => boolean;
-
+  private readonly isWindowLoaded: () => boolean;
+  private readonly waitForLoad: (onReady: () => void) => () => void;
   private readonly scheduleIdle: (cb: () => void) => () => void;
-
   private readonly alreadyLoadedUrls: () => ReadonlySet<string>;
-
   private readonly seen = new Set<string>();
-
   private readonly queue: IPrefetchAsset[] = [];
-
+  private readonly activeControllers = new Set<AbortController>();
+  private cancelLoadWait: (() => void) | null = null;
   private cancelIdle: (() => void) | null = null;
-
   private busyTimer: ReturnType<typeof setTimeout> | null = null;
-
+  private yieldTimer: ReturnType<typeof setTimeout> | null = null;
   private inflight = 0;
-
   private warmed = 0;
-
+  private loadEventFired = false;
   private paused = false;
-
+  private yielding = false;
   private stopped = false;
-
   private skippedSaveData = false;
 
   constructor(options: IWorkbenchAssetPrefetcherOptions = {}) {
-    this.maxConcurrent = Math.max(1, Math.min(2, Math.floor(options.maxConcurrent ?? PREFETCH_MAX_CONCURRENT)));
+    const requested = options.maxConcurrent ?? PREFETCH_MAX_CONCURRENT;
+    const finite = Number.isFinite(requested) ? Math.floor(requested) : PREFETCH_MAX_CONCURRENT;
+    this.maxConcurrent = Math.max(1, Math.min(PREFETCH_MAX_CONCURRENT, finite));
+    this.routeYieldMs = Math.max(0, Math.floor(options.routeYieldMs ?? DEFAULT_ROUTE_YIELD_MS));
     this.fetchImpl = options.fetchImpl ?? ((...args) => fetch(...args));
     this.isPausedCheck = options.isPaused ?? (() => false);
     this.isDataSaver = options.isDataSaver ?? (() => isDataSaverEnabled());
-    this.scheduleIdle = options.scheduleIdle ?? defaultIdleScheduler;
+    this.isWindowLoaded = options.isWindowLoaded ?? (() => isDocumentLoaded());
+    this.waitForLoad = options.waitForLoad ?? ((onReady) => waitForWindowLoad(onReady));
+    this.scheduleIdle = options.scheduleIdle ?? ((cb) => schedulePoliteIdle(cb));
     this.alreadyLoadedUrls = options.alreadyLoadedUrls ?? (() => loadedBrowserUrls());
   }
 
@@ -92,8 +88,7 @@ export class WorkbenchAssetPrefetcher {
   setTargets(assets: readonly IPrefetchAsset[]): void {
     if (this.stopped) return;
     if (this.isDataSaver()) {
-      this.skippedSaveData = true;
-      this.queue.length = 0;
+      this.disableForDataSaver();
       return;
     }
     const loaded = this.alreadyLoadedUrls();
@@ -110,16 +105,38 @@ export class WorkbenchAssetPrefetcher {
     this.paused = paused;
     if (paused) {
       this.cancelScheduled();
+      this.abortInflight();
       return;
     }
     this.scheduleNext();
   }
 
-  /** Stops all future scheduling (in-flight requests finish harmlessly without re-scheduling). */
+  /**
+   * Yields the background queue on active route changes: cancels pending idle slices, aborts
+   * in-flight low-priority requests (re-queuing aborted assets), and waits before resuming.
+   */
+  yieldForNavigation(delayMs: number = this.routeYieldMs): void {
+    this.cancelScheduled();
+    this.clearYieldTimer();
+    this.abortInflight();
+    if (this.stopped) return;
+    if (delayMs <= 0) {
+      this.yielding = false;
+      this.scheduleNext();
+      return;
+    }
+    this.yielding = true;
+    this.yieldTimer = setTimeout(() => {
+      this.yieldTimer = null;
+      this.yielding = false;
+      this.scheduleNext();
+    }, delayMs);
+  }
+
+  /** Stops all future scheduling and aborts any in-flight background requests. */
   stop(): void {
     this.stopped = true;
-    this.cancelScheduled();
-    this.queue.length = 0;
+    this.haltQueue();
   }
 
   snapshot(): IPrefetcherSnapshot {
@@ -127,9 +144,24 @@ export class WorkbenchAssetPrefetcher {
       queued: this.queue.length,
       inflight: this.inflight,
       warmed: this.warmed,
-      paused: this.paused || this.isPausedCheck(),
+      paused: this.paused || this.yielding || this.isPausedCheck(),
       skippedSaveData: this.skippedSaveData,
     };
+  }
+
+  private disableForDataSaver(): void {
+    this.skippedSaveData = true;
+    this.haltQueue();
+  }
+
+  private haltQueue(): void {
+    this.yielding = false;
+    this.cancelScheduled();
+    this.clearYieldTimer();
+    this.cancelLoadWait?.();
+    this.cancelLoadWait = null;
+    this.abortInflight();
+    this.queue.length = 0;
   }
 
   private cancelScheduled(): void {
@@ -143,22 +175,48 @@ export class WorkbenchAssetPrefetcher {
     }
   }
 
+  private clearYieldTimer(): void {
+    if (this.yieldTimer !== null) {
+      clearTimeout(this.yieldTimer);
+      this.yieldTimer = null;
+    }
+  }
+
+  private abortInflight(): void {
+    for (const controller of [...this.activeControllers]) {
+      controller.abort();
+    }
+  }
+
+  private hasWindowLoaded(): boolean {
+    return this.loadEventFired || this.isWindowLoaded();
+  }
+
   private canRun(): boolean {
-    if (this.stopped || this.paused || this.isPausedCheck()) return false;
+    if (this.stopped || this.paused || this.yielding || this.isPausedCheck()) return false;
+    if (!this.hasWindowLoaded()) return false;
     if (this.isDataSaver()) {
-      this.skippedSaveData = true;
-      this.queue.length = 0;
+      this.disableForDataSaver();
       return false;
     }
     return this.queue.length > 0 && this.inflight < this.maxConcurrent;
   }
 
   private scheduleNext(): void {
-    if (this.cancelIdle || this.busyTimer !== null || this.stopped || this.paused) return;
+    if (this.cancelIdle || this.busyTimer !== null || this.stopped || this.paused || this.yielding) return;
     if (this.queue.length === 0 || this.inflight >= this.maxConcurrent) return;
     if (this.isDataSaver()) {
-      this.skippedSaveData = true;
-      this.queue.length = 0;
+      this.disableForDataSaver();
+      return;
+    }
+    if (!this.hasWindowLoaded()) {
+      if (!this.cancelLoadWait) {
+        this.cancelLoadWait = this.waitForLoad(() => {
+          this.loadEventFired = true;
+          this.cancelLoadWait = null;
+          this.scheduleNext();
+        });
+      }
       return;
     }
     if (this.isPausedCheck()) {
@@ -196,11 +254,14 @@ export class WorkbenchAssetPrefetcher {
     // (`cors` + `same-origin`) and `<link rel="stylesheet">` (`no-cors` + `include`) so
     // warmed responses hit the browser HTTP cache without duplicate network transfers.
     const useCors = asset.cors ?? asset.kind === 'script';
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    if (controller) this.activeControllers.add(controller);
     const init: RequestInit & { priority?: 'low' } = {
       mode: useCors ? 'cors' : 'no-cors',
       credentials: useCors ? 'same-origin' : 'include',
       cache: 'force-cache',
       priority: 'low',
+      ...(controller ? { signal: controller.signal } : {}),
     };
     let pending: Promise<Response>;
     try {
@@ -214,10 +275,15 @@ export class WorkbenchAssetPrefetcher {
         await res.arrayBuffer();
         this.warmed += 1;
       })
-      .catch(() => {
-        // safe: best-effort idle cache warmup; on-demand tile load handles retries
+      .catch((caught: unknown) => {
+        // safe: aborted prefetches yield to navigation and return to the queue for a later idle slice;
+        // transient network failures are left to on-demand tile loading.
+        if (controller?.signal.aborted && isAbortError(caught) && !this.stopped && !this.skippedSaveData) {
+          this.queue.unshift(asset);
+        }
       })
       .finally(() => {
+        if (controller) this.activeControllers.delete(controller);
         this.inflight = Math.max(0, this.inflight - 1);
         this.scheduleNext();
       });

@@ -1,9 +1,9 @@
 // Workbench navigation feedback, shallow list fast-path, race protection, hover prefetch, and error recovery.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Errors } from '@mosetta/core';
-import { DOCUMENT_QUERY_PARAM } from '@mosetta/core/internal';
 import type { IRouteMatch } from '@mosetta/core';
 import type { IRouter } from '@mosetta/runtime/client';
+import { RouteWarmupCoordinator } from './routeWarmup';
 import type { TWorkbenchView } from './workbenchAddress';
 import { SIDEBAR_PINNED_KEY, WorkbenchFlags } from './workbenchIcons';
 import './workbenchNavigation.css';
@@ -106,39 +106,6 @@ export function useSidebarLayout(editor: boolean): ISidebarLayout {
 const noSubscription = (): (() => void) => () => undefined;
 const neverPending = (): boolean => false;
 
-interface IModulesHolder {
-  prepare?(tree: unknown): Promise<void>;
-}
-
-function modulesHolderOf(): IModulesHolder | null {
-  const host = globalThis as Record<string, unknown>;
-  const candidate = host.__mosettaModules__ as IModulesHolder | undefined;
-  return candidate && typeof candidate.prepare === 'function' ? candidate : null;
-}
-
-function warmCrossPageRoute(href: string, key: string, warmed: Set<string>): void {
-  warmed.add(key);
-  try {
-    const url = new URL(href, window.location.href);
-    if (url.origin !== window.location.origin) return;
-    url.hash = '';
-    url.searchParams.set(DOCUMENT_QUERY_PARAM, '1');
-    void fetch(url.href, { headers: { accept: 'application/json' }, credentials: 'same-origin' })
-      .then(async (res) => {
-        if (!res.ok || !(res.headers.get('content-type') ?? '').includes('application/json')) return;
-        const doc: unknown = await res.json();
-        await modulesHolderOf()?.prepare?.(doc);
-      })
-      .catch(() => {
-        // safe: best-effort hover warmup; next click performs standard navigation
-        warmed.delete(key);
-      });
-  } catch {
-    // safe: ignore invalid href during hover warmup
-    warmed.delete(key);
-  }
-}
-
 interface IBrowserNavigationEvent {
   readonly destination?: { readonly url?: string };
 }
@@ -195,9 +162,19 @@ export function useWorkbenchNavigation(options: {
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState<INavigationError | null>(null);
   const genRef = useRef(0);
-  const warmedRef = useRef<Set<string>>(new Set());
+  const warmupRef = useRef<RouteWarmupCoordinator | null>(null);
+  warmupRef.current ??= new RouteWarmupCoordinator();
   const effectivePendingHref = pendingHref ?? (browserNav.pending ? browserNav.href : null);
   const pending = routerPending || browserNav.pending || pendingHref !== null;
+
+  const abortPrefetches = useCallback((): void => {
+    warmupRef.current?.cancelAll();
+  }, []);
+
+  useEffect(() => () => abortPrefetches(), [abortPrefetches]);
+  useEffect(() => {
+    if (pending) abortPrefetches();
+  }, [pending, abortPrefetches]);
 
   useEffect(() => {
     if (!pending) {
@@ -212,15 +189,17 @@ export function useWorkbenchNavigation(options: {
     if (typeof window === 'undefined') return undefined;
     const onPopState = (): void => {
       genRef.current += 1;
+      abortPrefetches();
       setPendingHref(null);
       setError(null);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [abortPrefetches]);
 
   const navigate = useCallback(async (href: string, target: TWorkbenchView): Promise<boolean> => {
     const gen = ++genRef.current;
+    abortPrefetches();
     setError(null);
     if (!router?.active) {
       if (typeof window !== 'undefined') window.location.assign(href);
@@ -244,16 +223,21 @@ export function useWorkbenchNavigation(options: {
     } finally {
       if (gen === genRef.current) setPendingHref(null);
     }
-  }, [router, route?.pattern, view]);
+  }, [router, route?.pattern, view, abortPrefetches]);
 
   const prefetch = useCallback((href: string, target: TWorkbenchView): void => {
-    if (!prefetchReady || isBusy?.()) return;
+    if (!prefetchReady || pending || isBusy?.()) return;
     if (!router?.active || typeof window === 'undefined') return;
     if (WorkbenchNavPolicy.canUseShallow(route?.pattern, view, target)) return;
     const key = WorkbenchNavPolicy.prefetchKey(target);
-    if (!key || warmedRef.current.has(key)) return;
-    warmCrossPageRoute(href, key, warmedRef.current);
-  }, [prefetchReady, isBusy, router?.active, route?.pattern, view]);
+    if (!key) return;
+    const gen = genRef.current;
+    warmupRef.current?.warm({
+      href,
+      key,
+      shouldContinue: () => gen === genRef.current && !isBusy?.(),
+    });
+  }, [prefetchReady, pending, isBusy, router?.active, route?.pattern, view]);
 
   const retry = useCallback((): void => {
     if (error) void navigate(error.href, error.target);
@@ -261,11 +245,12 @@ export function useWorkbenchNavigation(options: {
 
   const goBack = useCallback((): void => {
     genRef.current += 1;
+    abortPrefetches();
     setPendingHref(null);
     setError(null);
     if (router?.active) router.back();
     else if (typeof window !== 'undefined') window.history.back();
-  }, [router]);
+  }, [router, abortPrefetches]);
 
   const dismissError = useCallback((): void => setError(null), []);
 
