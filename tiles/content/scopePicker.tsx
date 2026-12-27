@@ -69,11 +69,12 @@ export function useScopes(): IScopesHookState {
 }
 
 export function ScopePicker(): ReactElement | null {
-  const { data, problem } = useScopes();
+  const { path, data, problem } = useScopes();
   const selected = useSelectedScope();
   const router = useRouter();
   if (!data) {
     if (problem) {
+      if (!path) return null;
       return (
         <p className="wb-note"
            role="status">Scopes unavailable</p>

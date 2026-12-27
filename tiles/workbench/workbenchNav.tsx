@@ -56,6 +56,7 @@ export interface ISidebarProps {
   readonly pinned: boolean;
   readonly recent: readonly IRecentEntry[];
   readonly project: IProjectInfo;
+  readonly projectLoading?: boolean;
   readonly assistant: boolean;
   readonly scopeClassName?: string;
   readonly nav?: IWorkbenchNavigation;
@@ -99,7 +100,7 @@ function NavItem({ active, target, href, icon, children, testId, tooltip, nav }:
   );
 }
 
-type TNavProps = Pick<ISidebarProps, 'view' | 'base' | 'project' | 'compact' | 'assistant' | 'nav'> & { pathTo: (target: TNavTarget) => string };
+type TNavProps = Pick<ISidebarProps, 'view' | 'base' | 'project' | 'projectLoading' | 'compact' | 'assistant' | 'nav'> & { pathTo: (target: TNavTarget) => string };
 
 function SidebarCapabilityLinks({ view, project, compact, assistant, pathTo, nav, base }: TNavProps): ReactElement {
   const scopeId = useSelectedScope();
@@ -147,11 +148,11 @@ function SidebarCapabilityLinks({ view, project, compact, assistant, pathTo, nav
 }
 
 function SidebarNavLinks(props: TNavProps): ReactElement {
-  const { view, project, compact, pathTo, nav } = props;
+  const { view, project, projectLoading, compact, pathTo, nav } = props;
   const listShown = (kind: TContentKind): boolean => (view.view === 'list' && view.kind === kind) || (view.view === 'editor' && view.kind === kind);
   return (
     <div className="workbench__nav">
-      {!compact && project.capabilities.scopes ? <ScopePicker /> : null}
+      {!compact && (project.capabilities.scopes || projectLoading) ? <ScopePicker /> : null}
       <NavItem active={view.view === 'home'}
                target="home"
                href={pathTo('home')}
@@ -230,7 +231,7 @@ function SidebarNavLinks(props: TNavProps): ReactElement {
   );
 }
 
-export function Sidebar({ view, base, compact, pinned, recent, project, assistant, scopeClassName, nav, onCompact, onPinned }: ISidebarProps): ReactElement {
+export function Sidebar({ view, base, compact, pinned, recent, project, projectLoading = false, assistant, scopeClassName, nav, onCompact, onPinned }: ISidebarProps): ReactElement {
   const selectedScope = useSelectedScope();
   const [recentOpen, setRecentOpen] = useState(false);
   const name = WorkbenchFlags.projectNameOf(project.host);
@@ -252,6 +253,13 @@ export function Sidebar({ view, base, compact, pinned, recent, project, assistan
           {BackIcon}
           <span className="workbench__nav-label">All projects</span>
         </a>
+      ) : projectLoading ? (
+        <span className="workbench__back workbench__back--placeholder"
+              data-test-id="workbench-all-projects-placeholder"
+              aria-hidden="true">
+          {BackIcon}
+          <span className="workbench__nav-label">All projects</span>
+        </span>
       ) : null}
       <div className="workbench__sidebar-head">
         <Link className="workbench__project"
@@ -296,6 +304,7 @@ export function Sidebar({ view, base, compact, pinned, recent, project, assistan
       <SidebarNavLinks view={view}
                        base={base}
                        project={project}
+                       projectLoading={projectLoading}
                        compact={compact}
                        assistant={assistant}
                        pathTo={pathTo}

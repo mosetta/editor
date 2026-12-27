@@ -60,9 +60,29 @@ function withServedOnly(listed: readonly IDistributionEntry[], servers: IPalette
   return [...listed, ...missing.map((t) => ({ id: `served:${t.brand}`, namespace: t.brand, version: t.version, title: t.brand }))];
 }
 
+function findOpenedCard(options: {
+  readonly namespace: string;
+  readonly distributions: readonly IDistributionEntry[];
+  readonly allDistributions: readonly IDistributionEntry[];
+  readonly versions: ReturnType<typeof catalogVersions>;
+}): IDistributionEntry | undefined {
+  const { namespace, distributions, allDistributions, versions } = options;
+  const listed = distributions.find((d) => d.namespace === namespace);
+  if (listed) return listed;
+  const latestVersion = versions.latest(namespace);
+  if (latestVersion) {
+    const exact = versions.distribution(namespace, latestVersion);
+    if (exact) return exact;
+  }
+  const candidates = allDistributions.filter((d) => d.namespace === namespace);
+  if (candidates.length === 0) return undefined;
+  return [...candidates].sort((a, b) => compareVersions(b.version, a.version))[0];
+}
+
 function resolveOpenedDistribution(options: {
   readonly opened: ReturnType<typeof useOpenedDistribution>[0];
   readonly distributions: readonly IDistributionEntry[];
+  readonly allDistributions: readonly IDistributionEntry[];
   readonly components: readonly ICatalogEntry[];
   readonly versions: ReturnType<typeof catalogVersions>;
   readonly draftsOf: (namespace: string) => readonly IPaletteDrafts['drafts'][number][];
@@ -72,8 +92,10 @@ function resolveOpenedDistribution(options: {
   readonly shown: IDistributionEntry | undefined;
   readonly block: ICatalogEntry | undefined;
 } {
-  const { opened, distributions, components, versions, draftsOf } = options;
-  const card = opened.distribution ? distributions.find((d) => d.namespace === opened.distribution) : undefined;
+  const { opened, distributions, allDistributions, components, versions, draftsOf } = options;
+  const card = opened.distribution
+    ? findOpenedCard({ namespace: opened.distribution, distributions, allDistributions, versions })
+    : undefined;
   const draftId = opened.version?.startsWith(DRAFT_VERSION_PREFIX) ? opened.version.slice(DRAFT_VERSION_PREFIX.length) : null;
   const draft = card && draftId ? draftsOf(card.namespace).find((d) => d.id === draftId) ?? null : null;
   const shown = card && opened.version && !draftId ? versions.distribution(card.namespace, opened.version) ?? card : card;
@@ -119,7 +141,14 @@ function Distributions({ initialPalette }: { readonly initialPalette?: string | 
   if (catalog.isLoading()) return <WorkbenchSkeleton variant="cards"
                                                      label="Loading tile palettes" />;
   if (catalog.isError() || !ok) return <div className="distributions distributions--note">Could not read the tile palettes</div>;
-  const { card, draft, shown, block } = resolveOpenedDistribution({ opened, distributions, components, versions, draftsOf });
+  const { card, draft, shown, block } = resolveOpenedDistribution({
+    opened,
+    distributions,
+    allDistributions: every,
+    components,
+    versions,
+    draftsOf,
+  });
   const atVersion = (version: string): string | null => (card && compareVersions(version, card.version) !== 0 ? version : null);
   if (shown && block) {
     return (

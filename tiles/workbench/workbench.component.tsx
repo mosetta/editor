@@ -28,7 +28,7 @@ import { WorkbenchAddress } from './workbenchAddress';
 import { RecentDocumentsStore } from './recent';
 import type { IRecentEntry } from './recent';
 import { SidebarCache } from './sidebarCache';
-import { ProjectInfoStore, useProjectInfo } from './projectInfo';
+import { ProjectInfoStore, useHostDescription, useProjectInfo } from './projectInfo';
 import type { IProjectInfo } from './projectInfo';
 import { ensureScopesRepository } from '../content/scopesRepository';
 import { CanvasTools, EDITOR_TOOLS_TOKEN } from '../canvas/canvasTools';
@@ -143,6 +143,8 @@ function Shell(): ReactElement {
   const scopeClass = tileScopeClass(useComponent().reference);
   const route = useRoute();
   const project = useProjectInfo();
+  const hostDescription = useHostDescription();
+  const projectLoading = !project.described && !hostDescription.known;
   const httpResponse = useWorkbenchHttpResponse();
   const children = useChildren({ max: 'many' });
   const toolsScope = useToolsScope();
@@ -214,6 +216,7 @@ function Shell(): ReactElement {
                    pinned={sidebar.pinned}
                    recent={recent}
                    project={project}
+                   projectLoading={projectLoading}
                    assistant={hasAssistant}
                    scopeClassName={scopeClass}
                    nav={nav}
