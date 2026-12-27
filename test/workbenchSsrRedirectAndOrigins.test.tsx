@@ -40,7 +40,7 @@ function renderWorkbenchSsr(options: {
   const di = createAppContainer({
     moduleTreeNode: {
       id: 'workbench',
-      reference: '@mosetta/editor@0.0.189/page',
+      reference: '@mosetta/editor@0.0.190/page',
       children: [],
       route: {
         pattern: '/workbench/{...rest}',
