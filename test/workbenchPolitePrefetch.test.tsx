@@ -111,10 +111,10 @@ function createEditorDi(executor: ServerActionExecutor): DiContainer {
   di.registerServices(ServerDataManager);
   di.registerValueOfToken(
     PAGE_MANAGER_TOKEN,
-    new DefaultPageManager({ id: 'workbench', reference: '@mosetta/editor@0.0.190/page', origin: 'page=workbench', children: [] } as never),
+    new DefaultPageManager({ id: 'workbench', reference: '@mosetta/editor@0.0.191/page', origin: 'page=workbench', children: [] } as never),
   );
   nodeStatesOf(di).set('platform-workbench', {
-    node: { id: 'platform-workbench', reference: '@mosetta/editor@0.0.190/workbench/component', children: [] },
+    node: { id: 'platform-workbench', reference: '@mosetta/editor@0.0.191/workbench/component', children: [] },
     ssrRendered: false,
     children: [],
   });

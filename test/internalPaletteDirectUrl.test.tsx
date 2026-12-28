@@ -33,8 +33,8 @@ class CatalogTestExecutor extends ServerActionExecutor {
           ok: true,
           components: [
             {
-              id: '@mosetta/editor@0.0.190/workbench/component',
-              reference: { namespace: '@mosetta/editor', version: '0.0.190', name: 'workbench', type: 'component' },
+              id: '@mosetta/editor@0.0.191/workbench/component',
+              reference: { namespace: '@mosetta/editor', version: '0.0.191', name: 'workbench', type: 'component' },
               title: 'Workbench',
               internal: true,
               isRoot: false,
@@ -56,9 +56,9 @@ class CatalogTestExecutor extends ServerActionExecutor {
               internal: true,
             },
             {
-              id: '@mosetta/editor@0.0.190',
+              id: '@mosetta/editor@0.0.191',
               namespace: '@mosetta/editor',
-              version: '0.0.190',
+              version: '0.0.191',
               title: 'Editor',
               internal: true,
             },
@@ -102,7 +102,7 @@ function createPalettesTestHost(route: { path: string; pattern: string; params: 
     subscribe: () => () => undefined,
   } as never);
   nodeStatesOf(di).set('palettes-node', {
-    node: { id: 'palettes-node', reference: '@mosetta/editor@0.0.190/palettes', settings: {}, children: [] },
+    node: { id: 'palettes-node', reference: '@mosetta/editor@0.0.191/palettes', settings: {}, children: [] },
     ssrRendered: false,
     children: [],
   });
@@ -144,10 +144,10 @@ function stubPaletteFetch(): void {
       return Promise.resolve(Response.json({
         owner: true,
         palette: '@mosetta/editor',
-        version: '0.0.190',
+        version: '0.0.191',
         source: 'host',
         revision: 1,
-        reviewedVersion: '0.0.190',
+        reviewedVersion: '0.0.191',
         actions: [],
         capabilities: [
           { name: 'content.read', required: true, granted: true, needsConsent: false },
@@ -158,7 +158,7 @@ function stubPaletteFetch(): void {
       return Promise.resolve(Response.json({
         owner: true,
         palette: '@mosetta/editor',
-        version: '0.0.190',
+        version: '0.0.191',
         source: 'host',
         slots: [],
         points: [],
@@ -169,7 +169,7 @@ function stubPaletteFetch(): void {
         owner: true,
         palette: '@mosetta/editor',
         hasServerActions: true,
-        activeVersion: '0.0.190',
+        activeVersion: '0.0.191',
         legacyVersions: [],
       }));
     }
