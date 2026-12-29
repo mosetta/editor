@@ -1,0 +1,59 @@
+/* Layout glue for RuntimeContextSettings; controls and tokens come from @mosetta/ui. */
+
+.wb-rt-ctx__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--nc-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wb-rt-ctx__summary { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.wb-rt-ctx__toggle small { color: var(--nc-muted); }
+.wb-rt-ctx__toggle:hover { background: var(--nc-surface-hover); }
+.wb-rt-ctx__toggle:focus-visible { box-shadow: var(--nc-focus-shadow); }
+.wb-rt-ctx__chevron { color: var(--nc-muted); transition: transform 150ms ease; }
+.wb-rt-ctx__chevron--open { transform: rotate(180deg); }
+
+.wb-rt-ctx__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--nc-border);
+  container-type: inline-size;
+}
+
+.wb-rt-ctx__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px 16px;
+}
+
+.wb-rt-ctx__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+
+.wb-rt-ctx__warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--nc-border);
+  border-radius: 8px;
+  background: var(--nc-surface-2);
+  font-size: var(--mosetta-wb-font-sm, 12px);
+  color: var(--nc-muted);
+}
+
+.wb-rt-ctx__warn--active { border-color: var(--nc-warning-border); background: var(--nc-warning-soft); color: var(--nc-ink); }
+.wb-rt-ctx__warn p { margin: 0; line-height: 1.5; }
+@container (max-width: 430px) {
+  .wb-rt-ctx__warn { flex-direction: column; gap: 6px; }
+}

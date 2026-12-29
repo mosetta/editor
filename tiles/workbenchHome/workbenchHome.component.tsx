@@ -15,6 +15,7 @@ import { listPagesToken } from '../content/contentCommon';
 import type { IPageListEntry } from '../content/contentCommon';
 import { readHomeMemoryToken } from '../memory/memoryCommon';
 import '../content/workbenchScale.css';
+import { RuntimeContextSettings } from './runtimeContextSettings';
 import './workbenchHome.css';
 import { WorkbenchSkeleton } from '../content/workbenchSkeleton';
 import { WORKBENCH_HOME_BANNERS_SLOT } from '../workbench/entityBadges';
@@ -236,6 +237,9 @@ function HomeView({ project, base, palettes }: { project: IProjectInfo; base: st
                         listed={listed}
                         prefabCount={prefabCount} />
       </div>
+      {project.signedIn && project.runtimeContextPath && (
+        <RuntimeContextSettings path={project.runtimeContextPath} />
+      )}
       {project.signedIn || !project.described ? (
         <HomeMemorySection signedIn={Boolean(project.signedIn)}
                            base={base}
